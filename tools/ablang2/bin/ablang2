@@ -13,7 +13,7 @@ RESIDUES = "ACDEFGHIKLMNPQRSTVWY"
 BATCH = 32
 
 
-def read_fasta(path, allow_mask=False):
+def read_fasta(path, allow_mask=False, allow_empty=False):
     records = []
     with open(path) as handle:
         for line in handle:
@@ -36,26 +36,39 @@ def read_fasta(path, allow_mask=False):
     for name, sequence in records:
         allowed = set(RESIDUES + ("*" if allow_mask else ""))
         outside = "".join(sorted(set(sequence) - allowed))
-        if outside or not sequence.replace("*", ""):
+        if outside or (not sequence.replace("*", "") and not allow_empty):
             sys.exit(f"ablang2: {name} in {path} is empty or holds unsupported characters: {outside}")
     return records
 
 
 def read_pairs(heavy_path, light_path, fill=False):
-    heavy = read_fasta(heavy_path, allow_mask=fill)
-    light = dict(read_fasta(light_path, allow_mask=fill))
+    # An empty chain is upstream's documented convention for a missing chain
+    # ("If either the VH or VL is not known, leave an empty string",
+    # notebooks/pretrained_module.ipynb): a record with the pair's id and no
+    # residues. Either chain may be empty, never both.
+    heavy = read_fasta(heavy_path, allow_mask=fill, allow_empty=True)
+    light = dict(read_fasta(light_path, allow_mask=fill, allow_empty=True))
     missing = [name for name, _ in heavy if name not in light]
     extra = set(light) - {name for name, _ in heavy}
     if missing or extra:
         sys.exit(f"ablang2: heavy/light ids differ; missing light={missing}, missing heavy={sorted(extra)}")
-    return [(name, sequence, light[name]) for name, sequence in heavy]
+    pairs = []
+    for name, heavy_sequence in heavy:
+        light_sequence = light[name]
+        if not heavy_sequence and not light_sequence:
+            sys.exit(f"ablang2: {name} has neither a heavy nor a light chain")
+        pairs.append((name, heavy_sequence, light_sequence))
+    return pairs
 
 
 def encode(model, pair, device, fill=False):
     _, heavy, light = pair
     # Upstream pretrained.py:add_extra_tokens and models/ablang2/vocab.py:
-    # heavy first, light second, '<' and '>' at the chain ends, and '|' between chains.
-    text = f"<{heavy}>|<{light}>"
+    # heavy first, light second, '<' and '>' at the chain ends, and '|' between
+    # chains. Upstream then strips '<>', so an empty chain contributes no
+    # tokens and a heavy-only pair encodes as "<HEAVY>|" -- the exact string
+    # upstream's model([seq, ""]) tokenizes.
+    text = f"<{heavy}>|<{light}>".replace("<>", "")
     ids = model.tokenizer(text, pad=True, w_extra_tkns=False, device=device)
     special_tokens = model.tokenizer.all_special_tokens
     if fill:

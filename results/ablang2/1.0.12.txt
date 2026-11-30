@@ -1,0 +1,36 @@
+---
+tool: ablang2
+version: 1.0.12
+image: ghcr.io/brineylab/toolshed/ablang2@sha256:d8668646c2a9ff8f0b6574ef37b543060be30401970ace4f1097189cf9884343
+digest: sha256:d8668646c2a9ff8f0b6574ef37b543060be30401970ace4f1097189cf9884343
+runner: sbatch --partition=a100 --gres=gpu:1 --time=00:30:00
+host: bcr.scripps.edu
+started: 2026-11-30T23:15:16Z
+exit: 0
+---
+pyxis: importing docker image: ghcr.io#brineylab/toolshed/ablang2@sha256:d8668646c2a9ff8f0b6574ef37b543060be30401970ace4f1097189cf9884343
+pyxis: imported docker image: ghcr.io#brineylab/toolshed/ablang2@sha256:d8668646c2a9ff8f0b6574ef37b543060be30401970ace4f1097189cf9884343
+node: gpu-cedric-0
+GPU 0: NVIDIA A100-SXM4-80GB (UUID: GPU-2febfa46-99d8-bb12-299b-332d581f67db)
+ablang2: 1 pair(s), 233 residues; device=cuda; model_load_seconds=0.660; input_bytes=249
+ablang2: compute_seconds=0.736; residues_per_second=316.536
+ablang2: gpu=NVIDIA A100-SXM4-80GB; peak_gpu_memory_gib=0.523
+ablang2: 1 pair(s), 233 residues; device=cuda; model_load_seconds=0.677; input_bytes=249
+ablang2: compute_seconds=0.206; residues_per_second=1132.606
+ablang2: gpu=NVIDIA A100-SXM4-80GB; peak_gpu_memory_gib=0.195
+ablang2: 1 pair(s), 233 residues; device=cuda; model_load_seconds=0.646; input_bytes=254
+ablang2: compute_seconds=0.235; residues_per_second=991.227
+ablang2: gpu=NVIDIA A100-SXM4-80GB; peak_gpu_memory_gib=0.195
+ablang2: 1 pair(s), 233 residues; device=cuda; model_load_seconds=0.647; input_bytes=249
+ablang2: compute_seconds=0.721; residues_per_second=323.295
+ablang2: gpu=NVIDIA A100-SXM4-80GB; peak_gpu_memory_gib=0.523
+ablang2: 1 pair(s), 121 residues; device=cuda; model_load_seconds=0.643; input_bytes=137
+ablang2: compute_seconds=0.350; residues_per_second=345.461
+ablang2: gpu=NVIDIA A100-SXM4-80GB; peak_gpu_memory_gib=0.319
+ablang2: 1 pair(s), 121 residues; device=cuda; model_load_seconds=0.642; input_bytes=137
+ablang2: compute_seconds=0.343; residues_per_second=352.731
+ablang2: gpu=NVIDIA A100-SXM4-80GB; peak_gpu_memory_gib=0.319
+pll=-160.942600; upstream mean=-0.69074082, mean*residues=-160.942612
+heavy-only matrix (121, 20) equals the engine's empty-light convention, max |dp| 7.75e-07; pll -91.9184
+matrix (233, 20) float32 ; embedding (1, 480); paired infilling preserves context
+ok
