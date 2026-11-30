@@ -54,5 +54,34 @@ assert all(filled_sequence[i] == joint_truth[i]
            for i in range(len(joint_truth)) if i not in mask_positions)
 assert all(filled_sequence[i] in "ACDEFGHIKLMNPQRSTVWY" for i in mask_positions)
 assert filled[1][len(heavy)] == "|"
+
+# Heavy-only input (empty light chain): upstream's documented convention for a
+# missing chain, called here exactly the way the EPAM engine calls it
+# (epam/models.py, AbLang2.probability_array_of_seq with chain="heavy":
+# model([seq, ""], mode="likelihood", stepwise_masking=True), slice [1:-2],
+# softmax over the 20 amino-acid columns in ACDEFGHIKLMNPQRSTVWY order).
+heavy_only = np.load(out / "matrix-heavy-only.npz")
+assert list(heavy_only["ids"]) == ["brii1"], heavy_only["ids"]
+assert "".join(heavy_only["amino_acids"].tolist()) == "ACDEFGHIKLMNPQRSTVWY"
+hm = heavy_only["brii1"]
+assert hm.shape == (len(heavy), 20) and hm.dtype == np.float32, hm.shape
+assert np.allclose(np.exp(hm).sum(axis=1), 1, atol=2e-5)
+engine_likelihoods = model([heavy, ""], mode="likelihood", stepwise_masking=True)[0]
+engine_likelihoods = np.asarray(engine_likelihoods)
+assert engine_likelihoods.shape == (len(heavy) + 3, engine_likelihoods.shape[1]), \
+    engine_likelihoods.shape
+columns = [model.tokenizer.aa_to_token[aa] for aa in "ACDEFGHIKLMNPQRSTVWY"]
+window = engine_likelihoods[1:-2][:, columns]
+window = window - window.max(axis=1, keepdims=True)
+engine_probs = np.exp(window)
+engine_probs /= engine_probs.sum(axis=1, keepdims=True)
+delta = float(np.max(np.abs(np.exp(hm) - engine_probs)))
+assert delta < 2e-5, f"heavy-only matrix disagrees with the engine convention by {delta}"
+rows_ho = [line.rstrip("\n").split("\t") for line in (out / "pll-heavy-only.tsv").open()]
+assert rows_ho[0] == ["id", "pll"] and len(rows_ho) == 2 and rows_ho[1][0] == "brii1", rows_ho
+pll_heavy_only = float(rows_ho[1][1])
+heavy_columns = ["ACDEFGHIKLMNPQRSTVWY".index(aa) for aa in heavy]
+assert abs(hm[np.arange(len(heavy)), np.array(heavy_columns)].sum() - pll_heavy_only) < 0.001
+print(f"heavy-only matrix {hm.shape} equals the engine's empty-light convention, max |dp| {delta:.2e}; pll {pll_heavy_only:.4f}")
 print("matrix", matrix.shape, matrix.dtype, "; embedding (1, 480); paired infilling preserves context")
 print("ok")
