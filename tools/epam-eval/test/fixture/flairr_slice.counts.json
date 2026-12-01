@@ -1,0 +1,15 @@
+{
+  "pcp": "/mnt/data/shared/flyloft/ngk5/epam-aaprobs-toolchain/coverage-and-the-epam-eval-tool-1a523800/runs/e567229f-4a68-43a8-a03b-543f33d179d9/out/slice/flairr_slice.csv",
+  "pcp_sha256": "d7050eb2c74ebfc888ae894b49b80c157065feb696850d46d2b287a2eb7c134b",
+  "n_pcp_filtered": 40,
+  "n_unique_parents": 31,
+  "total_parent_residues": 3779,
+  "parent_len_min": 115,
+  "parent_len_median": 122,
+  "parent_len_max": 132,
+  "nonstandard_residues": [],
+  "fasta": "/mnt/data/shared/flyloft/ngk5/epam-aaprobs-toolchain/coverage-and-the-epam-eval-tool-1a523800/runs/e567229f-4a68-43a8-a03b-543f33d179d9/out/slice/flairr_slice_parents.fasta",
+  "fasta_sha256": "2017819aa4a0d268bce85266db7d182b0264ee9a3a79991f7862ec931390e1fb",
+  "light_fasta": null,
+  "light_fasta_sha256": null
+}
