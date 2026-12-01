@@ -63,6 +63,7 @@ def close(got, want, tol, what):
 
 
 def main():
+    from epam.utils import load_and_filter_pcp_df
     from netam.sequences import translate_sequence
 
     out = pathlib.Path(sys.argv[1])
@@ -147,12 +148,26 @@ def main():
     for key in ("r_precision", "sub_accuracy", "csp_perplexity"):
         close(float(performance[key]), S5F_PAPER[key], PAPER_TOL, f"S5F flairr {key}")
     per_pcp = pd.read_csv(out / "s5f_flairr_per_pcp.csv")
-    assert set(per_pcp["model"]) == {"S5F"} and per_pcp["pcp_index"].max() == FLAIRR_N_PCP - 1
+    # The engine keys per-PCP terms by the PCP csv's own row index
+    # (evaluate_dataset writes pcp_df.index, unreset), so on a full
+    # corpus the index has gaps where the filter skipped rows (FLAIRR:
+    # 2,407 of 2,798 rows, indices 2..2797). It is the same key as the
+    # HDF5 matrix{pcp_index} groups and the regions side table, so the
+    # right invariant is set equality with the filtered frame's index,
+    # computed through the engine's own filter -- never 0..N-1.
+    expected_indices = set(load_and_filter_pcp_df(fixture / "flairr.csv").index)
+    assert set(per_pcp["model"]) == {"S5F"}, set(per_pcp["model"])
+    assert set(per_pcp["pcp_index"]) == expected_indices, (
+        f"per-PCP table holds {per_pcp['pcp_index'].nunique()} indices over "
+        f"{per_pcp['region'].nunique()} regions; the filtered frame has "
+        f"{len(expected_indices)} PCPs"
+    )
     print(f"s5f: full FLAIRR ({FLAIRR_N_PCP} PCPs) overlap {overlap:.4f}, "
           f"r_precision {performance['r_precision']:.4f}, "
           f"sub_accuracy {performance['sub_accuracy']:.4f}, "
           f"csp_perplexity {performance['csp_perplexity']:.4f} -- all within "
-          f"{PAPER_TOL:.0%} of the printed values")
+          f"{PAPER_TOL:.0%} of the printed values; per-PCP terms cover the "
+          f"filtered index set (csv row indices, gaps where rows were skipped)")
     print("ok")
 
 
