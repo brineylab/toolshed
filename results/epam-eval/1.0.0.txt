@@ -1,0 +1,52 @@
+---
+tool: epam-eval
+version: 1.0.0
+image: ghcr.io/brineylab/toolshed/epam-eval@sha256:b7d28a8734137d8c1ee1d4b7d2cad626cbe2d269afea04b13314ab6cf7824738
+digest: sha256:b7d28a8734137d8c1ee1d4b7d2cad626cbe2d269afea04b13314ab6cf7824738
+runner: sbatch --partition=a100 --gres=gpu:1 --time=00:30:00
+host: bcr.scripps.edu
+started: 2026-12-01T00:59:03Z
+exit: 0
+---
+pyxis: importing docker image: ghcr.io#brineylab/toolshed/epam-eval@sha256:b7d28a8734137d8c1ee1d4b7d2cad626cbe2d269afea04b13314ab6cf7824738
+pyxis: imported docker image: ghcr.io#brineylab/toolshed/epam-eval@sha256:b7d28a8734137d8c1ee1d4b7d2cad626cbe2d269afea04b13314ab6cf7824738
+node: gpu-cedric-0
+gpu: none
+epam-eval versions: python 3.11.18
+epam-eval versions: epam 0.1.0 (ok, pin 0.1.0)
+epam-eval versions: netam 0.2.2.dev1+g22c8873e9 (ok, pin 0.2.2.dev1+g22c8873e9)
+epam-eval versions: torch 2.5.1+cpu (ok, pin 2.5.1)
+epam-eval versions: numpy 2.0.2 (ok, pin 2.0.2)
+epam-eval versions: pandas 3.0.2 (ok, pin 3.0.2)
+epam-eval versions: h5py 3.12.1 (ok, pin 3.12.1)
+epam-eval versions: fair-esm 2.0.0 (ok, pin 2.0.0)
+epam-eval versions: ablang 0.3.1 (ok, pin 0.3.1)
+epam-eval versions: ablang2 0.2.1 (ok, pin 0.2.1)
+epam-eval versions: import epam.models ok
+EPAM_EVAL VERSIONS OK: 9 pins + epam.models import ok (6.4s)
+epam-eval parents: 40 filtered PCPs -> 31 unique parents, 3779 residues; fasta /tmp/tmp.6UXRIBu1zS/slice_parents.fasta sha256 2017819aa4a0
+EPAM_EVAL PARENTS OK: 31 unique parents of 40 filtered PCPs (1.2s)
+epam-eval regions: 40 PCPs -> /tmp/tmp.6UXRIBu1zS/slice_regions.csv (+ .meta.json)
+EPAM_EVAL REGIONS OK: region bounds for 40 PCPs at /tmp/tmp.6UXRIBu1zS/slice_regions.csv (1.2s)
+epam-eval ingest: 31 parents from fixture/ablang2_flairr_slice.npz (dtypes ['float32'], off_mass_max 2.23e-07)
+parent cache: 9/40 hits (22.5%), size 64
+epam-eval ingest: wrote /tmp/tmp.6UXRIBu1zS/ablang2_slice.hdf5 in 2.9s
+EPAM_EVAL INGEST OK: AbLang2 aaprobs at /tmp/tmp.6UXRIBu1zS/ablang2_slice.hdf5 (ingest masked-marginal) (9.4s)
+epam-eval metrics: model AbLang2 on fixture/flairr_slice.csv (40 PCPs)
+epam-eval metrics: sub_accuracy=0.3333 r_precision=0.0548 csp_perplexity=10.1177 cross_entropy=0.1197
+epam-eval metrics: overlap raw All=0.6060, imgt All=0.5769
+EPAM_EVAL METRICS OK: metrics at /tmp/tmp.6UXRIBu1zS/ablang2_slice.metrics.json (2.2s)
+epam-eval aaprob: S5F = epam.models.S5F({'muts_file': '/usr/local/lib/python3.11/site-packages/data/S5F/hh_s5f_muts.csv', 'subs_file': '/usr/local/lib/python3.11/site-packages/data/S5F/hh_s5f_subs.csv', 'init_branch_length': 1})
+Warning: 391/2798 PCPs skipped by pcp_criteria_check.
+parent cache: 864/2407 hits (35.9%), size 64
+epam-eval aaprob: wrote /tmp/tmp.6UXRIBu1zS/s5f_flairr.hdf5 in 125.3s (model construction + scoring)
+EPAM_EVAL AAPROB OK: S5F aaprobs at /tmp/tmp.6UXRIBu1zS/s5f_flairr.hdf5 (131.7s)
+epam-eval metrics: model S5F on fixture/flairr.csv (2407 PCPs)
+epam-eval metrics: sub_accuracy=0.2610 r_precision=0.1064 csp_perplexity=8.3318 cross_entropy=0.1544
+epam-eval metrics: overlap raw All=0.8069, imgt All=0.7785 (2 families excluded by get_numbering_dict checks)
+EPAM_EVAL METRICS OK: metrics at /tmp/tmp.6UXRIBu1zS/s5f_flairr.metrics.json (30.8s)
+parents: 40 filtered PCPs -> 31 unique parents, 3779 residues, FASTA byte-identical to the fixture
+regions: 40 PCPs, all 7 region bounds equal the csv's own codon columns through the engine's arithmetic
+ingest: ablang2 slice metrics reproduce the P4 stage-2 known answer (overlap imgt All=0.576862, tol 0.0001 relative)
+s5f: full FLAIRR (2407 PCPs) overlap 0.7785, r_precision 0.1064, sub_accuracy 0.2610, csp_perplexity 8.3318 -- all within 1% of the printed values; per-PCP terms cover the filtered index set (csv row indices, gaps where rows were skipped)
+ok
