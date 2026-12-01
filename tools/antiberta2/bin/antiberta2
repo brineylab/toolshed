@@ -1,5 +1,5 @@
 #!/usr/bin/env -S python3 -I
-"""antiberta2: paired pseudo-log-likelihoods, embeddings, infilling, and amino-acid matrices."""
+"""antiberta2: paired or single-chain pseudo-log-likelihoods, embeddings, infilling, and matrices."""
 import argparse
 import os
 import sys
@@ -10,11 +10,12 @@ import torch
 from transformers import AutoModelForMaskedLM, AutoTokenizer
 
 RESIDUES = "ACDEFGHIKLMNPQRSTVWY"
-MAX_RESIDUES = 251  # 256 model positions less CLS, two SEPs and two chain markers
+MAX_RESIDUES = 251  # Paired: 256 positions less CLS, two SEPs and two chain markers
+SINGLE_MAX_RESIDUES = 253  # Single: 256 positions less CLS, SEP and one chain marker
 BATCH = 32
 
 
-def read_fasta(path, allow_mask=False):
+def read_fasta(path, allow_mask=False, allow_empty=False):
     records = []
     with open(path) as handle:
         for line in handle:
@@ -32,17 +33,15 @@ def read_fasta(path, allow_mask=False):
         sys.exit(f"antiberta2: {path} holds no sequences")
     for name, sequence in records:
         outside = "".join(sorted(set(sequence.replace("[MASK]", "")) - set(RESIDUES)))
-        if outside or not sequence.replace("[MASK]", ""):
+        if outside or (not sequence.replace("[MASK]", "") and (sequence or not allow_empty)):
             sys.exit(f"antiberta2: {name} in {path} is empty or holds unsupported characters: {outside}")
-        residues = sequence.replace("[MASK]", "M") if allow_mask else sequence
-        if len(residues) > MAX_RESIDUES:
-            sys.exit(f"antiberta2: {name} has {len(residues)} residues; a pair takes at most {MAX_RESIDUES}")
     return records
 
 
 def read_pairs(heavy_path, light_path, fill=False):
-    heavy = read_fasta(heavy_path, allow_mask=fill)
-    light = dict(read_fasta(light_path, allow_mask=fill))
+    # An empty record with the pair's id supplies a missing chain.
+    heavy = read_fasta(heavy_path, allow_mask=fill, allow_empty=True)
+    light = dict(read_fasta(light_path, allow_mask=fill, allow_empty=True))
     missing = [name for name, _ in heavy if name not in light]
     extra = set(light) - {name for name, _ in heavy}
     if missing or extra:
@@ -50,9 +49,14 @@ def read_pairs(heavy_path, light_path, fill=False):
     pairs = []
     for name, heavy_sequence in heavy:
         light_sequence = light[name]
+        if not heavy_sequence and not light_sequence:
+            sys.exit(f"antiberta2: {name} has neither a heavy nor a light chain")
         length = len(heavy_sequence.replace("[MASK]", "M")) + len(light_sequence.replace("[MASK]", "M"))
-        if length > MAX_RESIDUES:
-            sys.exit(f"antiberta2: {name} has {length} residues; a pair takes at most {MAX_RESIDUES}")
+        single = not heavy_sequence or not light_sequence
+        limit = SINGLE_MAX_RESIDUES if single else MAX_RESIDUES
+        if length > limit:
+            kind = "single chain" if single else "pair"
+            sys.exit(f"antiberta2: {name} has {length} residues; a {kind} takes at most {limit}")
         pairs.append((name, heavy_sequence, light_sequence))
     return pairs
 
@@ -64,13 +68,22 @@ def encode(tokenizer, pair, device):
     # validated reconstruction of upstream's order; see SKILL.md's limitation.
     # A literal [MASK] in an ordinary residue string would be split into characters
     # by RoFormer's WordPiece tokenizer, so set mask ids after tokenization instead.
-    text = f"Ḣ {' '.join(heavy.replace('[MASK]', 'M'))} [SEP] Ḷ {' '.join(light.replace('[MASK]', 'M'))}"
+    pair_text = ' '.join(heavy.replace('[MASK]', 'M'))
+    light_text = ' '.join(light.replace('[MASK]', 'M'))
+    # An empty chain contributes no marker or separator: this is the model
+    # card's single-chain layout. Light-only follows it by symmetry.
+    if not heavy:
+        text = f"Ḷ {light_text}"
+    elif not light:
+        text = f"Ḣ {pair_text}"
+    else:
+        text = f"Ḣ {pair_text} [SEP] Ḷ {light_text}"
     encoded = tokenizer(text, return_tensors="pt")
     token_list = tokenizer.convert_ids_to_tokens(encoded["input_ids"][0])
     residue_positions = [index for index, token in enumerate(token_list) if token in RESIDUES]
     expected_length = len(heavy.replace("[MASK]", "M")) + len(light.replace("[MASK]", "M"))
     assert len(residue_positions) == expected_length
-    assert len(token_list) == expected_length + 5
+    assert len(token_list) == expected_length + (3 if not heavy or not light else 5)
     assert tokenizer.convert_ids_to_tokens(encoded["input_ids"][0, residue_positions]) == [
         token_list[position] for position in residue_positions]
     ids = encoded["input_ids"].to(device)
@@ -117,6 +130,10 @@ def fill(model, tokenizer, pair, tokens, allowed):
     heavy_filled = "".join(residues[:heavy_length])
     light_filled = "".join(residues[heavy_length:])
     assert filled == (heavy + light).count("[MASK]")
+    if not heavy:
+        return light_filled
+    if not light:
+        return heavy_filled
     return heavy_filled + "|" + light_filled
 
 
