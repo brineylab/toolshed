@@ -60,11 +60,11 @@ assert abs(matrix[np.arange(len(matrix)),
                   np.array([RESIDUES.index(aa) for aa in heavy + light])].sum() - pll) < 0.001
 
 
-def upstream_residues(result, chains):
-    # Upstream's outputs are aligned to "<VH>|<VL>", with an empty chain's
-    # "<>" omitted. Its first chain starts after "<"; its lone light chain
-    # starts after the separator and "<".
-    return result[1:1 + len(chains[0])] if chains[0] else result[2:2 + len(chains[1])]
+def upstream_residues(result, chains, chain_index):
+    # Upstream's outputs are token-aligned to add_extra_tokens(chains).
+    # A single light chain follows "|<", not the heavy-chain prefix.
+    start = 1 if chain_index == 0 else (2 if not chains[0] else len(chains[0]) + 3)
+    return result[start:start + len(chains[chain_index])]
 
 
 def check_embedding(filename, chains):
@@ -76,7 +76,8 @@ def check_embedding(filename, chains):
     # Upstream returns residue-specific AbRep representations; the tool pools
     # their residue positions, excluding its start, end, and separator tokens.
     representations = np.asarray(model([list(chains)], mode="rescoding")[0])
-    expected = upstream_residues(representations, chains).mean(axis=0)
+    chain_index = 0 if chains[0] else 1
+    expected = upstream_residues(representations, chains, chain_index).mean(axis=0)
     assert expected.shape == (480,)
     delta = float(np.max(np.abs(actual[0] - expected)))
     assert delta < 2e-5, f"{filename} disagrees with upstream by {delta}"
@@ -97,15 +98,10 @@ def check_fill(filename, heavy_input, light_input):
         assert all(actual == original or original == "*"
                    for actual, original in zip(predicted, masked))
         if masked:
-            chain_logits = logits
-            if chain_index == 1 and masked_pair[0]:
-                # A paired light sequence follows separator, "<", and the
-                # heavy chain, ending just before its final ">".
-                start = len(masked_pair[0]) + 3
-                chain_logits = logits[start:-1]
+            start = 1 if chain_index == 0 else len(masked_pair[0]) + 3
+            chain_logits = logits[start:start + len(masked)]
             positions = [i for i, residue in enumerate(masked) if residue == "*"]
-            reference_logits = upstream_residues(chain_logits, masked_pair)
-            reference_indices = reference_logits[positions][:, columns].argmax(-1)
+            reference_indices = chain_logits[positions][:, columns].argmax(-1)
             reference = "".join(RESIDUES[i] for i in reference_indices)
             assert "".join(predicted[i] for i in positions) == reference
     print(f"{filename}: infilled residues and chain layout match upstream")
@@ -114,7 +110,7 @@ def check_fill(filename, heavy_input, light_input):
 check_fill("filled.fasta", masked_heavy, masked_light)
 
 
-def check_single_chain(chain_name, present, pair, expected_pll,
+def check_single_chain(chain_name, present, pair, pll_filename, expected_pll,
                        paired_matrix, start, end):
     matrices = np.load(out / f"matrix-{chain_name}-only.npz")
     assert list(matrices["ids"]) == ["brii1"], matrices["ids"]
