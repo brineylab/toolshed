@@ -98,7 +98,7 @@ def check_fill(filename, heavy_input, light_input):
         assert all(actual == original or original == "*"
                    for actual, original in zip(predicted, masked))
         if masked:
-            start = 1 if chain_index == 0 else (2 if not masked_pair[0] else len(masked_pair[0]) + 3)
+            start = 1 if chain_index == 0 else (2 if not masked_pair[0] else len(masked_pair[0]) + 4)
             chain_logits = logits[start:start + len(masked)]
             positions = [i for i, residue in enumerate(masked) if residue == "*"]
             reference_indices = chain_logits[positions][:, columns].argmax(-1)
