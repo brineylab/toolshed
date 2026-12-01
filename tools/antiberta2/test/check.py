@@ -14,7 +14,8 @@ RESIDUES = "ACDEFGHIKLMNPQRSTVWY"
 
 
 def read(path):
-    return path.read_text().splitlines()[1]
+    lines = path.read_text().splitlines()
+    return lines[1].strip() if len(lines) > 1 else ""
 
 
 def encode(tokenizer, heavy, light):
@@ -100,8 +101,10 @@ for case, heavy_file, light_file, masked_heavy_file, masked_light_file in cases:
     light = read(root / light_file)
     masked_heavy = read(root / masked_heavy_file) if "masked" in masked_heavy_file else ""
     masked_light = read(root / masked_light_file) if "masked" in masked_light_file else ""
-    assert (not heavy) + (not light) + (heavy_file == "empty.fasta") + (light_file == "empty.fasta") == 2
-    assert (not masked_heavy) + (not masked_light) + (masked_heavy_file == "empty.fasta") + (masked_light_file == "empty.fasta") == 2
+    assert (not heavy) == (heavy_file == "empty.fasta")
+    assert (not light) == (light_file == "empty.fasta")
+    assert (not masked_heavy) == (masked_heavy_file == "empty.fasta")
+    assert (not masked_light) == (masked_light_file == "empty.fasta")
     ids, positions, text = encode(tokenizer, heavy, light)
     print(case, "format", text[:35], "...", text[-25:], "length", ids.shape[1])
     reference = matrix(model, tokenizer, ids, positions)
