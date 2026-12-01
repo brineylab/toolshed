@@ -1,0 +1,717 @@
+#!/usr/bin/env -S python3 -I
+"""epam-eval: the EPAM stage-2 evaluator (aaprob production, ingest, metrics).
+
+Wraps the EPAM engine fork (matsengrp/epam @ a7d061f85a80454cdf833d1b4b4ef9caa5ac747b) and netam (@ 22c8873e91e462e83f0bd9d0182db3f996cc461c, 0.2.2.dev1+g22c8873e9) at their pins: every scoring path and every metric below is the engine's own code, called in place. Nothing here re-implements engine arithmetic.
+
+Subcommands:
+  versions   Assert the measured rule-9 environment pins and that
+             epam.models imports (its module-level esm/ablang/ablang2
+             imports are required by any engine scoring).
+  parents    Unique translated parents of the FILTERED PCP set
+             (epam.utils.load_and_filter_pcp_df), in first-appearance
+             order, as FASTA records p0, p1, ...; --light-out writes the
+             same ids with empty sequences, the paired-tool convention for
+             the engine's heavy-only scoring; --counts-out writes
+             projection counts (filtered PCPs, unique parents, residues).
+  aaprob     Score one engine registry model (a FULLY_SPECIFIED_MODELS or
+             GCREPLAY_MODELS name) over a PCP csv with
+             BaseModel.write_aaprobs -- the engine's own HDF5 contract:
+             attrs checksum/pcp_filename/model_name, groups
+             matrix{pcp_index}. ESM-dependent registry names also need
+             --esm-hdf5 (model.preload_esm_data, the engine's
+             precomputed-selection-factor file).
+  ingest     Make a toolshed tool's npz aaprob matrix scorable by the
+             engine: a masked-marginal provider whose
+             probability_array_of_seq returns exp(matrix) for the parent
+             sequence, so the engine's own per-PCP branch-length
+             optimization and rescaling
+             (MLMBase.aaprobs_of_parent_child_pair) apply unchanged. The
+             npz must follow the toolshed matrix contract: ids,
+             amino_acids ACDEFGHIKLMNPQRSTVWY, one float (L, 20)
+             log-probability array per id, rows exponentiating to 1.
+             Only the masked-marginal path is implemented; the engine's
+             other paths (causal, codon-CTMC, codon-marginal, native)
+             raise NotImplementedError.
+  regions    The per-PCP FWR/CDR amino-acid bounds the engine itself
+             uses (epam.annotate_pcps.aa_regions_of_row on the filtered
+             frame) as a checksummed side table, so consumers join on it
+             instead of re-deriving bounds in a scoring path.
+  metrics    epam.evaluation.evaluate_dataset verbatim (sub_accuracy,
+             r_precision, csp_perplexity, cross_entropy, each sliced
+             FWR/CDR, per-PCP terms with --per-pcp) and the overlap
+             metric with notebooks/write_overlap_csv.py's arithmetic:
+             site-grouped sums of [site, prob, mutation], overlap =
+             sum(min(prob, mutation)) / 0.5 / (prob + mutation), region
+             slices at the notebook's CDR bounds (27,38), (56,65),
+             (104,117) on float-parsed IMGT site labels. The raw-offset
+             overlap is always computed; --numbering (an ANARCI csv,
+             letter insertions normalized to decimals in the header
+             first, A -> .1, B -> .2, ...) adds the IMGT-grouped overlap
+             and the FWR/CDR slices through
+             epam.oe_plot.get_numbering_dict and
+             epam.df_for_plots.get_site_mutabilities_df.
+
+Every command prints progress lines and a LAST verdict line
+"EPAM_EVAL <COMMAND> OK: ..." or "EPAM_EVAL <COMMAND> FAILED: ...";
+failures exit nonzero. Set EPAM_EVAL_TRACEBACK=1 for a traceback on
+failure (printed before the verdict line).
+"""
+
+import argparse
+import hashlib
+import importlib.metadata
+import json
+import os
+import re
+import sys
+import time
+import traceback
+
+# The overlap region slices are notebooks/write_overlap_csv.py's, kept
+# verbatim -- including its CDR3 lower bound of 104, which differs by one
+# from epam.oe_plot.is_imgt_cdr's 105.
+CDR_BOUNDS = [(27, 38), (56, 65), (104, 117)]
+REGIONS = ["FWR1", "CDR1", "FWR2", "CDR2", "FWR3", "CDR3", "FWR4"]
+
+# The measured rule-9 environment recipe (the environment this tool
+# reproduces); torch's pytorch-cpu-index local version label is accepted.
+PINNED = {
+    "epam": "0.1.0",
+    "netam": "0.2.2.dev1+g22c8873e9",
+    "torch": "2.5.1",
+    "numpy": "2.0.2",
+    "pandas": "3.0.2",
+    "h5py": "3.12.1",
+    "fair-esm": "2.0.0",
+    "ablang": "0.3.1",
+    "ablang2": "0.2.1",
+}
+
+# The only ingest path this tool implements.
+INGEST_PATHS = ("masked-marginal",)
+
+# scripts/numbering/normalize_anarci_csv.py's rule-7 header pattern (bytes:
+# the header is split and rewritten without decoding).
+LETTER_COL = re.compile(rb"^(\d+)([A-Z])$")
+
+
+def sha256_of(path, buf_size=1 << 20):
+    digest = hashlib.sha256()
+    with open(path, "rb") as handle:
+        for chunk in iter(lambda: handle.read(buf_size), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _jsonable(obj):
+    if hasattr(obj, "tolist"):
+        return obj.tolist()
+    if hasattr(obj, "item"):
+        return obj.item()
+    return str(obj)
+
+
+def write_json(path, obj):
+    with open(path, "w") as handle:
+        json.dump(obj, handle, indent=2, default=_jsonable)
+        handle.write("\n")
+
+
+def read_fasta(path):
+    """Ordered (id, sequence) records; ids unique, first header token."""
+    records = []
+    with open(path) as handle:
+        for line in handle:
+            line = line.strip()
+            if line.startswith(">"):
+                name = line[1:].split()[0] if line[1:].strip() else ""
+                if not name:
+                    raise ValueError(f"{path}: FASTA record without an id")
+                if any(name == old for old, _ in records):
+                    raise ValueError(f"{path}: {name} appears twice; ids must be unique")
+                records.append((name, ""))
+            elif line:
+                if not records:
+                    raise ValueError(f"{path}: sequence before the first '>'")
+                records[-1] = (records[-1][0], records[-1][1] + line)
+    if not records:
+        raise ValueError(f"{path} holds no sequences")
+    return records
+
+
+def registry_entry(model_name):
+    """(module, class_name, kwargs) for a FULLY_SPECIFIED_MODELS or
+    GCREPLAY_MODELS registry name, resolved from the engine itself."""
+    import epam.models as models
+
+    for entry in models.FULLY_SPECIFIED_MODELS:
+        if entry[0] == model_name:
+            return models, entry[1], entry[2]
+    import epam.gcreplay_models as gcreplay_models
+
+    for entry in gcreplay_models.GCREPLAY_MODELS:
+        if entry[0] == model_name:
+            return gcreplay_models, entry[1], entry[2]
+    names = sorted(entry[0] for entry in models.FULLY_SPECIFIED_MODELS)
+    names += sorted(entry[0] for entry in gcreplay_models.GCREPLAY_MODELS)
+    raise ValueError(
+        f"{model_name!r} is not an engine registry model; valid names: {', '.join(names)}"
+    )
+
+
+# ------------------------------------------------------------------ versions
+
+
+def cmd_versions(args):
+    problems = []
+    print(f"epam-eval versions: python {sys.version.split()[0]}")
+    if (sys.version_info.major, sys.version_info.minor) != (3, 11):
+        problems.append(f"python {sys.version.split()[0]} is not 3.11")
+    for package, want in PINNED.items():
+        try:
+            got = importlib.metadata.version(package)
+        except importlib.metadata.PackageNotFoundError:
+            print(f"epam-eval versions: {package} NOT INSTALLED (pin {want})")
+            problems.append(f"{package} not installed")
+            continue
+        ok = got == want or (package == "torch" and got == want + "+cpu")
+        print(
+            f"epam-eval versions: {package} {got} "
+            f"({'ok' if ok else 'MISMATCH'}, pin {want})"
+        )
+        if not ok:
+            problems.append(f"{package} {got} != {want}")
+    import epam.models  # noqa: F401 -- its module-level esm/ablang/ablang2 imports
+
+    print("epam-eval versions: import epam.models ok")
+    if problems:
+        raise RuntimeError("pin check failed: " + "; ".join(problems))
+    return f"{len(PINNED)} pins + epam.models import ok"
+
+
+# ------------------------------------------------------------------- parents
+
+
+def cmd_parents(args):
+    from epam.utils import load_and_filter_pcp_df
+    from netam.sequences import translate_sequence
+
+    pcp_df = load_and_filter_pcp_df(args.pcp)
+    records = []
+    by_seq = {}
+    for index in pcp_df.index:
+        seq = translate_sequence(pcp_df.at[index, "parent"])
+        if seq not in by_seq:
+            by_seq[seq] = f"p{len(records)}"
+            records.append((by_seq[seq], seq))
+    lengths = [len(seq) for _, seq in records]
+    residues = sum(lengths)
+    nonstandard = sorted(
+        {residue for _, seq in records for residue in seq if residue not in "ACDEFGHIKLMNPQRSTVWY"}
+    )
+
+    fasta_sha = light_sha = None
+    if args.out:
+        with open(args.out, "w") as handle:
+            for parent_id, seq in records:
+                handle.write(f">{parent_id}\n")
+                for start in range(0, len(seq), 60):
+                    handle.write(seq[start : start + 60] + "\n")
+        fasta_sha = sha256_of(args.out)
+    if args.light_out:
+        # Empty light records under the same ids: the paired-tool
+        # convention for scoring the heavy chain alone.
+        with open(args.light_out, "w") as handle:
+            for parent_id, _ in records:
+                handle.write(f">{parent_id}\n\n")
+        light_sha = sha256_of(args.light_out)
+
+    if args.counts_out:
+        write_json(
+            args.counts_out,
+            {
+                "pcp": os.path.abspath(args.pcp),
+                "pcp_sha256": sha256_of(args.pcp),
+                "n_pcp_filtered": int(len(pcp_df)),
+                "n_unique_parents": len(records),
+                "total_parent_residues": int(residues),
+                "parent_len_min": min(lengths),
+                "parent_len_median": sorted(lengths)[len(lengths) // 2],
+                "parent_len_max": max(lengths),
+                "nonstandard_residues": nonstandard,
+                "fasta": os.path.abspath(args.out) if args.out else None,
+                "fasta_sha256": fasta_sha,
+                "light_fasta": os.path.abspath(args.light_out) if args.light_out else None,
+                "light_fasta_sha256": light_sha,
+            },
+        )
+    print(
+        f"epam-eval parents: {len(pcp_df)} filtered PCPs -> {len(records)} unique parents, "
+        f"{residues} residues"
+        + (f"; fasta {args.out} sha256 {fasta_sha[:12]}" if args.out else "")
+        + (f" nonstandard residues {nonstandard}" if nonstandard else "")
+    )
+    return (
+        f"{len(records)} unique parents of {len(pcp_df)} filtered PCPs"
+        + (", light fasta written" if args.light_out else "")
+    )
+
+
+# ------------------------------------------------------------------- aaprob
+
+
+def cmd_aaprob(args):
+    import epam.models as models
+
+    module, class_name, kwargs = registry_entry(args.model)
+    print(f"epam-eval aaprob: {args.model} = {module.__name__}.{class_name}({kwargs})")
+    started = time.monotonic()
+    model = getattr(module, class_name)(**kwargs)
+    if class_name in models.ESM_DEPENDENT:
+        if args.esm_hdf5 is None:
+            raise ValueError(
+                f"{args.model} ({class_name}) needs --esm-hdf5: the engine's "
+                "precomputed ESM selection-factor file (model.preload_esm_data)"
+            )
+        print(f"epam-eval aaprob: preloading ESM data from {args.esm_hdf5}")
+        model.preload_esm_data(args.esm_hdf5)
+    model.write_aaprobs(args.pcp, args.out)
+    print(
+        f"epam-eval aaprob: wrote {args.out} in {time.monotonic() - started:.1f}s "
+        f"(model construction + scoring)"
+    )
+    return f"{args.model} aaprobs at {args.out}"
+
+
+# ------------------------------------------------------------------- ingest
+
+
+def cmd_ingest(args):
+    if args.path not in INGEST_PATHS:
+        raise NotImplementedError(
+            f"ingest path {args.path!r} is not implemented; implemented: "
+            f"{', '.join(INGEST_PATHS)}. The engine's causal (causal_left, "
+            "causal_bidir, span_infill, causal_mutant), codon-CTMC, "
+            "codon-marginal and native paths have no probability provider "
+            "in this tool."
+        )
+    import numpy as np
+    import epam.models as models
+    from epam.utils import load_and_filter_pcp_df
+    from netam.sequences import AA_STR_SORTED, translate_sequence
+
+    class IngestedMLM(models.MLMBase):
+        """masked-marginal ingest: probability_array_of_seq returns the
+        npz matrix exponentiated for that parent sequence, so the engine's
+        own branch-length optimization and rescaling apply unchanged."""
+
+        def __init__(self, npz_path, parents_path, model_name):
+            super().__init__(model_name=model_name)
+            by_id = dict(read_fasta(parents_path))
+            archive = np.load(npz_path, allow_pickle=False)
+            files = set(archive.files)
+            if "ids" not in files or "amino_acids" not in files:
+                raise ValueError(
+                    f"{npz_path} lacks ids/amino_acids; keys are {sorted(files)[:8]}"
+                )
+            ids = [
+                value.decode() if isinstance(value, bytes) else str(value)
+                for value in np.atleast_1d(archive["ids"]).ravel().tolist()
+            ]
+            raw_amino = archive["amino_acids"]
+            if getattr(raw_amino, "shape", ()) == ():
+                amino_acids = str(raw_amino.item())
+            else:
+                amino_acids = "".join(
+                    value.decode() if isinstance(value, bytes) else str(value)
+                    for value in raw_amino.ravel().tolist()
+                )
+            if amino_acids != AA_STR_SORTED:
+                raise ValueError(
+                    f"{npz_path} column order {amino_acids!r} is not {AA_STR_SORTED}"
+                )
+            matrix_keys = [key for key in archive.files if key not in ("ids", "amino_acids")]
+            if set(matrix_keys) != set(ids):
+                raise ValueError(
+                    f"{npz_path} has {len(matrix_keys)} matrix keys for {len(ids)} ids; "
+                    "the toolshed contract is one (L, 20) array per id"
+                )
+            by_seq = {}
+            off_mass_max = 0.0
+            dtypes = set()
+            for parent_id in ids:
+                if parent_id not in by_id:
+                    raise ValueError(
+                        f"npz id {parent_id!r} is not in the parents FASTA {parents_path}"
+                    )
+                seq = by_id[parent_id]
+                matrix = np.asarray(archive[parent_id])
+                dtypes.add(str(matrix.dtype))
+                if matrix.shape != (len(seq), 20):
+                    raise ValueError(
+                        f"{parent_id}: matrix shape {matrix.shape} does not match its "
+                        f"{len(seq)}-residue parent"
+                    )
+                if not np.isfinite(matrix).all():
+                    raise ValueError(f"{parent_id}: matrix holds non-finite entries")
+                off = float(np.abs(np.exp(matrix.astype(np.float64)).sum(axis=1) - 1.0).max())
+                off_mass_max = max(off_mass_max, off)
+                if off > 0.01:
+                    raise ValueError(
+                        f"{parent_id}: rows exponentiate to within {off:.4g} of 1 "
+                        "(gate 0.01); masked-marginal ingest needs normalized rows "
+                        "(the toolshed matrix contract)"
+                    )
+                if seq in by_seq and not np.array_equal(by_seq[seq], matrix):
+                    raise ValueError(
+                        f"parents FASTA holds one sequence under several ids whose "
+                        f"matrices differ ({parent_id}); ingest is keyed by sequence"
+                    )
+                by_seq[seq] = matrix
+            self._by_seq = by_seq
+            self.ingest_stats = {
+                "npz": os.path.abspath(npz_path),
+                "npz_sha256": sha256_of(npz_path),
+                "parents_fasta": os.path.abspath(parents_path),
+                "parents_fasta_sha256": sha256_of(parents_path),
+                "n_parents": len(by_seq),
+                "amino_acids": amino_acids,
+                "matrix_dtypes": sorted(dtypes),
+                "off_mass_max": off_mass_max,
+            }
+
+        def probability_array_of_seq(self, seq):
+            matrix = self._by_seq.get(seq)
+            if matrix is None:
+                raise KeyError(
+                    f"a parent sequence ({len(seq)} residues) is not in the ingested "
+                    f"npz ({len(self._by_seq)} parents loaded); the npz must cover "
+                    "every unique parent of the PCP set"
+                )
+            return np.exp(matrix)
+
+    model_name = args.model_name or f"ingested_{args.path}"
+    model = IngestedMLM(args.npz, args.parents, model_name)
+    stats = model.ingest_stats
+    print(
+        f"epam-eval ingest: {stats['n_parents']} parents from {args.npz} "
+        f"(dtypes {stats['matrix_dtypes']}, off_mass_max {stats['off_mass_max']:.2e})"
+    )
+    pcp_df = load_and_filter_pcp_df(args.pcp)
+    missing = set()
+    for index in pcp_df.index:
+        seq = translate_sequence(pcp_df.at[index, "parent"])
+        if seq not in model._by_seq:
+            missing.add(seq)
+    if missing:
+        raise ValueError(
+            f"{len(missing)} of the unique parent sequences of {args.pcp} are absent "
+            "from the npz; masked-marginal ingest needs every unique parent"
+        )
+    started = time.monotonic()
+    model.write_aaprobs(args.pcp, args.out)
+    print(f"epam-eval ingest: wrote {args.out} in {time.monotonic() - started:.1f}s")
+    return f"{model_name} aaprobs at {args.out} (ingest {args.path})"
+
+
+# ------------------------------------------------------------------- regions
+
+
+def cmd_regions(args):
+    import pandas as pd
+    from epam.annotate_pcps import aa_regions_of_row
+    from epam.utils import load_and_filter_pcp_df
+    from netam.sequences import translate_sequence
+
+    pcp_df = load_and_filter_pcp_df(args.pcp)
+    pcp_df["parent_aa"] = pcp_df["parent"].map(translate_sequence)
+    rows = []
+    for index, row in pcp_df.iterrows():
+        regions = aa_regions_of_row(row)
+        record = {"pcp_index": index, "parent_aa_length": len(row["parent_aa"])}
+        for region in REGIONS:
+            record[f"{region}_start"], record[f"{region}_end"] = regions[region]
+        rows.append(record)
+    pd.DataFrame(rows).to_csv(args.out, index=False)
+    write_json(
+        args.out + ".meta.json",
+        {
+            "pcp": os.path.abspath(args.pcp),
+            "pcp_sha256": sha256_of(args.pcp),
+            "n_pcp": int(len(pcp_df)),
+            "source": "epam.annotate_pcps.aa_regions_of_row on the filtered frame",
+            "convention": (
+                "start inclusive, end exclusive (Python-style), exactly "
+                "aa_regions_of_row; note the engine's "
+                "pcp_sites_cdr_annotation marks a CDR site at an INCLUSIVE "
+                "end (codon_end // 3), i.e. end - 1 here"
+            ),
+        },
+    )
+    print(f"epam-eval regions: {len(rows)} PCPs -> {args.out} (+ .meta.json)")
+    return f"region bounds for {len(rows)} PCPs at {args.out}"
+
+
+# ------------------------------------------------------------------- metrics
+
+
+def _region_mask(site, region):
+    """write_overlap_csv.py's region slicing, on float-parsed site labels."""
+    bounds = CDR_BOUNDS
+    if region == "All":
+        return site == site
+    if region == "FWR1":
+        return site < bounds[0][0]
+    if region == "CDR1":
+        return (site >= bounds[0][0]) & (site <= bounds[0][1])
+    if region == "FWR2":
+        return (site > bounds[0][1]) & (site < bounds[1][0])
+    if region == "CDR2":
+        return (site >= bounds[1][0]) & (site <= bounds[1][1])
+    if region == "FWR3":
+        return (site > bounds[1][1]) & (site < bounds[2][0])
+    if region == "CDR3":
+        return (site >= bounds[2][0]) & (site <= bounds[2][1])
+    if region == "FWR4":
+        return site > bounds[2][1]
+    raise ValueError(f"unknown overlap region {region!r}")
+
+
+def _overlap_of_region(ssp_df, region):
+    """write_overlap_csv.py's overlap, verbatim arithmetic: group
+    [site, prob, mutation] by site and sum, then
+    sum(min(prob, mutation)) / 0.5 / (prob + mutation)."""
+    region_df = ssp_df[_region_mask(ssp_df["site"], region)]
+    oe_df = region_df[["site", "prob", "mutation"]].groupby("site").sum()
+    denominator = 0.5 * (oe_df["prob"].sum() + oe_df["mutation"].sum())
+    if len(oe_df) == 0 or denominator == 0:
+        return None
+    numerator = sum(
+        min(row["prob"], row["mutation"]) for _, row in oe_df.iterrows()
+    )
+    return numerator / denominator
+
+
+def _normalized_numbering(source, out_path):
+    """Normalize letter insertions in an ANARCI csv header (rule 7: A -> .1,
+    B -> .2, ...; header only, data rows verbatim, nothing reordered -- the
+    logic of scripts/numbering/normalize_anarci_csv.py).
+
+    Returns (path_to_use, n_renamed). When nothing needs renaming the source
+    is passed to the engine untouched; otherwise a normalized copy is written
+    beside out_path and reported here, never silently."""
+    with open(source, "rb") as handle:
+        data = handle.read()
+    newline = data.find(b"\n")
+    if newline < 0:
+        raise ValueError(f"{source}: no header line")
+    header, rest = data[:newline], data[newline:]
+    carriage = b""
+    if header.endswith(b"\r"):
+        carriage, header = b"\r", header[:-1]
+    fields = header.split(b",")
+    if len(fields) < 14:
+        raise ValueError(
+            f"{source}: {len(fields)} header fields, expected >= 14 "
+            "(13 fixed + positions)"
+        )
+    out_fields = []
+    renamed = []
+    for field in fields:
+        match = LETTER_COL.match(field)
+        if match:
+            new = match.group(1) + b"." + str(match.group(2)[0] - ord("A") + 1).encode()
+            renamed.append(f"{field.decode()}->{new.decode()}")
+            out_fields.append(new)
+        else:
+            out_fields.append(field)
+    if len(set(out_fields)) != len(out_fields):
+        raise ValueError(f"{source}: renaming produced duplicate column names")
+    if not renamed:
+        return source, 0
+    destination = re.sub(r"\.json$", "", out_path) + ".numbering.csv"
+    with open(destination, "wb") as handle:
+        handle.write(b",".join(out_fields) + carriage + rest)
+    print(
+        f"epam-eval metrics: normalized {len(renamed)} letter insertions in "
+        f"{source} -> {destination} (header only; "
+        f"{', '.join(renamed[:4])}{'...' if len(renamed) > 4 else ''})"
+    )
+    return destination, len(renamed)
+
+
+def cmd_metrics(args):
+    import pandas as pd
+    from epam import evaluation
+    from epam.df_for_plots import get_site_mutabilities_df
+    from epam.utils import load_and_filter_pcp_df, pcp_path_of_aaprob_path
+
+    performance = evaluation.evaluate_dataset(args.aaprob, per_pcp_path=args.per_pcp)
+    result = {
+        "aaprob": os.path.abspath(args.aaprob),
+        "aaprob_sha256": sha256_of(args.aaprob),
+        "model": performance["model"],
+        "data_set": performance["data_set"],
+        "pcp_count": performance["pcp_count"],
+        "evaluate_dataset": performance,
+    }
+
+    ssp_df = get_site_mutabilities_df(args.aaprob)
+    ssp_df["site"] = pd.to_numeric(ssp_df["site"])
+    result["overlap_raw_offsets"] = {"All": _overlap_of_region(ssp_df, "All")}
+
+    out_path = args.out or args.aaprob + ".metrics.json"
+    if args.numbering:
+        from epam.oe_plot import get_numbering_dict
+
+        pcp_df = load_and_filter_pcp_df(pcp_path_of_aaprob_path(args.aaprob))
+        numbering_path, n_renamed = _normalized_numbering(args.numbering, out_path)
+        numbering_dict, exclusion_dict = get_numbering_dict(
+            numbering_path, pcp_df, False, "imgt"
+        )
+        numbered_df = get_site_mutabilities_df(args.aaprob, numbering_dict)
+        numbered_df["site"] = pd.to_numeric(numbered_df["site"])
+        result["overlap_imgt_grouped"] = {
+            region: _overlap_of_region(numbered_df, region)
+            for region in ["All"] + REGIONS
+        }
+        result["numbering"] = {
+            "source": os.path.abspath(args.numbering),
+            "source_sha256": sha256_of(args.numbering),
+            "letter_insertions_renamed": n_renamed,
+            "normalized_copy": numbering_path if n_renamed else None,
+            "families_excluded": len(exclusion_dict),
+            "exclusion_reasons": {
+                f"{key[0]}|{key[1]}": reason
+                for key, reason in exclusion_dict.items()
+            },
+            "cdr_bounds": (
+                "write_overlap_csv's bounds "
+                + repr(CDR_BOUNDS)
+                + " (its CDR3 lower bound 104 differs from is_imgt_cdr's 105)"
+            ),
+        }
+
+    write_json(out_path, result)
+    print(
+        f"epam-eval metrics: model {performance['model']} on "
+        f"{performance['data_set']} ({performance['pcp_count']} PCPs)"
+    )
+    print(
+        "epam-eval metrics: sub_accuracy={sub_accuracy:.4f} "
+        "r_precision={r_precision:.4f} csp_perplexity={csp_perplexity:.4f} "
+        "cross_entropy={cross_entropy:.4f}".format(**performance)
+    )
+    overlap_line = f"epam-eval metrics: overlap raw All={result['overlap_raw_offsets']['All']:.4f}"
+    if args.numbering:
+        overlap_line += f", imgt All={result['overlap_imgt_grouped']['All']:.4f}"
+        if result["numbering"]["families_excluded"]:
+            overlap_line += (
+                f" ({result['numbering']['families_excluded']} families excluded "
+                "by get_numbering_dict checks)"
+            )
+    print(overlap_line)
+    return f"metrics at {out_path}"
+
+
+# --------------------------------------------------------------------- main
+
+
+COMMANDS = {
+    "versions": cmd_versions,
+    "parents": cmd_parents,
+    "aaprob": cmd_aaprob,
+    "ingest": cmd_ingest,
+    "regions": cmd_regions,
+    "metrics": cmd_metrics,
+}
+
+
+def parse_args(argv):
+    parser = argparse.ArgumentParser(
+        prog="epam-eval",
+        description=__doc__,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    sub.add_parser("versions", help="assert the rule-9 environment pins")
+
+    parents = sub.add_parser(
+        "parents", help="unique translated parents of the filtered PCP set, as FASTA"
+    )
+    parents.add_argument("--pcp", required=True, help="PCP csv (engine format)")
+    parents.add_argument("--out", help="parents FASTA to write (records p0, p1, ...)")
+    parents.add_argument(
+        "--light-out",
+        help="empty-sequence light FASTA under the same ids, for paired tools",
+    )
+    parents.add_argument("--counts-out", help="projection-counts JSON to write")
+
+    aaprob = sub.add_parser("aaprob", help="score an engine registry model")
+    aaprob.add_argument("--model", required=True, help="engine registry model name")
+    aaprob.add_argument("--pcp", required=True, help="PCP csv (engine format)")
+    aaprob.add_argument("--out", required=True, help="aaprob HDF5 to write")
+    aaprob.add_argument(
+        "--esm-hdf5",
+        help="precomputed ESM selection-factor HDF5, for ESM-dependent models",
+    )
+
+    ingest = sub.add_parser(
+        "ingest", help="ingest a toolshed npz as masked-marginal probabilities"
+    )
+    ingest.add_argument(
+        "--path", required=True, help=f"ingest path; implemented: {', '.join(INGEST_PATHS)}"
+    )
+    ingest.add_argument("--npz", required=True, help="toolshed matrix npz")
+    ingest.add_argument(
+        "--parents", required=True, help="the parents FASTA the tool was given"
+    )
+    ingest.add_argument("--pcp", required=True, help="PCP csv (engine format)")
+    ingest.add_argument("--out", required=True, help="aaprob HDF5 to write")
+    ingest.add_argument(
+        "--model-name", help="model name for the HDF5 attrs (default ingested_<path>)"
+    )
+
+    regions = sub.add_parser(
+        "regions", help="per-PCP FWR/CDR amino-acid bounds side table"
+    )
+    regions.add_argument("--pcp", required=True, help="PCP csv (engine format)")
+    regions.add_argument("--out", required=True, help="regions CSV to write")
+
+    metrics = sub.add_parser("metrics", help="engine metrics + overlap of an aaprob HDF5")
+    metrics.add_argument("--aaprob", required=True, help="aaprob HDF5 to evaluate")
+    metrics.add_argument(
+        "--numbering", help="ANARCI csv; adds IMGT-grouped overlap and region slices"
+    )
+    metrics.add_argument(
+        "--per-pcp", help="per-PCP metric terms CSV (the engine's per_pcp_path)"
+    )
+    metrics.add_argument("--out", help="metrics JSON (default <aaprob>.metrics.json)")
+
+    return parser.parse_args(argv)
+
+
+def main(argv=None):
+    args = parse_args(argv)
+    started = time.monotonic()
+    try:
+        summary = COMMANDS[args.command](args)
+    except Exception as error:  # one verdict line, LAST, on failure too
+        if os.environ.get("EPAM_EVAL_TRACEBACK"):
+            traceback.print_exc()
+        print(
+            f"EPAM_EVAL {args.command.upper()} FAILED: "
+            f"{type(error).__name__}: {error}",
+            flush=True,
+        )
+        sys.exit(1)
+    print(
+        f"EPAM_EVAL {args.command.upper()} OK: {summary} "
+        f"({time.monotonic() - started:.1f}s)",
+        flush=True,
+    )
+
+
+if __name__ == "__main__":
+    main()

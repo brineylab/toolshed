@@ -1,0 +1,44 @@
+# epam-eval 1.0.0 -- the EPAM stage-2 evaluator image.
+#
+# The engine and netam are VENDORED at their pins (vendor/, checksums in
+# vendor/MANIFEST.tsv): the epam fork a7d061f85a80454cdf833d1b4b4ef9caa5ac747b
+# and netam 22c8873e91e462e83f0bd9d0182db3f996cc461c, the commit the engine's
+# own README pins as the version used in the manuscript evaluations. The
+# dependency pins are the measured rule-9 recipe (this project's PLAN.md):
+# the environment the paper's S5F numbers were reproduced in, asserted at run
+# time by `epam-eval versions`. The engine's model data (S5F and gcreplay
+# tables, the Thrifty weights) ships in vendor/engine_data.tar.gz and is
+# assembled where the engine's own resources.files() resolution looks for it.
+#
+# CPU only: every command is CPU work; no GPU is needed or used.
+FROM docker.io/library/python:3.11-slim-bookworm@sha256:0f6686ddd2ccdb042d2b5b15f1cc6f015b2fdf5dc159fcccd9d4ad9d70904898
+
+ENV HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 PYTHONNOUSERSITE=1
+
+# The measured rule-9 pins: torch from the CPU index (its wheels carry a
+# "+cpu" local version label), then the manuscript pins and the engine's
+# runtime dependencies minus tables/seaborn/snakemake (measured: no scoring
+# run imports them). netam's version is computed by setuptools-scm from git
+# metadata a tarball does not carry, so it is given the version its own git
+# clone reports at the vendored commit (asserted by `epam-eval versions`).
+RUN pip install --no-cache-dir torch==2.5.1 --index-url https://download.pytorch.org/whl/cpu && \
+    pip install --no-cache-dir numpy==2.0.2 pandas==3.0.2 h5py==3.12.1 fair-esm==2.0.0 ablang==0.3.1 ablang2==0.2.1 && \
+    pip install --no-cache-dir biopython scipy matplotlib fire natsort optuna pyyaml requests tensorboardX tqdm
+
+COPY vendor /tmp/vendor
+RUN SETUPTOOLS_SCM_PRETEND_VERSION=0.2.2.dev1+g22c8873e9 \
+    pip install --no-cache-dir --no-deps /tmp/vendor/netam-22c8873e91e462e83f0bd9d0182db3f996cc461c.tar.gz && \
+    pip install --no-cache-dir --no-deps /tmp/vendor/epam-a7d061f85a80454cdf833d1b4b4ef9caa5ac747b.tar.gz && \
+    SITE="$(python3 -c "import epam, os; print(os.path.dirname(os.path.dirname(os.path.abspath(epam.__file__))))")" && \
+    tar -xzf /tmp/vendor/engine_data.tar.gz -C "$SITE" && \
+    test -f "$SITE/data/S5F/hh_s5f_muts.csv" && \
+    test -f "$SITE/data/S5F/hh_s5f_subs.csv" && \
+    test -f "$SITE/data/gcreplay/chigy_hc_mutation_rates_nt.csv" && \
+    test -f "$SITE/data/gcreplay/final_variant_scores.csv" && \
+    test -f "$SITE/thrifty-models/models/ThriftyHumV0.2-59.pth" && \
+    test -f "$SITE/thrifty-models/models/cnn_ind_lrg-v1wyatt-simple-0.pth" && \
+    python3 -I -c "import epam.models" && \
+    rm -rf /tmp/vendor
+
+COPY --chmod=755 bin/epam-eval /usr/local/bin/epam-eval
+COPY test /toolshed/test

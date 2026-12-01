@@ -1,0 +1,24 @@
+{
+  "model": "AbLang2",
+  "pcp_count": 40,
+  "r_precision": 0.054797008547008544,
+  "sub_accuracy": 0.3333333333333333,
+  "csp_perplexity": 10.117706731581553,
+  "cross_entropy": 0.119677818834906,
+  "overlap_raw_all": 0.6059990595009135,
+  "overlap_imgt_grouped": {
+    "All": 0.5768620390215168,
+    "FWR1": 0.49648387877561095,
+    "CDR1": 0.6186643375203607,
+    "FWR2": 0.4653160419611153,
+    "CDR2": 0.6694954284185172,
+    "FWR3": 0.6613546696886213,
+    "CDR3": 0.5182094105802333,
+    "FWR4": 0.5007798526972769
+  },
+  "provenance": {
+    "source": "the campaign's P4 AbLang2 stage-2 run (d6fdff26-eef7-43f5-b79a-c2d4077fee3b), out/p4_ablang2/ablang2_flairr_slice.metrics.json",
+    "inputs": "the toolshed ablang2@1.0.12 matrix for these 31 parents (fixture/ablang2_flairr_slice.npz, sha256 2633f1cf44bc05fddf9f672b8ff763c807d6704c6d50bcf77f290aba85867d1f), ingested and scored by the same wrapper this image carries",
+    "aaprob_sha256": "4615b8928a49f12a84f01bc6efaa08cc2d5256eee6d68f35b18fe24647a78b14"
+  }
+}
