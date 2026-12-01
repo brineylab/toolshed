@@ -38,9 +38,7 @@ def encode(tokenizer, heavy, light):
     assert ids.shape[1] == len(positions) + specials
     mask_positions = [position for position in positions if token_list[position - 1] == "X"]
     assert len(mask_positions) == (heavy + light).count("<mask>")
-    assert tokenizer.convert_ids_to_tokens(ids[0, positions]) == ["M" if token_list[position - 1] == "X"
-                                                                   else token_list[position - 1]
-                                                                   for position in positions]
+    assert tokenizer.convert_ids_to_tokens(ids[0, positions]) == [token_list[position - 1] for position in positions]
     ids[0, mask_positions] = tokenizer.mask_token_id
     return ids, torch.tensor(positions, device="cuda"), text
 
