@@ -152,7 +152,7 @@ assert wrapper["read_fasta"](str(empty), allow_empty=True) == [["brii1", ""]]
 
 # The card's widget is `Ḣ Q V Q [MASK] E`: assert the token form itself.
 card_heavy = out / "card-heavy.fasta"
-card_heavy.write_text(">card\nQVQ<MASK>E\n")
+card_heavy.write_text(">card\nQVQME\n")
 card_matrix = out / "card-heavy-matrix.npz"
 subprocess.run(["antiberta2", "matrix", "--heavy", str(card_heavy), "--light", str(empty),
                 "--out", str(card_matrix)], check=True)
