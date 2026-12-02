@@ -178,6 +178,6 @@ mismatch.write_text(">other\nACDE\n")
 refused(["--heavy", str(root / "heavy.fasta"), "--light", str(mismatch), "--out", str(out / "bad.tsv")])
 refused(["--heavy", str(empty), "--light", str(empty), "--out", str(out / "bad.tsv")])
 long_chain = out / "long.fasta"
-long_chain.write_text(">long\n" + "A" * 254 + "\n")
+long_chain.write_text(">brii1\n" + "A" * 254 + "\n")
 refused(["--heavy", str(long_chain), "--light", str(empty), "--out", str(out / "bad.tsv")])
 print("ok")
