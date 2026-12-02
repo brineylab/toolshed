@@ -1,0 +1,64 @@
+---
+tool: ablang2
+version: 1.0.13
+image: ghcr.io/brineylab/toolshed/ablang2@sha256:732f96571220137a2a2070d10634822424149cd653988dbbe2a23d5eadea8e6f
+digest: sha256:732f96571220137a2a2070d10634822424149cd653988dbbe2a23d5eadea8e6f
+runner: sbatch --partition=flyloft --gres=gpu:1 --time=00:30:00
+host: sunk.6af0ac-eu-south-03b-briney-b200.coreweave.app
+started: 2026-12-02T00:00:59Z
+exit: 0
+---
+Job 15059: SUNK job dashboard: https://cks-grafana.coreweave.com/d/slurm-job-metrics/slurm-job-metrics?var-slurm_cluster=slurm&var-job_id=15059
+pyxis: importing docker image: ghcr.io#brineylab/toolshed/ablang2@sha256:732f96571220137a2a2070d10634822424149cd653988dbbe2a23d5eadea8e6f
+pyxis: imported docker image: ghcr.io#brineylab/toolshed/ablang2@sha256:732f96571220137a2a2070d10634822424149cd653988dbbe2a23d5eadea8e6f
+node: slurm-b200-205-105
+GPU 0: NVIDIA B200 (UUID: GPU-09a2db5b-ad63-2b46-c148-0881110d43ae)
+ablang2: 1 pair(s), 233 residues; device=cuda; model_load_seconds=0.604; input_bytes=249
+ablang2: compute_seconds=0.493; residues_per_second=472.194
+ablang2: gpu=NVIDIA B200; peak_gpu_memory_gib=0.546
+ablang2: 1 pair(s), 233 residues; device=cuda; model_load_seconds=0.810; input_bytes=249
+ablang2: compute_seconds=0.275; residues_per_second=846.749
+ablang2: gpu=NVIDIA B200; peak_gpu_memory_gib=0.218
+ablang2: 1 pair(s), 233 residues; device=cuda; model_load_seconds=0.566; input_bytes=254
+ablang2: compute_seconds=0.313; residues_per_second=743.795
+ablang2: gpu=NVIDIA B200; peak_gpu_memory_gib=0.218
+ablang2: 1 pair(s), 233 residues; device=cuda; model_load_seconds=0.574; input_bytes=249
+ablang2: compute_seconds=0.504; residues_per_second=462.709
+ablang2: gpu=NVIDIA B200; peak_gpu_memory_gib=0.546
+ablang2: 1 pair(s), 121 residues; device=cuda; model_load_seconds=0.564; input_bytes=137
+ablang2: compute_seconds=0.338; residues_per_second=357.632
+ablang2: gpu=NVIDIA B200; peak_gpu_memory_gib=0.343
+ablang2: 1 pair(s), 121 residues; device=cuda; model_load_seconds=0.595; input_bytes=137
+ablang2: compute_seconds=0.339; residues_per_second=357.035
+ablang2: gpu=NVIDIA B200; peak_gpu_memory_gib=0.343
+ablang2: 1 pair(s), 121 residues; device=cuda; model_load_seconds=0.581; input_bytes=137
+ablang2: compute_seconds=0.322; residues_per_second=376.264
+ablang2: gpu=NVIDIA B200; peak_gpu_memory_gib=0.212
+ablang2: 1 pair(s), 121 residues; device=cuda; model_load_seconds=0.574; input_bytes=142
+ablang2: compute_seconds=0.313; residues_per_second=386.208
+ablang2: gpu=NVIDIA B200; peak_gpu_memory_gib=0.212
+ablang2: 1 pair(s), 112 residues; device=cuda; model_load_seconds=0.581; input_bytes=127
+ablang2: compute_seconds=0.361; residues_per_second=309.950
+ablang2: gpu=NVIDIA B200; peak_gpu_memory_gib=0.333
+ablang2: 1 pair(s), 112 residues; device=cuda; model_load_seconds=0.578; input_bytes=127
+ablang2: compute_seconds=0.339; residues_per_second=330.281
+ablang2: gpu=NVIDIA B200; peak_gpu_memory_gib=0.333
+ablang2: 1 pair(s), 112 residues; device=cuda; model_load_seconds=0.571; input_bytes=127
+ablang2: compute_seconds=0.279; residues_per_second=401.885
+ablang2: gpu=NVIDIA B200; peak_gpu_memory_gib=0.212
+ablang2: 1 pair(s), 112 residues; device=cuda; model_load_seconds=0.632; input_bytes=127
+ablang2: compute_seconds=0.311; residues_per_second=360.392
+ablang2: gpu=NVIDIA B200; peak_gpu_memory_gib=0.212
+ablang2: brii1 has neither a heavy nor a light chain
+ablang2: heavy/light ids differ; missing light=['brii1'], missing heavy=['other']
+pll=-160.942600; upstream mean=-0.69074088, mean*residues=-160.942626
+filled.fasta: infilled residues and chain layout match upstream
+emb-heavy-only.npz: residue-pooled embeddings match upstream, max |delta| 6.11e-07
+heavy-only matrix (121, 20) matches upstream, max |dp| 1.32e-06; differs from paired-chain rows by 0.153; pll=-91.918400, upstream mean*residues=-91.918392
+filled-heavy-only.fasta: infilled residues and chain layout match upstream
+emb-light-only.npz: residue-pooled embeddings match upstream, max |delta| 4.02e-07
+light-only matrix (112, 20) matches upstream, max |dp| 1.12e-06; differs from paired-chain rows by 0.133; pll=-69.181500, upstream mean*residues=-69.181450
+filled-light-only.fasta: infilled residues and chain layout match upstream
+matrix (233, 20) float32 ; paired infilling preserves context; both empty-chain directions pass in pll, embed, fill, and matrix
+ok
+Job 15059: SUNK job dashboard: https://cks-grafana.coreweave.com/d/slurm-job-metrics/slurm-job-metrics?var-slurm_cluster=slurm&var-job_id=15059
