@@ -165,7 +165,7 @@ assert actual_ids[0].tolist() == [1, 26, *card_ids[0, 2:5].tolist(), 3,
                                   tokenizer.convert_tokens_to_ids("E"), 2]
 assert actual_ids.shape[1] == 8  # No light marker, second [SEP], or empty light slot.
 print("card-heavy token ids", actual_ids[0].tolist(), "[CLS] Ḣ Q V Q [MASK] E [SEP]")
-assert np.load(card_matrix)["card"].shape == (5, 20)
+assert np.load(card_matrix)["brii1"].shape == (5, 20)
 
 # Every light-marker variant is measured, but the documented Ḷ encoding is fixed.
 light = read(root / "light.fasta")
