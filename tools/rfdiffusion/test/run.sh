@@ -16,7 +16,7 @@ rfdiffusion \
   inference.output_prefix=out/motif \
   'contigmap.contigs=[10-40/A163-181/10-40]' \
   inference.num_designs=3 inference.write_trajectory=False
-python3 /toolshed/test/check.py relative out 5TPN.pdb A 163 181 0 1 2
+python3 /toolshed/test/check.py relative out/motif 5TPN.pdb A 163 181 0 1 2
 
 # Join two discontiguous p53 segments on one designed chain, while keeping
 # A25-35 fixed as a separate Mdm2 receptor chain from the same multi-chain PDB.
@@ -28,7 +28,7 @@ rfdiffusion \
   "$contig" \
   inference.num_designs=2 inference.deterministic=True \
   inference.write_trajectory=False
-python3 /toolshed/test/check.py relative out 1YCR.pdb B 17 29 0 1
+python3 /toolshed/test/check.py relative out/design 1YCR.pdb B 17 29 0 1
 
 # Measure the same multi-chain motif route at 20 diffusion steps.
 mv out discontiguous20
@@ -38,4 +38,4 @@ rfdiffusion \
   "$contig" \
   inference.num_designs=2 diffuser.T=20 inference.deterministic=True \
   inference.write_trajectory=False
-python3 /toolshed/test/check.py relative discontiguous20/out 1YCR.pdb B 17 29 0 1
+python3 /toolshed/test/check.py relative discontiguous20/out/design 1YCR.pdb B 17 29 0 1
