@@ -23,3 +23,12 @@ rfdiffusion \
   inference.num_designs=2 inference.deterministic=True \
   inference.write_trajectory=False
 python3 check.py "$T/discontiguous" 1YCR.pdb B 17 29 0 1
+
+# Measure the same multi-chain motif route at 20 diffusion steps.
+rfdiffusion \
+  inference.input_pdb="$PWD/1YCR.pdb" \
+  inference.output_prefix="$T/discontiguous20/design" \
+  "$contig" \
+  inference.num_designs=2 diffuser.T=20 inference.deterministic=True \
+  inference.write_trajectory=False
+python3 check.py "$T/discontiguous20" 1YCR.pdb B 17 29 0 1

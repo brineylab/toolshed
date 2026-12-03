@@ -80,6 +80,7 @@ for every member of a few-hundred-design run plus initialization overhead.
 | Fixture, designs | Steps | Seconds/design |
 | --- | ---: | ---: |
 | 1YCR, 16-residue designed chain with two separate p53 segments + 11 fixed Mdm2 receptor residues (2 designs) | 20 | MEASURED IN TEST RECORD |
+| Same 1YCR motif fixture (2 designs) | 50 | MEASURED IN TEST RECORD |
 | 5TPN A163–181, 39–99 residues total (3 designs) | 50 | MEASURED IN TEST RECORD |
 
 ## Running it
@@ -134,9 +135,10 @@ srun --gres=gpu:1 --container-image=ghcr.io#brineylab/toolshed/rfdiffusion:1.0.0
 - The 5TPN and 1YCR test structures are PDB archive data (5TPN source:
   `https://files.rcsb.org/download/5TPN.pdb`; 1YCR source:
   `https://files.rcsb.org/download/1YCR.pdb`).
-- Upstream requires distinct input-chain identities for motifs on separately
-  designed output chains. Joining segments from different input chains into
-  one output chain is valid; repeating the same input-chain motif on multiple
-  output chains gives those chains colliding PDB identifiers. Give separate
-  generated targets distinct input-chain identities, or merge the motif
-  segments into one designed chain as in the tested 1YCR example.
+- Upstream writes each designed chain with the motif's input-chain letter and
+  renumbers it from 1, independent of the chain letters in its internal contig
+  mapping. Fixed receptor residues keep their input author identities. Give
+  separately designed targets distinct input-chain identities: repeating the
+  same input-chain motif on multiple output chains produces colliding PDB
+  identities. The tested 1YCR example joins its p53 segments into one designed
+  chain and holds Mdm2 fixed on another.

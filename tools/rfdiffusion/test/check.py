@@ -36,15 +36,26 @@ for i in indices:
     mapping = list(zip(meta["con_ref_pdb_idx"], meta["con_hal_pdb_idx"]))
     assert mapping and [tuple(x[0]) for x in mapping] == motif, mapping
     generated = ca_atoms(pdb)
+    # Upstream model_runners.py passes sampler.idx_pdb to writepdb, not
+    # con_hal_pdb_idx: each designed chain starts at residue 1 and retains
+    # the motif input chain letter. Fixed receptor residues retain their
+    # input identities. con_hal_idx0 is the corresponding array index.
+    written = [
+        (ref, (ref[0], offset + 1))
+        for ref, offset in zip(meta["con_ref_pdb_idx"], meta["con_hal_idx0"])
+    ]
     if fixture_path.stem == "1YCR":
-        receptor = list(zip(meta["receptor_con_ref_pdb_idx"], meta["receptor_con_hal_pdb_idx"]))
-        assert [tuple(x[0]) for x in receptor] == [("A", n) for n in range(25, 36)]
         assert meta["sampled_mask"] == ["B17-23/3-3/B24-29/0", "A25-35/0"]
-        assert len({hal[0] for _, hal in mapping + receptor}) == 2
-        mapping.extend(receptor)
-    for ref, hal in mapping:
-        assert tuple(hal) in generated, (ref, hal)
-        aa, xyz = generated[tuple(hal)]
+        assert {key for key in generated if key[0] == "B"} == {
+            ("B", i, "") for i in range(1, 17)
+        }
+        receptor = [tuple(ref) for ref in meta["receptor_con_ref_pdb_idx"]]
+        assert receptor == [("A", i) for i in range(25, 36)]
+        written.extend((ref, ref) for ref in receptor)
+    for ref, hal in written:
+        key = tuple(hal)
+        assert key in generated, (ref, hal)
+        aa, xyz = generated[key]
         native_aa, native_xyz = native[tuple(ref)]
         assert aa == native_aa, (ref, hal, aa, native_aa)
         assert max(abs(x - y) for x, y in zip(xyz, native_xyz)) <= 0.001, (ref, hal, xyz, native_xyz)
