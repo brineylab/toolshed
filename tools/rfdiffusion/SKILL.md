@@ -13,8 +13,11 @@ This is RFdiffusion v1 from `RosettaCommons/RFdiffusion`, pinned at commit
 `scripts/run_inference.py` and its base, complex, sequence-inpainting, fold,
 active-site, and beta checkpoints. The image includes the full code and all
 model weights, so inference needs no network. The repository's BSD license
-explicitly covers both source and weights; `/opt/RFdiffusion/LICENSE` is the
-license/notice shipped with them.
+explicitly covers both source and weights. The pinned Rosetta Commons base image supplies
+the working legacy DGL environment and all nine checkpoint files from the same
+`files.ipd.uw.edu/pub/RFdiffusion/` URLs; its source is replaced here with the
+exact commit above. Weights are fetched at image build time, never at run time,
+and `/app/RFdiffusion/LICENSE` is shipped beside them.
 
 ## Commands
 
@@ -35,7 +38,7 @@ rfdiffusion inference.input_pdb=antigen.pdb inference.output_prefix=out/spike in
 For a very small active-site motif:
 
 ```bash
-rfdiffusion inference.input_pdb=enzyme.pdb inference.output_prefix=out/active_site inference.num_designs=200 'contigmap.contigs=[10-100/A1083-1083/10-100/A1051-1051/10-100/A1180-1180]' inference.ckpt_override_path=/opt/RFdiffusion/models/ActiveSite_ckpt.pt inference.write_trajectory=False
+rfdiffusion inference.input_pdb=enzyme.pdb inference.output_prefix=out/active_site inference.num_designs=200 'contigmap.contigs=[10-100/A1083-1083/10-100/A1051-1051/10-100/A1180-1180]' inference.ckpt_override_path=/app/RFdiffusion/models/ActiveSite_ckpt.pt inference.write_trajectory=False
 ```
 
 ## Inputs and outputs
@@ -118,7 +121,7 @@ srun --gres=gpu:1 --container-image=ghcr.io#brineylab/toolshed/rfdiffusion:1.0.0
   whose PDB already exists. Starting a large run in a fresh output directory
   makes accounting unambiguous; restarting in the same directory resumes by
   index.
-- The wrapper runs outside `/opt/RFdiffusion` because its `contigs.py` shadows
+- The wrapper runs outside `/app/RFdiffusion` because its `contigs.py` shadows
   Hydra's Python dependency when imported from that directory. Hydra command
   handling and run outputs are unchanged.
 - IGSO3 schedules are numerical samples, cached under

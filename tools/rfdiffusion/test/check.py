@@ -47,7 +47,7 @@ for i in indices:
     names = {hal[0] for _, hal in mapping}
     receptor_chains = {chain for chain, number in generated if chain not in names and ("A", number) in native}
     assert names == {"B", "C"} and receptor_chains == {"A"}, (names, receptor_chains)
-    assert meta["diffuser"]["T"] in (20, 50)
+    assert meta["config"]["diffuser"]["T"] in (20, 50)
     print(f"design {i}: exact 26-residue/two-chain motif, fixed receptor, finite backbone")
 
 print("PASS: RFdiffusion scaffolds repeated discontiguous motifs on two designed chains")
