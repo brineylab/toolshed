@@ -41,7 +41,7 @@ for i in indices:
     # the motif input chain letter. Fixed receptor residues retain their
     # input identities. con_hal_idx0 is the corresponding array index.
     written = [
-        (ref, (ref[0], offset + 1))
+        (ref, (ref[0], offset + 1, ""))
         for ref, offset in zip(meta["con_ref_pdb_idx"], meta["con_hal_idx0"])
     ]
     if fixture_path.stem == "1YCR":
@@ -53,7 +53,7 @@ for i in indices:
         assert receptor == [("A", i) for i in range(25, 36)]
         written.extend((ref, ref) for ref in receptor)
     for ref, hal in written:
-        key = tuple(hal)
+        key = (*hal, "") if len(hal) == 2 else tuple(hal)
         assert key in generated, (ref, hal)
         aa, xyz = generated[key]
         native_aa, native_xyz = native[tuple(ref)]
