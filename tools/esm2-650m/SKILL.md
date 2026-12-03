@@ -2,13 +2,13 @@
 name: esm2-650m
 description: "ESM-2 650M protein language model: pseudo-log-likelihoods, per-sequence embeddings, masked-position infilling, categorical-Jacobian contact maps, and per-position amino-acid matrices for protein sequences. Reach for it for a sequence score, an embedding, residue-residue contacts, or each position's full 20-amino-acid probability distribution when a structure is not needed, and for sequences up to 1022 residues."
 metadata:
-  version: 1.2.0
+  version: 1.2.1
 ---
 # esm2-650m
 
-Image: `ghcr.io/brineylab/toolshed/esm2-650m:1.2.0`
+Image: `ghcr.io/brineylab/toolshed/esm2-650m:1.2.1`
 
-ESM-2 with 650M parameters (`facebook/esm2_t33_650M_UR50D`, 33 layers, 1280-dimensional), run through `transformers`. The weights are in the image; it needs no network. Version 1.1.0 added `contacts` to 1.0.1's commands, on the same weights; 1.2.0 adds `matrix`, building from the published 1.1.0 image by digest.
+ESM-2 with 650M parameters (`facebook/esm2_t33_650M_UR50D`, 33 layers, 1280-dimensional), run through `transformers`. The weights are in the image; it needs no network. Version 1.1.0 added `contacts` to 1.0.1's commands, on the same weights; 1.2.1 adds `matrix`, building from the published 1.0.1 image by digest, whose layers already hold the pinned weights and the offline environment, with the license, the program and the test layered on.
 
 ## Commands
 
@@ -41,13 +41,13 @@ On a laptop, from the directory holding `seqs.fasta` (drop `--device` without a 
 
 ```bash
 podman run --rm --device nvidia.com/gpu=all -v "$PWD":/work -w /work \
-  ghcr.io/brineylab/toolshed/esm2-650m:1.2.0 esm2 matrix --in seqs.fasta --out matrix.npz
+  ghcr.io/brineylab/toolshed/esm2-650m:1.2.1 esm2 matrix --in seqs.fasta --out matrix.npz
 ```
 
 On a Slurm cluster with pyxis:
 
 ```bash
-srun --gres=gpu:1 --container-image=ghcr.io#brineylab/toolshed/esm2-650m:1.2.0 \
+srun --gres=gpu:1 --container-image=ghcr.io#brineylab/toolshed/esm2-650m:1.2.1 \
   --container-mounts="$PWD":/work --container-workdir=/work esm2 matrix --in seqs.fasta --out matrix.npz
 ```
 
