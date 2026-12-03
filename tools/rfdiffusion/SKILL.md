@@ -27,12 +27,13 @@ the default 50 diffusion steps:
 rfdiffusion inference.input_pdb=5TPN.pdb inference.output_prefix=out/motif 'contigmap.contigs=[10-40/A163-181/10-40]' inference.num_designs=3 inference.write_trajectory=False
 ```
 
-Two separate designed chains, each joining two separate p53 peptide segments;
-A25–35 is a separate Mdm2 receptor chain held fixed. Increase
-`inference.num_designs` to 200 for a production batch:
+Two discontiguous p53 peptide segments joined by new residues on one designed
+chain; A25–35 is a separate Mdm2 receptor chain held fixed from the same
+multi-chain input PDB. Increase `inference.num_designs` to 200 for a production
+batch:
 
 ```bash
-rfdiffusion inference.input_pdb=1YCR.pdb inference.output_prefix=out/design inference.num_designs=200 'contigmap.contigs=[A25-35/0 10-20/B17-23/5-10/B24-29/10-20/0 10-20/B17-23/5-10/B24-29/10-20]' inference.deterministic=True inference.write_trajectory=False
+rfdiffusion inference.input_pdb=1YCR.pdb inference.output_prefix=out/design inference.num_designs=200 'contigmap.contigs=[B17-23/3-3/B24-29/0 A25-35/0]' inference.deterministic=True inference.write_trajectory=False
 ```
 
 Three motif segments on one antigen chain, joined by sampled-length scaffold
@@ -78,8 +79,7 @@ for every member of a few-hundred-design run plus initialization overhead.
 
 | Fixture, designs | Steps | Seconds/design |
 | --- | ---: | ---: |
-| 1YCR, two 35-residue designed chains + 11 fixed receptor residues (2 designs) | 20 | MEASURED IN TEST RECORD |
-| Same 1YCR motif fixture (2 designs) | 50 | MEASURED IN TEST RECORD |
+| 1YCR, 16-residue designed chain with two separate p53 segments + 11 fixed Mdm2 receptor residues (2 designs) | 20 | MEASURED IN TEST RECORD |
 | 5TPN A163–181, 39–99 residues total (3 designs) | 50 | MEASURED IN TEST RECORD |
 
 ## Running it
@@ -132,4 +132,11 @@ srun --gres=gpu:1 --container-image=ghcr.io#brineylab/toolshed/rfdiffusion:1.0.0
   has no next-size kernel or batch threshold in this motif path. Side-chain,
   fold-conditioning, and other modes outside motif scaffolding are not covered.
 - The 5TPN and 1YCR test structures are PDB archive data (5TPN source:
-  `https://files.rcsb.org/download/5TPN.pdb`).
+  `https://files.rcsb.org/download/5TPN.pdb`; 1YCR source:
+  `https://files.rcsb.org/download/1YCR.pdb`).
+- Upstream requires distinct input-chain identities for motifs on separately
+  designed output chains. Joining segments from different input chains into
+  one output chain is valid; repeating the same input-chain motif on multiple
+  output chains gives those chains colliding PDB identifiers. Give separate
+  generated targets distinct input-chain identities, or merge the motif
+  segments into one designed chain as in the tested 1YCR example.
