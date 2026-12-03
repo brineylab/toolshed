@@ -1,10 +1,11 @@
-# 1.1.0 adds the contacts command to the unchanged 1.0.1 image: its layers already
+# 1.2.1 adds the matrix command to the unchanged 1.0.1 image: its layers already
 # hold the pinned weights (facebook/esm2_t33_650M_UR50D @ 08e4846e's
 # model.safetensors, fetched by 1.0.1's build) and the offline environment, so this
-# build downloads nothing and only replaces the program and the test. Building from
-# the published 1.0.1 image by digest keeps the weights byte-for-byte what 1.0.1
-# tested. The license convention postdates 1.0.1, so Meta's MIT LICENSE rides beside
-# the weights from this version on.
+# build downloads nothing and only layers the license, the program and the test on.
+# Building from the published 1.0.1 image by digest keeps the weights byte-for-byte
+# what 1.0.1 tested. 1.1.0 added the contacts command on the same base; the license
+# convention postdates 1.0.1, so Meta's MIT LICENSE rides beside the weights from
+# 1.1.0 on.
 FROM ghcr.io/brineylab/toolshed/esm2-650m@sha256:929c3d49db69fe59afd8cabe58a211eca53dcfd098ae3cf43c10c8a1ca77019f
 COPY LICENSE /opt/model/LICENSE
 COPY --chmod=755 bin/esm2 /usr/local/bin/esm2
