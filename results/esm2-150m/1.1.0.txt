@@ -1,0 +1,22 @@
+---
+tool: esm2-150m
+version: 1.1.0
+image: ghcr.io/brineylab/toolshed/esm2-150m@sha256:bf500e7224fa93722aa5e3aeb8711ef4826c36089e21c296ff79a4709acbcd59
+digest: sha256:bf500e7224fa93722aa5e3aeb8711ef4826c36089e21c296ff79a4709acbcd59
+runner: sbatch --partition=a100 --gres=gpu:1 --time=00:30:00
+host: bcr.scripps.edu
+started: 2026-12-03T22:02:05Z
+exit: 0
+---
+pyxis: importing docker image: ghcr.io#brineylab/toolshed/esm2-150m@sha256:bf500e7224fa93722aa5e3aeb8711ef4826c36089e21c296ff79a4709acbcd59
+pyxis: imported docker image: ghcr.io#brineylab/toolshed/esm2-150m@sha256:bf500e7224fa93722aa5e3aeb8711ef4826c36089e21c296ff79a4709acbcd59
+node: gpu-cedric-0
+GPU 0: NVIDIA A100-SXM4-80GB (UUID: GPU-2febfa46-99d8-bb12-299b-332d581f67db)
+esm2: 3 sequence(s), 112 residues; device=cuda; model_load_seconds=0.566
+esm2: compute_seconds=0.490; residues_per_second=228.631
+esm2: gpu=NVIDIA A100-SXM4-80GB; peak_gpu_memory_gib=0.679
+pll reproduces the published version: peptide d0.0000, reversed d0.0000, ubiquitin d0.0000
+contacts ubiquitin: L=76 pearson_r=0.9987 top-76 long-range overlap 0.96
+Loading weights:   0%|          | 0/491 [00:00<?, ?it/s]Loading weights: 100%|██████████| 491/491 [00:00<00:00, 9919.96it/s]
+matrix: 3 matrices match the unbatched float64 reference, max |dp| 3.18e-06; pll matches the same reference within 0.05; off-vocabulary mass 0.00027/residue
+ok: peptide pll -49.7414, reversed pll -55.7251, ubiquitin pll -78.2246 | ubiquitin -1.03/residue | filled MKTAYIAKKRQISFLKSH
