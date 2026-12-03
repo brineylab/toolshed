@@ -116,7 +116,7 @@ with torch.inference_mode():
             one = ids.clone()
             one[0, i] = tok.mask_token_id
             logits = ref_model(input_ids=one).logits[0, i]
-            ref[i - 1] = logits[allowed].log_softmax(-1).numpy()
+            ref[i - 1] = logits[allowed].log_softmax(-1).cpu().numpy()
             ref_pll += logits.log_softmax(-1)[ids[0, i]].item()
         dp = float(np.max(np.abs(np.exp(got.astype(np.float64)) - np.exp(ref))))
         max_dp = max(max_dp, dp)
