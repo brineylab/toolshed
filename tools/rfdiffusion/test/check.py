@@ -56,7 +56,7 @@ for i in indices:
         key = (*hal, "") if len(hal) == 2 else tuple(hal)
         assert key in generated, (ref, hal)
         aa, xyz = generated[key]
-        native_aa, native_xyz = native[tuple(ref)]
+        native_aa, native_xyz = native[(*ref, "")]
         assert aa == native_aa, (ref, hal, aa, native_aa)
         assert max(abs(x - y) for x, y in zip(xyz, native_xyz)) <= 0.001, (ref, hal, xyz, native_xyz)
     print(f"design {i}: exact mapped motif, finite backbone, {meta['time']:.2f} seconds; T={meta['config']['diffuser']['T']}")
