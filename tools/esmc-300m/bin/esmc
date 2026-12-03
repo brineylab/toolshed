@@ -129,9 +129,12 @@ def matrix(model, tok, ids):
 
     The columns are the 20 standard residues in RESIDUES order and each row is
     log_softmax over exactly those columns, so a row exponentiates to 1
-    (ablang2's matrix convention). The true-residue entry therefore differs
-    from pll's full-vocabulary log-probability by the mass the model puts
-    off the 20 standard residues.
+    (ablang2's matrix convention). The forward pass stays at the weights'
+    stored bf16, but the softmax itself runs in float32: a bf16 log_softmax
+    rounds each entry at its 8-bit significand, so a row would normalize only
+    to about 1e-2, not to 1. The true-residue entry therefore differs from
+    pll's full-vocabulary log-probability by the mass the model puts off the
+    20 standard residues.
     """
     allowed = [tok.encode(aa, add_special_tokens=False)[0] for aa in RESIDUES]
     for aa, i in zip(RESIDUES, allowed):
@@ -146,7 +149,7 @@ def matrix(model, tok, ids):
         batch = ids.repeat(len(pos), 1)
         batch[rws, pos] = tok.mask_token_id
         logits = model(input_ids=batch).logits[rws, pos]
-        rows.append(logits[:, allowed].log_softmax(-1))
+        rows.append(logits[:, allowed].float().log_softmax(-1))
     return torch.cat(rows).float().cpu().numpy()
 
 
