@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Run upstream's Hydra command from any directory. It needs to be outside the
+# source tree so rfdiffusion/contigs.py does not shadow Hydra's `contigs`
+# package. Schedules generated at run time stay in $XDG_CACHE_HOME (once per
+# distinct diffusion schedule, not per design).
+set -euo pipefail
+work=${XDG_CACHE_HOME:-${TMPDIR:-/tmp}/rfdiffusion-cache}/rfdiffusion
+mkdir -p "$work"
+cd "$work"
+exec /usr/bin/python3.9 -E -s /opt/RFdiffusion/scripts/run_inference.py "$@"

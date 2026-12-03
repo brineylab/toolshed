@@ -1,0 +1,35 @@
+# RFdiffusion v1's SE(3)-Transformer/DGL stack is the upstream CUDA 11.6
+# toolchain (A100); it is not compatible with the shed's CUDA 13 images.
+FROM nvcr.io/nvidia/cuda:11.6.2-cudnn8-devel-ubuntu20.04
+ENV NVIDIA_VISIBLE_DEVICES=all NVIDIA_DRIVER_CAPABILITIES=compute,utility
+ENV DGLBACKEND=pytorch HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
+# The published checkpoints are ordinary torch.save dictionaries.
+ENV TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD=1
+RUN apt-get -q update \
+  && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+       git python3.9 python3.9-dev python3-pip \
+  && python3.9 -m pip install --no-cache-dir pip==26.0.1 \
+  && rm -rf /var/lib/apt/lists/*
+# These are the dependency pins used by upstream's own Dockerfile. Numpy 1.23.5
+# is upstream's compatible numpy for this Python/torch generation.
+RUN python3.9 -m pip install --no-cache-dir \
+      "numpy==1.23.5" "scipy==1.10.1" \
+      "torch==1.12.1+cu116" "dgl==1.0.2+cu116" \
+      -f https://data.dgl.ai/wheels/cu116/repo.html \
+      --extra-index-url https://download.pytorch.org/whl/cu116 \
+  && python3.9 -m pip install --no-cache-dir \
+      "e3nn==0.3.3" "wandb==0.12.0" "pynvml==11.0.0" \
+      "decorator==5.1.0" "hydra-core==1.3.2" "pyrsistent==0.19.3" \
+      "dllogger @ git+https://github.com/NVIDIA/dllogger@0540a43971f4a8a16693a149de9ad73a4c60ec5"
+# Pinned source, its vendored SE(3)-Transformer, and the repository whose BSD
+# license explicitly covers the published model weights as well as the code.
+RUN python3.9 -I -c "import pathlib, tarfile, urllib.request; sha='86507b6538f51fce57b5a72477165f03999ed7ae'; root=pathlib.Path('/opt/RFdiffusion'); root.mkdir(); tmp=pathlib.Path('/tmp/rfdiffusion.tar.gz'); urllib.request.urlretrieve(f'https://github.com/RosettaCommons/RFdiffusion/archive/{sha}.tar.gz', tmp); tarfile.open(tmp).extractall('/tmp'); src=pathlib.Path(f'/tmp/RFdiffusion-{sha}'); [p.rename(root/p.name) for p in src.iterdir()]; src.rmdir(); tmp.unlink()" \
+  && python3.9 -m pip install --no-cache-dir /opt/RFdiffusion/env/SE3Transformer \
+  && python3.9 -m pip install --no-cache-dir --no-deps /opt/RFdiffusion
+# Weights last. Every checkpoint selectable by upstream's model-selection logic
+# is present, including the small-motif and beta-complex variants.
+RUN mkdir -p /opt/RFdiffusion/models \
+  && python3.9 -I -c "import pathlib, urllib.request; root=pathlib.Path('/opt/RFdiffusion/models'); files={'Base_ckpt.pt':'6f5902ac237024bdd0c176cb93063dc4','Complex_base_ckpt.pt':'e29311f6f1bf1af907f9ef9f44b8328b','Complex_Fold_base_ckpt.pt':'60f09a193fb5e5ccdc4980417708dbab','InpaintSeq_ckpt.pt':'74f51cfb8b440f50d70878e05361d8f0','InpaintSeq_Fold_ckpt.pt':'76d00716416567174cdb7ca96e208296','ActiveSite_ckpt.pt':'5532d2e1f3a4738decd58b19d633b3c3','Base_epoch8_ckpt.pt':'12fc204edeae5b57713c5ad7dcb97d39','Complex_beta_ckpt.pt':'f572d396fae9206628714fb2ce00f72e','RF_structure_prediction_weights.pt':'1befcb9b28e2f778f53d47f18b7597fa'}; [urllib.request.urlretrieve(f'https://files.ipd.uw.edu/pub/RFdiffusion/{digest}/{name}', root/name) for name,digest in files.items()]" \
+  && python3.9 -E -s -c "import torch, dgl, e3nn, numpy; ck=torch.load('/opt/RFdiffusion/models/Base_ckpt.pt', map_location='cpu'); assert 'model_state_dict' in ck; print('torch', torch.__version__, 'dgl', dgl.__version__, 'numpy', numpy.__version__, 'Base checkpoint loads')"
+COPY --chmod=755 bin/rfdiffusion /usr/local/bin/rfdiffusion
+COPY test /toolshed/test
