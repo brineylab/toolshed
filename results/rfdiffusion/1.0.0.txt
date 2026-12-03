@@ -1,0 +1,785 @@
+---
+tool: rfdiffusion
+version: 1.0.0
+image: ghcr.io/brineylab/toolshed/rfdiffusion@sha256:8c2dadaf832513072427cbfe599c6d54a1fc49a5653943946ebbead2b1935874
+digest: sha256:8c2dadaf832513072427cbfe599c6d54a1fc49a5653943946ebbead2b1935874
+runner: sbatch --partition=a100 --gres=gpu:1 --time=00:30:00
+host: bcr.scripps.edu
+started: 2026-12-03T22:20:29Z
+exit: 0
+---
+pyxis: importing docker image: ghcr.io#brineylab/toolshed/rfdiffusion@sha256:8c2dadaf832513072427cbfe599c6d54a1fc49a5653943946ebbead2b1935874
+pyxis: imported docker image: ghcr.io#brineylab/toolshed/rfdiffusion@sha256:8c2dadaf832513072427cbfe599c6d54a1fc49a5653943946ebbead2b1935874
+node: gpu-cedric-0
+GPU 0: NVIDIA A100-SXM4-80GB (UUID: GPU-2febfa46-99d8-bb12-299b-332d581f67db)
+[2026-12-03 22:21:02,290][__main__][INFO] - Found GPU with device_name NVIDIA A100-SXM4-80GB. Will run RFdiffusion on NVIDIA A100-SXM4-80GB
+Reading models from /app/RFdiffusion/rfdiffusion/inference/../../models
+[2026-12-03 22:21:02,291][rfdiffusion.inference.model_runners][INFO] - Reading checkpoint from /app/RFdiffusion/rfdiffusion/inference/../../models/Base_ckpt.pt
+This is inf_conf.ckpt_path
+/app/RFdiffusion/rfdiffusion/inference/../../models/Base_ckpt.pt
+Assembling -model, -diffuser and -preprocess configs from checkpoint
+USING MODEL CONFIG: self._conf[model][n_extra_block] = 4
+USING MODEL CONFIG: self._conf[model][n_main_block] = 32
+USING MODEL CONFIG: self._conf[model][n_ref_block] = 4
+USING MODEL CONFIG: self._conf[model][d_msa] = 256
+USING MODEL CONFIG: self._conf[model][d_msa_full] = 64
+USING MODEL CONFIG: self._conf[model][d_pair] = 128
+USING MODEL CONFIG: self._conf[model][d_templ] = 64
+USING MODEL CONFIG: self._conf[model][n_head_msa] = 8
+USING MODEL CONFIG: self._conf[model][n_head_pair] = 4
+USING MODEL CONFIG: self._conf[model][n_head_templ] = 4
+USING MODEL CONFIG: self._conf[model][d_hidden] = 32
+USING MODEL CONFIG: self._conf[model][d_hidden_templ] = 32
+USING MODEL CONFIG: self._conf[model][p_drop] = 0.15
+USING MODEL CONFIG: self._conf[model][SE3_param_full] = {'num_layers': 1, 'num_channels': 32, 'num_degrees': 2, 'n_heads': 4, 'div': 4, 'l0_in_features': 8, 'l0_out_features': 8, 'l1_in_features': 3, 'l1_out_features': 2, 'num_edge_features': 32}
+USING MODEL CONFIG: self._conf[model][SE3_param_topk] = {'num_layers': 1, 'num_channels': 32, 'num_degrees': 2, 'n_heads': 4, 'div': 4, 'l0_in_features': 64, 'l0_out_features': 64, 'l1_in_features': 3, 'l1_out_features': 2, 'num_edge_features': 64}
+USING MODEL CONFIG: self._conf[model][freeze_track_motif] = False
+USING MODEL CONFIG: self._conf[model][use_motif_timestep] = True
+USING MODEL CONFIG: self._conf[diffuser][T] = 50
+USING MODEL CONFIG: self._conf[diffuser][b_0] = 0.01
+USING MODEL CONFIG: self._conf[diffuser][b_T] = 0.07
+USING MODEL CONFIG: self._conf[diffuser][schedule_type] = linear
+USING MODEL CONFIG: self._conf[diffuser][so3_type] = igso3
+USING MODEL CONFIG: self._conf[diffuser][crd_scale] = 0.25
+USING MODEL CONFIG: self._conf[diffuser][so3_schedule_type] = linear
+USING MODEL CONFIG: self._conf[diffuser][min_b] = 1.5
+USING MODEL CONFIG: self._conf[diffuser][max_b] = 2.5
+USING MODEL CONFIG: self._conf[diffuser][min_sigma] = 0.02
+USING MODEL CONFIG: self._conf[diffuser][max_sigma] = 1.5
+USING MODEL CONFIG: self._conf[preprocess][sidechain_input] = False
+USING MODEL CONFIG: self._conf[preprocess][motif_sidechain_input] = True
+USING MODEL CONFIG: self._conf[preprocess][d_t1d] = 22
+USING MODEL CONFIG: self._conf[preprocess][d_t2d] = 44
+USING MODEL CONFIG: self._conf[preprocess][prob_self_cond] = 0.5
+USING MODEL CONFIG: self._conf[preprocess][str_self_cond] = True
+USING MODEL CONFIG: self._conf[preprocess][predict_previous] = False
+[2026-12-03 22:21:06,297][rfdiffusion.inference.model_runners][INFO] - Loading checkpoint.
+[2026-12-03 22:21:09,014][rfdiffusion.diffusion][INFO] - Calculating IGSO3.
+Successful diffuser __init__
+[2026-12-03 22:21:14,348][__main__][INFO] - Making design out/motif_0
+[2026-12-03 22:21:14,472][rfdiffusion.inference.model_runners][INFO] - Using contig: ['10-40/A163-181/10-40']
+With this beta schedule (linear schedule, beta_0 = 0.04, beta_T = 0.28), alpha_bar_T = 0.00013696048699785024
+[2026-12-03 22:21:14,487][rfdiffusion.inference.model_runners][INFO] - Sequence init: --------------------------EVNKIKSALLSTNKAVVSL----------------------
+/app/RFdiffusion/rfdiffusion/Embeddings.py:50: UserWarning: __floordiv__ is deprecated, and its behavior will change in a future version of pytorch. It currently rounds toward 0 (like the 'trunc' function NOT 'floor'). This results in incorrect rounding for negative values. To keep the current behavior, use torch.div(a, b, rounding_mode='trunc'), or for actual floor division, use torch.div(a, b, rounding_mode='floor').
+  seqsep[:,cur_mask*(seqsep[0]>cur_ncyc//2)] -= cur_ncyc
+/app/RFdiffusion/rfdiffusion/Embeddings.py:51: UserWarning: __floordiv__ is deprecated, and its behavior will change in a future version of pytorch. It currently rounds toward 0 (like the 'trunc' function NOT 'floor'). This results in incorrect rounding for negative values. To keep the current behavior, use torch.div(a, b, rounding_mode='trunc'), or for actual floor division, use torch.div(a, b, rounding_mode='floor').
+  seqsep[:,cur_mask*(seqsep[0]<-cur_ncyc//2)] += cur_ncyc
+/app/RFdiffusion/.venv/lib/python3.9/site-packages/e3nn/o3/_spherical_harmonics.py:82: UserWarning: FALLBACK path has been taken inside: compileCudaFusionGroup. This is an indication that codegen Failed for some reason.
+To debug try disable codegen fallback path via setting the env variable `export PYTORCH_NVFUSER_DISABLE=fallback`
+To report the issue, try enable logging via setting the envvariable ` export PYTORCH_JIT_LOG_LEVEL=manager.cpp`
+ (Triggered internally at  ../torch/csrc/jit/codegen/cuda/manager.cpp:237.)
+  sh = _spherical_harmonics(self._lmax, x[..., 0], x[..., 1], x[..., 2])
+[2026-12-03 22:21:16,896][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.28
+[2026-12-03 22:21:16,899][rfdiffusion.inference.model_runners][INFO] - Timestep 50, input to next step: --------------------------EVNKIKSALLSTNKAVVSL----------------------
+[2026-12-03 22:21:17,641][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.29
+[2026-12-03 22:21:17,674][rfdiffusion.inference.model_runners][INFO] - Timestep 49, input to next step: --------------------------EVNKIKSALLSTNKAVVSL----------------------
+[2026-12-03 22:21:18,098][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.30
+[2026-12-03 22:21:18,100][rfdiffusion.inference.model_runners][INFO] - Timestep 48, input to next step: --------------------------EVNKIKSALLSTNKAVVSL----------------------
+[2026-12-03 22:21:18,509][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.29
+[2026-12-03 22:21:18,512][rfdiffusion.inference.model_runners][INFO] - Timestep 47, input to next step: --------------------------EVNKIKSALLSTNKAVVSL----------------------
+[2026-12-03 22:21:18,918][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.29
+[2026-12-03 22:21:18,920][rfdiffusion.inference.model_runners][INFO] - Timestep 46, input to next step: --------------------------EVNKIKSALLSTNKAVVSL----------------------
+[2026-12-03 22:21:19,330][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.29
+[2026-12-03 22:21:19,350][rfdiffusion.inference.model_runners][INFO] - Timestep 45, input to next step: --------------------------EVNKIKSALLSTNKAVVSL----------------------
+[2026-12-03 22:21:19,760][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.29
+[2026-12-03 22:21:19,762][rfdiffusion.inference.model_runners][INFO] - Timestep 44, input to next step: --------------------------EVNKIKSALLSTNKAVVSL----------------------
+[2026-12-03 22:21:20,173][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.30
+[2026-12-03 22:21:20,175][rfdiffusion.inference.model_runners][INFO] - Timestep 43, input to next step: --------------------------EVNKIKSALLSTNKAVVSL----------------------
+[2026-12-03 22:21:20,583][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.29
+[2026-12-03 22:21:20,585][rfdiffusion.inference.model_runners][INFO] - Timestep 42, input to next step: --------------------------EVNKIKSALLSTNKAVVSL----------------------
+[2026-12-03 22:21:21,003][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.29
+[2026-12-03 22:21:21,005][rfdiffusion.inference.model_runners][INFO] - Timestep 41, input to next step: --------------------------EVNKIKSALLSTNKAVVSL----------------------
+[2026-12-03 22:21:21,414][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.27
+[2026-12-03 22:21:21,416][rfdiffusion.inference.model_runners][INFO] - Timestep 40, input to next step: --------------------------EVNKIKSALLSTNKAVVSL----------------------
+[2026-12-03 22:21:21,833][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.25
+[2026-12-03 22:21:21,835][rfdiffusion.inference.model_runners][INFO] - Timestep 39, input to next step: --------------------------EVNKIKSALLSTNKAVVSL----------------------
+[2026-12-03 22:21:22,244][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.25
+[2026-12-03 22:21:22,246][rfdiffusion.inference.model_runners][INFO] - Timestep 38, input to next step: --------------------------EVNKIKSALLSTNKAVVSL----------------------
+[2026-12-03 22:21:22,652][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.25
+[2026-12-03 22:21:22,654][rfdiffusion.inference.model_runners][INFO] - Timestep 37, input to next step: --------------------------EVNKIKSALLSTNKAVVSL----------------------
+[2026-12-03 22:21:23,067][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.25
+[2026-12-03 22:21:23,069][rfdiffusion.inference.model_runners][INFO] - Timestep 36, input to next step: --------------------------EVNKIKSALLSTNKAVVSL----------------------
+[2026-12-03 22:21:23,475][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.24
+[2026-12-03 22:21:23,478][rfdiffusion.inference.model_runners][INFO] - Timestep 35, input to next step: --------------------------EVNKIKSALLSTNKAVVSL----------------------
+[2026-12-03 22:21:23,893][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.26
+[2026-12-03 22:21:23,896][rfdiffusion.inference.model_runners][INFO] - Timestep 34, input to next step: --------------------------EVNKIKSALLSTNKAVVSL----------------------
+[2026-12-03 22:21:24,302][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.26
+[2026-12-03 22:21:24,357][rfdiffusion.inference.model_runners][INFO] - Timestep 33, input to next step: --------------------------EVNKIKSALLSTNKAVVSL----------------------
+[2026-12-03 22:21:24,769][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.27
+[2026-12-03 22:21:24,771][rfdiffusion.inference.model_runners][INFO] - Timestep 32, input to next step: --------------------------EVNKIKSALLSTNKAVVSL----------------------
+[2026-12-03 22:21:25,181][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.27
+[2026-12-03 22:21:25,183][rfdiffusion.inference.model_runners][INFO] - Timestep 31, input to next step: --------------------------EVNKIKSALLSTNKAVVSL----------------------
+[2026-12-03 22:21:25,589][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.26
+[2026-12-03 22:21:25,591][rfdiffusion.inference.model_runners][INFO] - Timestep 30, input to next step: --------------------------EVNKIKSALLSTNKAVVSL----------------------
+[2026-12-03 22:21:26,005][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.27
+[2026-12-03 22:21:26,144][rfdiffusion.inference.model_runners][INFO] - Timestep 29, input to next step: --------------------------EVNKIKSALLSTNKAVVSL----------------------
+[2026-12-03 22:21:26,554][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.26
+[2026-12-03 22:21:26,556][rfdiffusion.inference.model_runners][INFO] - Timestep 28, input to next step: --------------------------EVNKIKSALLSTNKAVVSL----------------------
+[2026-12-03 22:21:26,966][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.27
+[2026-12-03 22:21:26,968][rfdiffusion.inference.model_runners][INFO] - Timestep 27, input to next step: --------------------------EVNKIKSALLSTNKAVVSL----------------------
+[2026-12-03 22:21:27,374][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.26
+[2026-12-03 22:21:27,377][rfdiffusion.inference.model_runners][INFO] - Timestep 26, input to next step: --------------------------EVNKIKSALLSTNKAVVSL----------------------
+[2026-12-03 22:21:27,789][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.26
+[2026-12-03 22:21:27,791][rfdiffusion.inference.model_runners][INFO] - Timestep 25, input to next step: --------------------------EVNKIKSALLSTNKAVVSL----------------------
+[2026-12-03 22:21:28,199][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.26
+[2026-12-03 22:21:28,201][rfdiffusion.inference.model_runners][INFO] - Timestep 24, input to next step: --------------------------EVNKIKSALLSTNKAVVSL----------------------
+[2026-12-03 22:21:28,614][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.27
+[2026-12-03 22:21:28,617][rfdiffusion.inference.model_runners][INFO] - Timestep 23, input to next step: --------------------------EVNKIKSALLSTNKAVVSL----------------------
+[2026-12-03 22:21:29,032][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.26
+[2026-12-03 22:21:29,034][rfdiffusion.inference.model_runners][INFO] - Timestep 22, input to next step: --------------------------EVNKIKSALLSTNKAVVSL----------------------
+[2026-12-03 22:21:29,443][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.26
+[2026-12-03 22:21:29,445][rfdiffusion.inference.model_runners][INFO] - Timestep 21, input to next step: --------------------------EVNKIKSALLSTNKAVVSL----------------------
+[2026-12-03 22:21:29,850][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.26
+[2026-12-03 22:21:29,853][rfdiffusion.inference.model_runners][INFO] - Timestep 20, input to next step: --------------------------EVNKIKSALLSTNKAVVSL----------------------
+[2026-12-03 22:21:30,257][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.27
+[2026-12-03 22:21:30,259][rfdiffusion.inference.model_runners][INFO] - Timestep 19, input to next step: --------------------------EVNKIKSALLSTNKAVVSL----------------------
+[2026-12-03 22:21:30,665][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.27
+[2026-12-03 22:21:30,668][rfdiffusion.inference.model_runners][INFO] - Timestep 18, input to next step: --------------------------EVNKIKSALLSTNKAVVSL----------------------
+[2026-12-03 22:21:31,074][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.26
+[2026-12-03 22:21:31,076][rfdiffusion.inference.model_runners][INFO] - Timestep 17, input to next step: --------------------------EVNKIKSALLSTNKAVVSL----------------------
+[2026-12-03 22:21:31,483][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.26
+[2026-12-03 22:21:31,485][rfdiffusion.inference.model_runners][INFO] - Timestep 16, input to next step: --------------------------EVNKIKSALLSTNKAVVSL----------------------
+[2026-12-03 22:21:31,892][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.26
+[2026-12-03 22:21:31,894][rfdiffusion.inference.model_runners][INFO] - Timestep 15, input to next step: --------------------------EVNKIKSALLSTNKAVVSL----------------------
+[2026-12-03 22:21:32,299][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.28
+[2026-12-03 22:21:32,301][rfdiffusion.inference.model_runners][INFO] - Timestep 14, input to next step: --------------------------EVNKIKSALLSTNKAVVSL----------------------
+[2026-12-03 22:21:32,707][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.28
+[2026-12-03 22:21:32,709][rfdiffusion.inference.model_runners][INFO] - Timestep 13, input to next step: --------------------------EVNKIKSALLSTNKAVVSL----------------------
+[2026-12-03 22:21:33,116][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.28
+[2026-12-03 22:21:33,118][rfdiffusion.inference.model_runners][INFO] - Timestep 12, input to next step: --------------------------EVNKIKSALLSTNKAVVSL----------------------
+[2026-12-03 22:21:33,524][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.28
+[2026-12-03 22:21:33,526][rfdiffusion.inference.model_runners][INFO] - Timestep 11, input to next step: --------------------------EVNKIKSALLSTNKAVVSL----------------------
+[2026-12-03 22:21:33,934][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.28
+[2026-12-03 22:21:33,936][rfdiffusion.inference.model_runners][INFO] - Timestep 10, input to next step: --------------------------EVNKIKSALLSTNKAVVSL----------------------
+[2026-12-03 22:21:34,341][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.27
+[2026-12-03 22:21:34,343][rfdiffusion.inference.model_runners][INFO] - Timestep 9, input to next step: --------------------------EVNKIKSALLSTNKAVVSL----------------------
+[2026-12-03 22:21:34,749][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.29
+[2026-12-03 22:21:34,751][rfdiffusion.inference.model_runners][INFO] - Timestep 8, input to next step: --------------------------EVNKIKSALLSTNKAVVSL----------------------
+[2026-12-03 22:21:35,165][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.29
+[2026-12-03 22:21:35,167][rfdiffusion.inference.model_runners][INFO] - Timestep 7, input to next step: --------------------------EVNKIKSALLSTNKAVVSL----------------------
+[2026-12-03 22:21:35,572][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.30
+[2026-12-03 22:21:35,575][rfdiffusion.inference.model_runners][INFO] - Timestep 6, input to next step: --------------------------EVNKIKSALLSTNKAVVSL----------------------
+[2026-12-03 22:21:35,986][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.31
+[2026-12-03 22:21:36,020][rfdiffusion.inference.model_runners][INFO] - Timestep 5, input to next step: --------------------------EVNKIKSALLSTNKAVVSL----------------------
+[2026-12-03 22:21:36,437][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.30
+[2026-12-03 22:21:36,439][rfdiffusion.inference.model_runners][INFO] - Timestep 4, input to next step: --------------------------EVNKIKSALLSTNKAVVSL----------------------
+[2026-12-03 22:21:36,843][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.28
+[2026-12-03 22:21:36,849][rfdiffusion.inference.model_runners][INFO] - Timestep 3, input to next step: --------------------------EVNKIKSALLSTNKAVVSL----------------------
+[2026-12-03 22:21:37,260][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.26
+[2026-12-03 22:21:37,262][rfdiffusion.inference.model_runners][INFO] - Timestep 2, input to next step: --------------------------EVNKIKSALLSTNKAVVSL----------------------
+[2026-12-03 22:21:37,677][__main__][INFO] - Finished design in 0.39 minutes
+[2026-12-03 22:21:37,677][__main__][INFO] - Making design out/motif_1
+[2026-12-03 22:21:37,789][rfdiffusion.inference.model_runners][INFO] - Using contig: ['10-40/A163-181/10-40']
+With this beta schedule (linear schedule, beta_0 = 0.04, beta_T = 0.28), alpha_bar_T = 0.00013696048699785024
+[2026-12-03 22:21:37,803][rfdiffusion.inference.model_runners][INFO] - Sequence init: ----------------------------------EVNKIKSALLSTNKAVVSL------------------------------------
+[2026-12-03 22:21:38,239][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.34
+[2026-12-03 22:21:38,242][rfdiffusion.inference.model_runners][INFO] - Timestep 50, input to next step: ----------------------------------EVNKIKSALLSTNKAVVSL------------------------------------
+[2026-12-03 22:21:38,669][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.36
+[2026-12-03 22:21:38,671][rfdiffusion.inference.model_runners][INFO] - Timestep 49, input to next step: ----------------------------------EVNKIKSALLSTNKAVVSL------------------------------------
+[2026-12-03 22:21:39,097][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.34
+[2026-12-03 22:21:39,100][rfdiffusion.inference.model_runners][INFO] - Timestep 48, input to next step: ----------------------------------EVNKIKSALLSTNKAVVSL------------------------------------
+[2026-12-03 22:21:39,526][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.31
+[2026-12-03 22:21:39,529][rfdiffusion.inference.model_runners][INFO] - Timestep 47, input to next step: ----------------------------------EVNKIKSALLSTNKAVVSL------------------------------------
+[2026-12-03 22:21:39,955][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.29
+[2026-12-03 22:21:39,957][rfdiffusion.inference.model_runners][INFO] - Timestep 46, input to next step: ----------------------------------EVNKIKSALLSTNKAVVSL------------------------------------
+[2026-12-03 22:21:40,383][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.30
+[2026-12-03 22:21:40,386][rfdiffusion.inference.model_runners][INFO] - Timestep 45, input to next step: ----------------------------------EVNKIKSALLSTNKAVVSL------------------------------------
+[2026-12-03 22:21:40,811][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.31
+[2026-12-03 22:21:40,813][rfdiffusion.inference.model_runners][INFO] - Timestep 44, input to next step: ----------------------------------EVNKIKSALLSTNKAVVSL------------------------------------
+[2026-12-03 22:21:41,243][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.31
+[2026-12-03 22:21:41,245][rfdiffusion.inference.model_runners][INFO] - Timestep 43, input to next step: ----------------------------------EVNKIKSALLSTNKAVVSL------------------------------------
+[2026-12-03 22:21:41,672][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.31
+[2026-12-03 22:21:41,674][rfdiffusion.inference.model_runners][INFO] - Timestep 42, input to next step: ----------------------------------EVNKIKSALLSTNKAVVSL------------------------------------
+[2026-12-03 22:21:42,100][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.30
+[2026-12-03 22:21:42,103][rfdiffusion.inference.model_runners][INFO] - Timestep 41, input to next step: ----------------------------------EVNKIKSALLSTNKAVVSL------------------------------------
+[2026-12-03 22:21:42,528][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.30
+[2026-12-03 22:21:42,530][rfdiffusion.inference.model_runners][INFO] - Timestep 40, input to next step: ----------------------------------EVNKIKSALLSTNKAVVSL------------------------------------
+[2026-12-03 22:21:42,957][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.29
+[2026-12-03 22:21:42,959][rfdiffusion.inference.model_runners][INFO] - Timestep 39, input to next step: ----------------------------------EVNKIKSALLSTNKAVVSL------------------------------------
+[2026-12-03 22:21:43,386][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.28
+[2026-12-03 22:21:43,389][rfdiffusion.inference.model_runners][INFO] - Timestep 38, input to next step: ----------------------------------EVNKIKSALLSTNKAVVSL------------------------------------
+[2026-12-03 22:21:43,815][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.27
+[2026-12-03 22:21:43,817][rfdiffusion.inference.model_runners][INFO] - Timestep 37, input to next step: ----------------------------------EVNKIKSALLSTNKAVVSL------------------------------------
+[2026-12-03 22:21:44,242][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.25
+[2026-12-03 22:21:44,244][rfdiffusion.inference.model_runners][INFO] - Timestep 36, input to next step: ----------------------------------EVNKIKSALLSTNKAVVSL------------------------------------
+[2026-12-03 22:21:44,669][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.24
+[2026-12-03 22:21:44,671][rfdiffusion.inference.model_runners][INFO] - Timestep 35, input to next step: ----------------------------------EVNKIKSALLSTNKAVVSL------------------------------------
+[2026-12-03 22:21:45,104][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.26
+[2026-12-03 22:21:45,107][rfdiffusion.inference.model_runners][INFO] - Timestep 34, input to next step: ----------------------------------EVNKIKSALLSTNKAVVSL------------------------------------
+[2026-12-03 22:21:45,533][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.25
+[2026-12-03 22:21:45,535][rfdiffusion.inference.model_runners][INFO] - Timestep 33, input to next step: ----------------------------------EVNKIKSALLSTNKAVVSL------------------------------------
+[2026-12-03 22:21:45,962][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.24
+[2026-12-03 22:21:45,964][rfdiffusion.inference.model_runners][INFO] - Timestep 32, input to next step: ----------------------------------EVNKIKSALLSTNKAVVSL------------------------------------
+[2026-12-03 22:21:46,403][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.23
+[2026-12-03 22:21:46,406][rfdiffusion.inference.model_runners][INFO] - Timestep 31, input to next step: ----------------------------------EVNKIKSALLSTNKAVVSL------------------------------------
+[2026-12-03 22:21:46,831][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.24
+[2026-12-03 22:21:46,837][rfdiffusion.inference.model_runners][INFO] - Timestep 30, input to next step: ----------------------------------EVNKIKSALLSTNKAVVSL------------------------------------
+[2026-12-03 22:21:47,265][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.25
+[2026-12-03 22:21:47,267][rfdiffusion.inference.model_runners][INFO] - Timestep 29, input to next step: ----------------------------------EVNKIKSALLSTNKAVVSL------------------------------------
+[2026-12-03 22:21:47,693][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.25
+[2026-12-03 22:21:47,696][rfdiffusion.inference.model_runners][INFO] - Timestep 28, input to next step: ----------------------------------EVNKIKSALLSTNKAVVSL------------------------------------
+[2026-12-03 22:21:48,122][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.24
+[2026-12-03 22:21:48,124][rfdiffusion.inference.model_runners][INFO] - Timestep 27, input to next step: ----------------------------------EVNKIKSALLSTNKAVVSL------------------------------------
+[2026-12-03 22:21:48,551][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.23
+[2026-12-03 22:21:48,553][rfdiffusion.inference.model_runners][INFO] - Timestep 26, input to next step: ----------------------------------EVNKIKSALLSTNKAVVSL------------------------------------
+[2026-12-03 22:21:48,980][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.22
+[2026-12-03 22:21:48,982][rfdiffusion.inference.model_runners][INFO] - Timestep 25, input to next step: ----------------------------------EVNKIKSALLSTNKAVVSL------------------------------------
+[2026-12-03 22:21:49,406][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.23
+[2026-12-03 22:21:49,408][rfdiffusion.inference.model_runners][INFO] - Timestep 24, input to next step: ----------------------------------EVNKIKSALLSTNKAVVSL------------------------------------
+[2026-12-03 22:21:49,832][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.23
+[2026-12-03 22:21:49,834][rfdiffusion.inference.model_runners][INFO] - Timestep 23, input to next step: ----------------------------------EVNKIKSALLSTNKAVVSL------------------------------------
+[2026-12-03 22:21:50,258][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.24
+[2026-12-03 22:21:50,260][rfdiffusion.inference.model_runners][INFO] - Timestep 22, input to next step: ----------------------------------EVNKIKSALLSTNKAVVSL------------------------------------
+[2026-12-03 22:21:50,684][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.24
+[2026-12-03 22:21:50,687][rfdiffusion.inference.model_runners][INFO] - Timestep 21, input to next step: ----------------------------------EVNKIKSALLSTNKAVVSL------------------------------------
+[2026-12-03 22:21:51,111][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.24
+[2026-12-03 22:21:51,114][rfdiffusion.inference.model_runners][INFO] - Timestep 20, input to next step: ----------------------------------EVNKIKSALLSTNKAVVSL------------------------------------
+[2026-12-03 22:21:51,542][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.23
+[2026-12-03 22:21:51,545][rfdiffusion.inference.model_runners][INFO] - Timestep 19, input to next step: ----------------------------------EVNKIKSALLSTNKAVVSL------------------------------------
+[2026-12-03 22:21:51,972][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.23
+[2026-12-03 22:21:51,974][rfdiffusion.inference.model_runners][INFO] - Timestep 18, input to next step: ----------------------------------EVNKIKSALLSTNKAVVSL------------------------------------
+[2026-12-03 22:21:52,399][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.23
+[2026-12-03 22:21:52,401][rfdiffusion.inference.model_runners][INFO] - Timestep 17, input to next step: ----------------------------------EVNKIKSALLSTNKAVVSL------------------------------------
+[2026-12-03 22:21:52,826][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.23
+[2026-12-03 22:21:52,828][rfdiffusion.inference.model_runners][INFO] - Timestep 16, input to next step: ----------------------------------EVNKIKSALLSTNKAVVSL------------------------------------
+[2026-12-03 22:21:53,252][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.24
+[2026-12-03 22:21:53,254][rfdiffusion.inference.model_runners][INFO] - Timestep 15, input to next step: ----------------------------------EVNKIKSALLSTNKAVVSL------------------------------------
+[2026-12-03 22:21:53,677][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.25
+[2026-12-03 22:21:53,680][rfdiffusion.inference.model_runners][INFO] - Timestep 14, input to next step: ----------------------------------EVNKIKSALLSTNKAVVSL------------------------------------
+[2026-12-03 22:21:54,104][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.25
+[2026-12-03 22:21:54,107][rfdiffusion.inference.model_runners][INFO] - Timestep 13, input to next step: ----------------------------------EVNKIKSALLSTNKAVVSL------------------------------------
+[2026-12-03 22:21:54,531][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.24
+[2026-12-03 22:21:54,533][rfdiffusion.inference.model_runners][INFO] - Timestep 12, input to next step: ----------------------------------EVNKIKSALLSTNKAVVSL------------------------------------
+[2026-12-03 22:21:54,956][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.26
+[2026-12-03 22:21:54,959][rfdiffusion.inference.model_runners][INFO] - Timestep 11, input to next step: ----------------------------------EVNKIKSALLSTNKAVVSL------------------------------------
+[2026-12-03 22:21:55,382][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.26
+[2026-12-03 22:21:55,384][rfdiffusion.inference.model_runners][INFO] - Timestep 10, input to next step: ----------------------------------EVNKIKSALLSTNKAVVSL------------------------------------
+[2026-12-03 22:21:55,808][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.26
+[2026-12-03 22:21:55,811][rfdiffusion.inference.model_runners][INFO] - Timestep 9, input to next step: ----------------------------------EVNKIKSALLSTNKAVVSL------------------------------------
+[2026-12-03 22:21:56,234][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.27
+[2026-12-03 22:21:56,237][rfdiffusion.inference.model_runners][INFO] - Timestep 8, input to next step: ----------------------------------EVNKIKSALLSTNKAVVSL------------------------------------
+[2026-12-03 22:21:56,660][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.26
+[2026-12-03 22:21:56,662][rfdiffusion.inference.model_runners][INFO] - Timestep 7, input to next step: ----------------------------------EVNKIKSALLSTNKAVVSL------------------------------------
+[2026-12-03 22:21:57,084][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.26
+[2026-12-03 22:21:57,087][rfdiffusion.inference.model_runners][INFO] - Timestep 6, input to next step: ----------------------------------EVNKIKSALLSTNKAVVSL------------------------------------
+[2026-12-03 22:21:57,516][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.25
+[2026-12-03 22:21:57,518][rfdiffusion.inference.model_runners][INFO] - Timestep 5, input to next step: ----------------------------------EVNKIKSALLSTNKAVVSL------------------------------------
+[2026-12-03 22:21:57,943][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.24
+[2026-12-03 22:21:57,946][rfdiffusion.inference.model_runners][INFO] - Timestep 4, input to next step: ----------------------------------EVNKIKSALLSTNKAVVSL------------------------------------
+[2026-12-03 22:21:58,369][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.24
+[2026-12-03 22:21:58,371][rfdiffusion.inference.model_runners][INFO] - Timestep 3, input to next step: ----------------------------------EVNKIKSALLSTNKAVVSL------------------------------------
+[2026-12-03 22:21:58,797][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.24
+[2026-12-03 22:21:58,799][rfdiffusion.inference.model_runners][INFO] - Timestep 2, input to next step: ----------------------------------EVNKIKSALLSTNKAVVSL------------------------------------
+[2026-12-03 22:21:59,234][__main__][INFO] - Finished design in 0.36 minutes
+[2026-12-03 22:21:59,235][__main__][INFO] - Making design out/motif_2
+[2026-12-03 22:21:59,348][rfdiffusion.inference.model_runners][INFO] - Using contig: ['10-40/A163-181/10-40']
+With this beta schedule (linear schedule, beta_0 = 0.04, beta_T = 0.28), alpha_bar_T = 0.00013696048699785024
+[2026-12-03 22:21:59,361][rfdiffusion.inference.model_runners][INFO] - Sequence init: ---------------------------EVNKIKSALLSTNKAVVSL---------------------------
+[2026-12-03 22:21:59,782][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.29
+[2026-12-03 22:21:59,785][rfdiffusion.inference.model_runners][INFO] - Timestep 50, input to next step: ---------------------------EVNKIKSALLSTNKAVVSL---------------------------
+[2026-12-03 22:22:00,202][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.28
+[2026-12-03 22:22:00,204][rfdiffusion.inference.model_runners][INFO] - Timestep 49, input to next step: ---------------------------EVNKIKSALLSTNKAVVSL---------------------------
+[2026-12-03 22:22:00,618][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.28
+[2026-12-03 22:22:00,621][rfdiffusion.inference.model_runners][INFO] - Timestep 48, input to next step: ---------------------------EVNKIKSALLSTNKAVVSL---------------------------
+[2026-12-03 22:22:01,033][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.29
+[2026-12-03 22:22:01,036][rfdiffusion.inference.model_runners][INFO] - Timestep 47, input to next step: ---------------------------EVNKIKSALLSTNKAVVSL---------------------------
+[2026-12-03 22:22:01,458][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.29
+[2026-12-03 22:22:01,460][rfdiffusion.inference.model_runners][INFO] - Timestep 46, input to next step: ---------------------------EVNKIKSALLSTNKAVVSL---------------------------
+[2026-12-03 22:22:01,875][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.31
+[2026-12-03 22:22:01,877][rfdiffusion.inference.model_runners][INFO] - Timestep 45, input to next step: ---------------------------EVNKIKSALLSTNKAVVSL---------------------------
+[2026-12-03 22:22:02,290][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.29
+[2026-12-03 22:22:02,292][rfdiffusion.inference.model_runners][INFO] - Timestep 44, input to next step: ---------------------------EVNKIKSALLSTNKAVVSL---------------------------
+[2026-12-03 22:22:02,710][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.29
+[2026-12-03 22:22:02,712][rfdiffusion.inference.model_runners][INFO] - Timestep 43, input to next step: ---------------------------EVNKIKSALLSTNKAVVSL---------------------------
+[2026-12-03 22:22:03,129][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.28
+[2026-12-03 22:22:03,131][rfdiffusion.inference.model_runners][INFO] - Timestep 42, input to next step: ---------------------------EVNKIKSALLSTNKAVVSL---------------------------
+[2026-12-03 22:22:03,545][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.28
+[2026-12-03 22:22:03,547][rfdiffusion.inference.model_runners][INFO] - Timestep 41, input to next step: ---------------------------EVNKIKSALLSTNKAVVSL---------------------------
+[2026-12-03 22:22:03,959][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.29
+[2026-12-03 22:22:03,961][rfdiffusion.inference.model_runners][INFO] - Timestep 40, input to next step: ---------------------------EVNKIKSALLSTNKAVVSL---------------------------
+[2026-12-03 22:22:04,375][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.29
+[2026-12-03 22:22:04,377][rfdiffusion.inference.model_runners][INFO] - Timestep 39, input to next step: ---------------------------EVNKIKSALLSTNKAVVSL---------------------------
+[2026-12-03 22:22:04,790][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.30
+[2026-12-03 22:22:04,792][rfdiffusion.inference.model_runners][INFO] - Timestep 38, input to next step: ---------------------------EVNKIKSALLSTNKAVVSL---------------------------
+[2026-12-03 22:22:05,204][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.29
+[2026-12-03 22:22:05,206][rfdiffusion.inference.model_runners][INFO] - Timestep 37, input to next step: ---------------------------EVNKIKSALLSTNKAVVSL---------------------------
+[2026-12-03 22:22:05,620][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.29
+[2026-12-03 22:22:05,623][rfdiffusion.inference.model_runners][INFO] - Timestep 36, input to next step: ---------------------------EVNKIKSALLSTNKAVVSL---------------------------
+[2026-12-03 22:22:06,044][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.28
+[2026-12-03 22:22:06,046][rfdiffusion.inference.model_runners][INFO] - Timestep 35, input to next step: ---------------------------EVNKIKSALLSTNKAVVSL---------------------------
+[2026-12-03 22:22:06,459][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.29
+[2026-12-03 22:22:06,461][rfdiffusion.inference.model_runners][INFO] - Timestep 34, input to next step: ---------------------------EVNKIKSALLSTNKAVVSL---------------------------
+[2026-12-03 22:22:06,871][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.29
+[2026-12-03 22:22:06,873][rfdiffusion.inference.model_runners][INFO] - Timestep 33, input to next step: ---------------------------EVNKIKSALLSTNKAVVSL---------------------------
+[2026-12-03 22:22:07,288][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.28
+[2026-12-03 22:22:07,290][rfdiffusion.inference.model_runners][INFO] - Timestep 32, input to next step: ---------------------------EVNKIKSALLSTNKAVVSL---------------------------
+[2026-12-03 22:22:07,703][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.28
+[2026-12-03 22:22:07,705][rfdiffusion.inference.model_runners][INFO] - Timestep 31, input to next step: ---------------------------EVNKIKSALLSTNKAVVSL---------------------------
+[2026-12-03 22:22:08,116][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.28
+[2026-12-03 22:22:08,118][rfdiffusion.inference.model_runners][INFO] - Timestep 30, input to next step: ---------------------------EVNKIKSALLSTNKAVVSL---------------------------
+[2026-12-03 22:22:08,530][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.28
+[2026-12-03 22:22:08,532][rfdiffusion.inference.model_runners][INFO] - Timestep 29, input to next step: ---------------------------EVNKIKSALLSTNKAVVSL---------------------------
+[2026-12-03 22:22:08,952][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.28
+[2026-12-03 22:22:08,954][rfdiffusion.inference.model_runners][INFO] - Timestep 28, input to next step: ---------------------------EVNKIKSALLSTNKAVVSL---------------------------
+[2026-12-03 22:22:09,370][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.28
+[2026-12-03 22:22:09,372][rfdiffusion.inference.model_runners][INFO] - Timestep 27, input to next step: ---------------------------EVNKIKSALLSTNKAVVSL---------------------------
+[2026-12-03 22:22:09,783][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.28
+[2026-12-03 22:22:09,786][rfdiffusion.inference.model_runners][INFO] - Timestep 26, input to next step: ---------------------------EVNKIKSALLSTNKAVVSL---------------------------
+[2026-12-03 22:22:10,198][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.28
+[2026-12-03 22:22:10,201][rfdiffusion.inference.model_runners][INFO] - Timestep 25, input to next step: ---------------------------EVNKIKSALLSTNKAVVSL---------------------------
+[2026-12-03 22:22:10,612][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.29
+[2026-12-03 22:22:10,615][rfdiffusion.inference.model_runners][INFO] - Timestep 24, input to next step: ---------------------------EVNKIKSALLSTNKAVVSL---------------------------
+[2026-12-03 22:22:11,025][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.29
+[2026-12-03 22:22:11,028][rfdiffusion.inference.model_runners][INFO] - Timestep 23, input to next step: ---------------------------EVNKIKSALLSTNKAVVSL---------------------------
+[2026-12-03 22:22:11,438][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.30
+[2026-12-03 22:22:11,440][rfdiffusion.inference.model_runners][INFO] - Timestep 22, input to next step: ---------------------------EVNKIKSALLSTNKAVVSL---------------------------
+[2026-12-03 22:22:11,857][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.30
+[2026-12-03 22:22:11,859][rfdiffusion.inference.model_runners][INFO] - Timestep 21, input to next step: ---------------------------EVNKIKSALLSTNKAVVSL---------------------------
+[2026-12-03 22:22:12,273][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.30
+[2026-12-03 22:22:12,275][rfdiffusion.inference.model_runners][INFO] - Timestep 20, input to next step: ---------------------------EVNKIKSALLSTNKAVVSL---------------------------
+[2026-12-03 22:22:12,686][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.29
+[2026-12-03 22:22:12,688][rfdiffusion.inference.model_runners][INFO] - Timestep 19, input to next step: ---------------------------EVNKIKSALLSTNKAVVSL---------------------------
+[2026-12-03 22:22:13,099][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.31
+[2026-12-03 22:22:13,101][rfdiffusion.inference.model_runners][INFO] - Timestep 18, input to next step: ---------------------------EVNKIKSALLSTNKAVVSL---------------------------
+[2026-12-03 22:22:13,514][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.31
+[2026-12-03 22:22:13,516][rfdiffusion.inference.model_runners][INFO] - Timestep 17, input to next step: ---------------------------EVNKIKSALLSTNKAVVSL---------------------------
+[2026-12-03 22:22:13,928][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.32
+[2026-12-03 22:22:13,930][rfdiffusion.inference.model_runners][INFO] - Timestep 16, input to next step: ---------------------------EVNKIKSALLSTNKAVVSL---------------------------
+[2026-12-03 22:22:14,342][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.33
+[2026-12-03 22:22:14,344][rfdiffusion.inference.model_runners][INFO] - Timestep 15, input to next step: ---------------------------EVNKIKSALLSTNKAVVSL---------------------------
+[2026-12-03 22:22:14,754][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.32
+[2026-12-03 22:22:14,756][rfdiffusion.inference.model_runners][INFO] - Timestep 14, input to next step: ---------------------------EVNKIKSALLSTNKAVVSL---------------------------
+[2026-12-03 22:22:15,170][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.32
+[2026-12-03 22:22:15,172][rfdiffusion.inference.model_runners][INFO] - Timestep 13, input to next step: ---------------------------EVNKIKSALLSTNKAVVSL---------------------------
+[2026-12-03 22:22:15,584][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.32
+[2026-12-03 22:22:15,586][rfdiffusion.inference.model_runners][INFO] - Timestep 12, input to next step: ---------------------------EVNKIKSALLSTNKAVVSL---------------------------
+[2026-12-03 22:22:16,002][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.32
+[2026-12-03 22:22:16,004][rfdiffusion.inference.model_runners][INFO] - Timestep 11, input to next step: ---------------------------EVNKIKSALLSTNKAVVSL---------------------------
+[2026-12-03 22:22:16,415][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.32
+[2026-12-03 22:22:16,417][rfdiffusion.inference.model_runners][INFO] - Timestep 10, input to next step: ---------------------------EVNKIKSALLSTNKAVVSL---------------------------
+[2026-12-03 22:22:16,828][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.31
+[2026-12-03 22:22:16,830][rfdiffusion.inference.model_runners][INFO] - Timestep 9, input to next step: ---------------------------EVNKIKSALLSTNKAVVSL---------------------------
+[2026-12-03 22:22:17,241][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.31
+[2026-12-03 22:22:17,243][rfdiffusion.inference.model_runners][INFO] - Timestep 8, input to next step: ---------------------------EVNKIKSALLSTNKAVVSL---------------------------
+[2026-12-03 22:22:17,659][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.31
+[2026-12-03 22:22:17,661][rfdiffusion.inference.model_runners][INFO] - Timestep 7, input to next step: ---------------------------EVNKIKSALLSTNKAVVSL---------------------------
+[2026-12-03 22:22:18,075][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.32
+[2026-12-03 22:22:18,077][rfdiffusion.inference.model_runners][INFO] - Timestep 6, input to next step: ---------------------------EVNKIKSALLSTNKAVVSL---------------------------
+[2026-12-03 22:22:18,488][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.31
+[2026-12-03 22:22:18,490][rfdiffusion.inference.model_runners][INFO] - Timestep 5, input to next step: ---------------------------EVNKIKSALLSTNKAVVSL---------------------------
+[2026-12-03 22:22:18,901][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.29
+[2026-12-03 22:22:18,903][rfdiffusion.inference.model_runners][INFO] - Timestep 4, input to next step: ---------------------------EVNKIKSALLSTNKAVVSL---------------------------
+[2026-12-03 22:22:19,323][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.27
+[2026-12-03 22:22:19,325][rfdiffusion.inference.model_runners][INFO] - Timestep 3, input to next step: ---------------------------EVNKIKSALLSTNKAVVSL---------------------------
+[2026-12-03 22:22:19,739][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.27
+[2026-12-03 22:22:19,741][rfdiffusion.inference.model_runners][INFO] - Timestep 2, input to next step: ---------------------------EVNKIKSALLSTNKAVVSL---------------------------
+[2026-12-03 22:22:20,157][__main__][INFO] - Finished design in 0.35 minutes
+design 0: mapped motif, 0.367 A backbone RMSD, finite N/CA/C/O, 23.33 seconds; T=50
+design 1: mapped motif, 0.328 A backbone RMSD, finite N/CA/C/O, 21.56 seconds; T=50
+design 2: mapped motif, 0.408 A backbone RMSD, finite N/CA/C/O, 20.92 seconds; T=50
+PASS: 3 motif-scaffolded RFdiffusion backbones
+[2026-12-03 22:22:22,778][__main__][INFO] - Found GPU with device_name NVIDIA A100-SXM4-80GB. Will run RFdiffusion on NVIDIA A100-SXM4-80GB
+Reading models from /app/RFdiffusion/rfdiffusion/inference/../../models
+[2026-12-03 22:22:22,779][rfdiffusion.inference.model_runners][INFO] - Reading checkpoint from /app/RFdiffusion/rfdiffusion/inference/../../models/Base_ckpt.pt
+This is inf_conf.ckpt_path
+/app/RFdiffusion/rfdiffusion/inference/../../models/Base_ckpt.pt
+Assembling -model, -diffuser and -preprocess configs from checkpoint
+USING MODEL CONFIG: self._conf[model][n_extra_block] = 4
+USING MODEL CONFIG: self._conf[model][n_main_block] = 32
+USING MODEL CONFIG: self._conf[model][n_ref_block] = 4
+USING MODEL CONFIG: self._conf[model][d_msa] = 256
+USING MODEL CONFIG: self._conf[model][d_msa_full] = 64
+USING MODEL CONFIG: self._conf[model][d_pair] = 128
+USING MODEL CONFIG: self._conf[model][d_templ] = 64
+USING MODEL CONFIG: self._conf[model][n_head_msa] = 8
+USING MODEL CONFIG: self._conf[model][n_head_pair] = 4
+USING MODEL CONFIG: self._conf[model][n_head_templ] = 4
+USING MODEL CONFIG: self._conf[model][d_hidden] = 32
+USING MODEL CONFIG: self._conf[model][d_hidden_templ] = 32
+USING MODEL CONFIG: self._conf[model][p_drop] = 0.15
+USING MODEL CONFIG: self._conf[model][SE3_param_full] = {'num_layers': 1, 'num_channels': 32, 'num_degrees': 2, 'n_heads': 4, 'div': 4, 'l0_in_features': 8, 'l0_out_features': 8, 'l1_in_features': 3, 'l1_out_features': 2, 'num_edge_features': 32}
+USING MODEL CONFIG: self._conf[model][SE3_param_topk] = {'num_layers': 1, 'num_channels': 32, 'num_degrees': 2, 'n_heads': 4, 'div': 4, 'l0_in_features': 64, 'l0_out_features': 64, 'l1_in_features': 3, 'l1_out_features': 2, 'num_edge_features': 64}
+USING MODEL CONFIG: self._conf[model][freeze_track_motif] = False
+USING MODEL CONFIG: self._conf[model][use_motif_timestep] = True
+USING MODEL CONFIG: self._conf[diffuser][T] = 50
+USING MODEL CONFIG: self._conf[diffuser][b_0] = 0.01
+USING MODEL CONFIG: self._conf[diffuser][b_T] = 0.07
+USING MODEL CONFIG: self._conf[diffuser][schedule_type] = linear
+USING MODEL CONFIG: self._conf[diffuser][so3_type] = igso3
+USING MODEL CONFIG: self._conf[diffuser][crd_scale] = 0.25
+USING MODEL CONFIG: self._conf[diffuser][so3_schedule_type] = linear
+USING MODEL CONFIG: self._conf[diffuser][min_b] = 1.5
+USING MODEL CONFIG: self._conf[diffuser][max_b] = 2.5
+USING MODEL CONFIG: self._conf[diffuser][min_sigma] = 0.02
+USING MODEL CONFIG: self._conf[diffuser][max_sigma] = 1.5
+USING MODEL CONFIG: self._conf[preprocess][sidechain_input] = False
+USING MODEL CONFIG: self._conf[preprocess][motif_sidechain_input] = True
+USING MODEL CONFIG: self._conf[preprocess][d_t1d] = 22
+USING MODEL CONFIG: self._conf[preprocess][d_t2d] = 44
+USING MODEL CONFIG: self._conf[preprocess][prob_self_cond] = 0.5
+USING MODEL CONFIG: self._conf[preprocess][str_self_cond] = True
+USING MODEL CONFIG: self._conf[preprocess][predict_previous] = False
+[2026-12-03 22:22:26,807][rfdiffusion.inference.model_runners][INFO] - Loading checkpoint.
+[2026-12-03 22:22:29,499][rfdiffusion.diffusion][INFO] - Using cached IGSO3.
+Successful diffuser __init__
+[2026-12-03 22:22:29,508][__main__][INFO] - Making design out/design_0
+[2026-12-03 22:22:29,512][rfdiffusion.inference.model_runners][INFO] - Using contig: ['B17-23/3-3/B24-29/0 A25-35/0']
+With this beta schedule (linear schedule, beta_0 = 0.04, beta_T = 0.28), alpha_bar_T = 0.00013696048699785024
+[2026-12-03 22:22:29,523][rfdiffusion.inference.model_runners][INFO] - Sequence init: ETFSDLW---KLLPENETLVRPKPLLL
+/app/RFdiffusion/rfdiffusion/Embeddings.py:50: UserWarning: __floordiv__ is deprecated, and its behavior will change in a future version of pytorch. It currently rounds toward 0 (like the 'trunc' function NOT 'floor'). This results in incorrect rounding for negative values. To keep the current behavior, use torch.div(a, b, rounding_mode='trunc'), or for actual floor division, use torch.div(a, b, rounding_mode='floor').
+  seqsep[:,cur_mask*(seqsep[0]>cur_ncyc//2)] -= cur_ncyc
+/app/RFdiffusion/rfdiffusion/Embeddings.py:51: UserWarning: __floordiv__ is deprecated, and its behavior will change in a future version of pytorch. It currently rounds toward 0 (like the 'trunc' function NOT 'floor'). This results in incorrect rounding for negative values. To keep the current behavior, use torch.div(a, b, rounding_mode='trunc'), or for actual floor division, use torch.div(a, b, rounding_mode='floor').
+  seqsep[:,cur_mask*(seqsep[0]<-cur_ncyc//2)] += cur_ncyc
+/app/RFdiffusion/.venv/lib/python3.9/site-packages/e3nn/o3/_spherical_harmonics.py:82: UserWarning: FALLBACK path has been taken inside: compileCudaFusionGroup. This is an indication that codegen Failed for some reason.
+To debug try disable codegen fallback path via setting the env variable `export PYTORCH_NVFUSER_DISABLE=fallback`
+To report the issue, try enable logging via setting the envvariable ` export PYTORCH_JIT_LOG_LEVEL=manager.cpp`
+ (Triggered internally at  ../torch/csrc/jit/codegen/cuda/manager.cpp:237.)
+  sh = _spherical_harmonics(self._lmax, x[..., 0], x[..., 1], x[..., 2])
+[2026-12-03 22:22:32,046][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 1.00
+[2026-12-03 22:22:32,049][rfdiffusion.inference.model_runners][INFO] - Timestep 50, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:22:32,452][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.97
+[2026-12-03 22:22:32,454][rfdiffusion.inference.model_runners][INFO] - Timestep 49, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:22:32,859][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.97
+[2026-12-03 22:22:32,862][rfdiffusion.inference.model_runners][INFO] - Timestep 48, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:22:33,264][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.98
+[2026-12-03 22:22:33,266][rfdiffusion.inference.model_runners][INFO] - Timestep 47, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:22:33,671][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.99
+[2026-12-03 22:22:33,674][rfdiffusion.inference.model_runners][INFO] - Timestep 46, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:22:34,078][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.99
+[2026-12-03 22:22:34,080][rfdiffusion.inference.model_runners][INFO] - Timestep 45, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:22:34,484][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.99
+[2026-12-03 22:22:34,486][rfdiffusion.inference.model_runners][INFO] - Timestep 44, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:22:34,889][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.98
+[2026-12-03 22:22:34,891][rfdiffusion.inference.model_runners][INFO] - Timestep 43, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:22:35,290][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.98
+[2026-12-03 22:22:35,292][rfdiffusion.inference.model_runners][INFO] - Timestep 42, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:22:35,699][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.98
+[2026-12-03 22:22:35,701][rfdiffusion.inference.model_runners][INFO] - Timestep 41, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:22:36,112][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 1.01
+[2026-12-03 22:22:36,114][rfdiffusion.inference.model_runners][INFO] - Timestep 40, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:22:36,523][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 1.02
+[2026-12-03 22:22:36,526][rfdiffusion.inference.model_runners][INFO] - Timestep 39, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:22:36,931][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 1.02
+[2026-12-03 22:22:36,934][rfdiffusion.inference.model_runners][INFO] - Timestep 38, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:22:37,338][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 1.02
+[2026-12-03 22:22:37,340][rfdiffusion.inference.model_runners][INFO] - Timestep 37, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:22:37,745][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 1.01
+[2026-12-03 22:22:37,748][rfdiffusion.inference.model_runners][INFO] - Timestep 36, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:22:38,147][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 1.01
+[2026-12-03 22:22:38,149][rfdiffusion.inference.model_runners][INFO] - Timestep 35, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:22:38,551][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 1.01
+[2026-12-03 22:22:38,553][rfdiffusion.inference.model_runners][INFO] - Timestep 34, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:22:38,955][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 1.01
+[2026-12-03 22:22:38,957][rfdiffusion.inference.model_runners][INFO] - Timestep 33, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:22:39,357][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 1.02
+[2026-12-03 22:22:39,359][rfdiffusion.inference.model_runners][INFO] - Timestep 32, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:22:39,759][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 1.01
+[2026-12-03 22:22:39,761][rfdiffusion.inference.model_runners][INFO] - Timestep 31, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:22:40,163][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.98
+[2026-12-03 22:22:40,165][rfdiffusion.inference.model_runners][INFO] - Timestep 30, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:22:40,572][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 1.00
+[2026-12-03 22:22:40,575][rfdiffusion.inference.model_runners][INFO] - Timestep 29, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:22:40,976][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.99
+[2026-12-03 22:22:40,978][rfdiffusion.inference.model_runners][INFO] - Timestep 28, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:22:41,377][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 1.00
+[2026-12-03 22:22:41,379][rfdiffusion.inference.model_runners][INFO] - Timestep 27, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:22:41,781][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 1.00
+[2026-12-03 22:22:41,784][rfdiffusion.inference.model_runners][INFO] - Timestep 26, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:22:42,185][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.98
+[2026-12-03 22:22:42,187][rfdiffusion.inference.model_runners][INFO] - Timestep 25, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:22:42,588][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.99
+[2026-12-03 22:22:42,590][rfdiffusion.inference.model_runners][INFO] - Timestep 24, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:22:42,993][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.99
+[2026-12-03 22:22:42,996][rfdiffusion.inference.model_runners][INFO] - Timestep 23, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:22:43,397][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 1.01
+[2026-12-03 22:22:43,399][rfdiffusion.inference.model_runners][INFO] - Timestep 22, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:22:43,805][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 1.00
+[2026-12-03 22:22:43,807][rfdiffusion.inference.model_runners][INFO] - Timestep 21, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:22:44,208][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 1.03
+[2026-12-03 22:22:44,210][rfdiffusion.inference.model_runners][INFO] - Timestep 20, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:22:44,612][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 1.02
+[2026-12-03 22:22:44,614][rfdiffusion.inference.model_runners][INFO] - Timestep 19, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:22:45,017][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 1.01
+[2026-12-03 22:22:45,019][rfdiffusion.inference.model_runners][INFO] - Timestep 18, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:22:45,420][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 1.02
+[2026-12-03 22:22:45,422][rfdiffusion.inference.model_runners][INFO] - Timestep 17, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:22:45,829][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 1.03
+[2026-12-03 22:22:45,831][rfdiffusion.inference.model_runners][INFO] - Timestep 16, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:22:46,230][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 1.03
+[2026-12-03 22:22:46,232][rfdiffusion.inference.model_runners][INFO] - Timestep 15, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:22:46,628][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 1.04
+[2026-12-03 22:22:46,630][rfdiffusion.inference.model_runners][INFO] - Timestep 14, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:22:47,023][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 1.05
+[2026-12-03 22:22:47,026][rfdiffusion.inference.model_runners][INFO] - Timestep 13, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:22:47,420][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 1.04
+[2026-12-03 22:22:47,422][rfdiffusion.inference.model_runners][INFO] - Timestep 12, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:22:47,820][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 1.06
+[2026-12-03 22:22:47,822][rfdiffusion.inference.model_runners][INFO] - Timestep 11, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:22:48,221][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 1.04
+[2026-12-03 22:22:48,223][rfdiffusion.inference.model_runners][INFO] - Timestep 10, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:22:48,622][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 1.06
+[2026-12-03 22:22:48,624][rfdiffusion.inference.model_runners][INFO] - Timestep 9, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:22:49,018][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 1.07
+[2026-12-03 22:22:49,020][rfdiffusion.inference.model_runners][INFO] - Timestep 8, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:22:49,416][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 1.06
+[2026-12-03 22:22:49,419][rfdiffusion.inference.model_runners][INFO] - Timestep 7, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:22:49,820][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 1.06
+[2026-12-03 22:22:49,822][rfdiffusion.inference.model_runners][INFO] - Timestep 6, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:22:50,219][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 1.05
+[2026-12-03 22:22:50,222][rfdiffusion.inference.model_runners][INFO] - Timestep 5, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:22:50,621][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 1.06
+[2026-12-03 22:22:50,623][rfdiffusion.inference.model_runners][INFO] - Timestep 4, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:22:51,018][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 1.07
+[2026-12-03 22:22:51,020][rfdiffusion.inference.model_runners][INFO] - Timestep 3, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:22:51,422][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 1.07
+[2026-12-03 22:22:51,424][rfdiffusion.inference.model_runners][INFO] - Timestep 2, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:22:51,831][__main__][INFO] - Finished design in 0.37 minutes
+[2026-12-03 22:22:51,831][__main__][INFO] - Making design out/design_1
+[2026-12-03 22:22:51,836][rfdiffusion.inference.model_runners][INFO] - Using contig: ['B17-23/3-3/B24-29/0 A25-35/0']
+With this beta schedule (linear schedule, beta_0 = 0.04, beta_T = 0.28), alpha_bar_T = 0.00013696048699785024
+[2026-12-03 22:22:51,846][rfdiffusion.inference.model_runners][INFO] - Sequence init: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:22:52,273][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.95
+[2026-12-03 22:22:52,275][rfdiffusion.inference.model_runners][INFO] - Timestep 50, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:22:52,679][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.91
+[2026-12-03 22:22:52,681][rfdiffusion.inference.model_runners][INFO] - Timestep 49, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:22:53,075][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.95
+[2026-12-03 22:22:53,077][rfdiffusion.inference.model_runners][INFO] - Timestep 48, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:22:53,473][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.97
+[2026-12-03 22:22:53,475][rfdiffusion.inference.model_runners][INFO] - Timestep 47, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:22:53,874][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.97
+[2026-12-03 22:22:53,876][rfdiffusion.inference.model_runners][INFO] - Timestep 46, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:22:54,270][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.99
+[2026-12-03 22:22:54,272][rfdiffusion.inference.model_runners][INFO] - Timestep 45, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:22:54,667][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.98
+[2026-12-03 22:22:54,669][rfdiffusion.inference.model_runners][INFO] - Timestep 44, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:22:55,067][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.99
+[2026-12-03 22:22:55,069][rfdiffusion.inference.model_runners][INFO] - Timestep 43, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:22:55,463][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 1.00
+[2026-12-03 22:22:55,465][rfdiffusion.inference.model_runners][INFO] - Timestep 42, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:22:55,869][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 1.00
+[2026-12-03 22:22:55,871][rfdiffusion.inference.model_runners][INFO] - Timestep 41, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:22:56,271][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.99
+[2026-12-03 22:22:56,273][rfdiffusion.inference.model_runners][INFO] - Timestep 40, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:22:56,667][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.97
+[2026-12-03 22:22:56,669][rfdiffusion.inference.model_runners][INFO] - Timestep 39, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:22:57,067][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.95
+[2026-12-03 22:22:57,069][rfdiffusion.inference.model_runners][INFO] - Timestep 38, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:22:57,466][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.95
+[2026-12-03 22:22:57,468][rfdiffusion.inference.model_runners][INFO] - Timestep 37, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:22:57,870][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.96
+[2026-12-03 22:22:57,873][rfdiffusion.inference.model_runners][INFO] - Timestep 36, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:22:58,275][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.97
+[2026-12-03 22:22:58,277][rfdiffusion.inference.model_runners][INFO] - Timestep 35, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:22:58,674][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.97
+[2026-12-03 22:22:58,676][rfdiffusion.inference.model_runners][INFO] - Timestep 34, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:22:59,073][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.99
+[2026-12-03 22:22:59,076][rfdiffusion.inference.model_runners][INFO] - Timestep 33, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:22:59,487][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 1.01
+[2026-12-03 22:22:59,489][rfdiffusion.inference.model_runners][INFO] - Timestep 32, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:22:59,884][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 1.00
+[2026-12-03 22:22:59,887][rfdiffusion.inference.model_runners][INFO] - Timestep 31, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:23:00,288][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.99
+[2026-12-03 22:23:00,290][rfdiffusion.inference.model_runners][INFO] - Timestep 30, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:23:00,690][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.99
+[2026-12-03 22:23:00,692][rfdiffusion.inference.model_runners][INFO] - Timestep 29, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:23:01,087][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.98
+[2026-12-03 22:23:01,089][rfdiffusion.inference.model_runners][INFO] - Timestep 28, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:23:01,488][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.97
+[2026-12-03 22:23:01,490][rfdiffusion.inference.model_runners][INFO] - Timestep 27, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:23:01,888][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.98
+[2026-12-03 22:23:01,890][rfdiffusion.inference.model_runners][INFO] - Timestep 26, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:23:02,286][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.98
+[2026-12-03 22:23:02,288][rfdiffusion.inference.model_runners][INFO] - Timestep 25, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:23:02,683][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 1.00
+[2026-12-03 22:23:02,685][rfdiffusion.inference.model_runners][INFO] - Timestep 24, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:23:03,083][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 1.01
+[2026-12-03 22:23:03,086][rfdiffusion.inference.model_runners][INFO] - Timestep 23, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:23:03,490][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 1.02
+[2026-12-03 22:23:03,492][rfdiffusion.inference.model_runners][INFO] - Timestep 22, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:23:03,890][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 1.00
+[2026-12-03 22:23:03,892][rfdiffusion.inference.model_runners][INFO] - Timestep 21, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:23:04,289][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 1.03
+[2026-12-03 22:23:04,291][rfdiffusion.inference.model_runners][INFO] - Timestep 20, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:23:04,685][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 1.03
+[2026-12-03 22:23:04,687][rfdiffusion.inference.model_runners][INFO] - Timestep 19, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:23:05,083][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 1.04
+[2026-12-03 22:23:05,085][rfdiffusion.inference.model_runners][INFO] - Timestep 18, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:23:05,482][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 1.02
+[2026-12-03 22:23:05,484][rfdiffusion.inference.model_runners][INFO] - Timestep 17, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:23:05,893][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 1.02
+[2026-12-03 22:23:05,895][rfdiffusion.inference.model_runners][INFO] - Timestep 16, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:23:06,292][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 1.01
+[2026-12-03 22:23:06,294][rfdiffusion.inference.model_runners][INFO] - Timestep 15, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:23:06,692][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 1.00
+[2026-12-03 22:23:06,694][rfdiffusion.inference.model_runners][INFO] - Timestep 14, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:23:07,095][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 1.01
+[2026-12-03 22:23:07,097][rfdiffusion.inference.model_runners][INFO] - Timestep 13, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:23:07,496][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 1.03
+[2026-12-03 22:23:07,498][rfdiffusion.inference.model_runners][INFO] - Timestep 12, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:23:07,897][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 1.05
+[2026-12-03 22:23:07,899][rfdiffusion.inference.model_runners][INFO] - Timestep 11, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:23:08,295][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 1.07
+[2026-12-03 22:23:08,298][rfdiffusion.inference.model_runners][INFO] - Timestep 10, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:23:08,693][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 1.06
+[2026-12-03 22:23:08,695][rfdiffusion.inference.model_runners][INFO] - Timestep 9, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:23:09,093][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 1.05
+[2026-12-03 22:23:09,095][rfdiffusion.inference.model_runners][INFO] - Timestep 8, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:23:09,499][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 1.06
+[2026-12-03 22:23:09,501][rfdiffusion.inference.model_runners][INFO] - Timestep 7, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:23:09,901][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 1.04
+[2026-12-03 22:23:09,903][rfdiffusion.inference.model_runners][INFO] - Timestep 6, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:23:10,298][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 1.03
+[2026-12-03 22:23:10,300][rfdiffusion.inference.model_runners][INFO] - Timestep 5, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:23:10,694][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 1.03
+[2026-12-03 22:23:10,696][rfdiffusion.inference.model_runners][INFO] - Timestep 4, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:23:11,095][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 1.01
+[2026-12-03 22:23:11,097][rfdiffusion.inference.model_runners][INFO] - Timestep 3, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:23:11,498][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.99
+[2026-12-03 22:23:11,500][rfdiffusion.inference.model_runners][INFO] - Timestep 2, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:23:11,898][__main__][INFO] - Finished design in 0.33 minutes
+design 0: mapped motif, 1.070 A backbone RMSD, finite N/CA/C/O, 22.32 seconds; T=50
+design 1: mapped motif, 1.002 A backbone RMSD, finite N/CA/C/O, 20.07 seconds; T=50
+PASS: 2 motif-scaffolded RFdiffusion backbones
+[2026-12-03 22:23:14,523][__main__][INFO] - Found GPU with device_name NVIDIA A100-SXM4-80GB. Will run RFdiffusion on NVIDIA A100-SXM4-80GB
+Reading models from /app/RFdiffusion/rfdiffusion/inference/../../models
+[2026-12-03 22:23:14,524][rfdiffusion.inference.model_runners][INFO] - Reading checkpoint from /app/RFdiffusion/rfdiffusion/inference/../../models/Base_ckpt.pt
+This is inf_conf.ckpt_path
+/app/RFdiffusion/rfdiffusion/inference/../../models/Base_ckpt.pt
+Assembling -model, -diffuser and -preprocess configs from checkpoint
+USING MODEL CONFIG: self._conf[model][n_extra_block] = 4
+USING MODEL CONFIG: self._conf[model][n_main_block] = 32
+USING MODEL CONFIG: self._conf[model][n_ref_block] = 4
+USING MODEL CONFIG: self._conf[model][d_msa] = 256
+USING MODEL CONFIG: self._conf[model][d_msa_full] = 64
+USING MODEL CONFIG: self._conf[model][d_pair] = 128
+USING MODEL CONFIG: self._conf[model][d_templ] = 64
+USING MODEL CONFIG: self._conf[model][n_head_msa] = 8
+USING MODEL CONFIG: self._conf[model][n_head_pair] = 4
+USING MODEL CONFIG: self._conf[model][n_head_templ] = 4
+USING MODEL CONFIG: self._conf[model][d_hidden] = 32
+USING MODEL CONFIG: self._conf[model][d_hidden_templ] = 32
+USING MODEL CONFIG: self._conf[model][p_drop] = 0.15
+USING MODEL CONFIG: self._conf[model][SE3_param_full] = {'num_layers': 1, 'num_channels': 32, 'num_degrees': 2, 'n_heads': 4, 'div': 4, 'l0_in_features': 8, 'l0_out_features': 8, 'l1_in_features': 3, 'l1_out_features': 2, 'num_edge_features': 32}
+USING MODEL CONFIG: self._conf[model][SE3_param_topk] = {'num_layers': 1, 'num_channels': 32, 'num_degrees': 2, 'n_heads': 4, 'div': 4, 'l0_in_features': 64, 'l0_out_features': 64, 'l1_in_features': 3, 'l1_out_features': 2, 'num_edge_features': 64}
+USING MODEL CONFIG: self._conf[model][freeze_track_motif] = False
+USING MODEL CONFIG: self._conf[model][use_motif_timestep] = True
+USING MODEL CONFIG: self._conf[diffuser][T] = 50
+USING MODEL CONFIG: self._conf[diffuser][b_0] = 0.01
+USING MODEL CONFIG: self._conf[diffuser][b_T] = 0.07
+USING MODEL CONFIG: self._conf[diffuser][schedule_type] = linear
+USING MODEL CONFIG: self._conf[diffuser][so3_type] = igso3
+USING MODEL CONFIG: self._conf[diffuser][crd_scale] = 0.25
+USING MODEL CONFIG: self._conf[diffuser][so3_schedule_type] = linear
+USING MODEL CONFIG: self._conf[diffuser][min_b] = 1.5
+USING MODEL CONFIG: self._conf[diffuser][max_b] = 2.5
+USING MODEL CONFIG: self._conf[diffuser][min_sigma] = 0.02
+USING MODEL CONFIG: self._conf[diffuser][max_sigma] = 1.5
+USING MODEL CONFIG: self._conf[preprocess][sidechain_input] = False
+USING MODEL CONFIG: self._conf[preprocess][motif_sidechain_input] = True
+USING MODEL CONFIG: self._conf[preprocess][d_t1d] = 22
+USING MODEL CONFIG: self._conf[preprocess][d_t2d] = 44
+USING MODEL CONFIG: self._conf[preprocess][prob_self_cond] = 0.5
+USING MODEL CONFIG: self._conf[preprocess][str_self_cond] = True
+USING MODEL CONFIG: self._conf[preprocess][predict_previous] = False
+WARNING: You are changing diffuser.T from the value this model was trained with. Are you sure you know what you are doing?
+[2026-12-03 22:23:18,481][rfdiffusion.inference.model_runners][INFO] - Loading checkpoint.
+[2026-12-03 22:23:21,181][rfdiffusion.diffusion][INFO] - Calculating IGSO3.
+Successful diffuser __init__
+[2026-12-03 22:23:25,537][__main__][INFO] - Making design out/design_0
+[2026-12-03 22:23:25,541][rfdiffusion.inference.model_runners][INFO] - Using contig: ['B17-23/3-3/B24-29/0 A25-35/0']
+With this beta schedule (linear schedule, beta_0 = 0.1, beta_T = 0.7), alpha_bar_T = 1.3329322428035084e-05
+[2026-12-03 22:23:25,548][rfdiffusion.inference.model_runners][INFO] - Sequence init: ETFSDLW---KLLPENETLVRPKPLLL
+/app/RFdiffusion/rfdiffusion/Embeddings.py:50: UserWarning: __floordiv__ is deprecated, and its behavior will change in a future version of pytorch. It currently rounds toward 0 (like the 'trunc' function NOT 'floor'). This results in incorrect rounding for negative values. To keep the current behavior, use torch.div(a, b, rounding_mode='trunc'), or for actual floor division, use torch.div(a, b, rounding_mode='floor').
+  seqsep[:,cur_mask*(seqsep[0]>cur_ncyc//2)] -= cur_ncyc
+/app/RFdiffusion/rfdiffusion/Embeddings.py:51: UserWarning: __floordiv__ is deprecated, and its behavior will change in a future version of pytorch. It currently rounds toward 0 (like the 'trunc' function NOT 'floor'). This results in incorrect rounding for negative values. To keep the current behavior, use torch.div(a, b, rounding_mode='trunc'), or for actual floor division, use torch.div(a, b, rounding_mode='floor').
+  seqsep[:,cur_mask*(seqsep[0]<-cur_ncyc//2)] += cur_ncyc
+/app/RFdiffusion/.venv/lib/python3.9/site-packages/e3nn/o3/_spherical_harmonics.py:82: UserWarning: FALLBACK path has been taken inside: compileCudaFusionGroup. This is an indication that codegen Failed for some reason.
+To debug try disable codegen fallback path via setting the env variable `export PYTORCH_NVFUSER_DISABLE=fallback`
+To report the issue, try enable logging via setting the envvariable ` export PYTORCH_JIT_LOG_LEVEL=manager.cpp`
+ (Triggered internally at  ../torch/csrc/jit/codegen/cuda/manager.cpp:237.)
+  sh = _spherical_harmonics(self._lmax, x[..., 0], x[..., 1], x[..., 2])
+[2026-12-03 22:23:28,014][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 1.00
+[2026-12-03 22:23:28,017][rfdiffusion.inference.model_runners][INFO] - Timestep 20, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:23:28,417][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.90
+[2026-12-03 22:23:28,419][rfdiffusion.inference.model_runners][INFO] - Timestep 19, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:23:28,817][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.96
+[2026-12-03 22:23:28,819][rfdiffusion.inference.model_runners][INFO] - Timestep 18, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:23:29,218][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.95
+[2026-12-03 22:23:29,220][rfdiffusion.inference.model_runners][INFO] - Timestep 17, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:23:29,616][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.98
+[2026-12-03 22:23:29,618][rfdiffusion.inference.model_runners][INFO] - Timestep 16, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:23:30,015][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.98
+[2026-12-03 22:23:30,018][rfdiffusion.inference.model_runners][INFO] - Timestep 15, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:23:30,418][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.98
+[2026-12-03 22:23:30,420][rfdiffusion.inference.model_runners][INFO] - Timestep 14, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:23:30,822][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.99
+[2026-12-03 22:23:30,824][rfdiffusion.inference.model_runners][INFO] - Timestep 13, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:23:31,220][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 1.03
+[2026-12-03 22:23:31,222][rfdiffusion.inference.model_runners][INFO] - Timestep 12, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:23:31,620][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 1.01
+[2026-12-03 22:23:31,623][rfdiffusion.inference.model_runners][INFO] - Timestep 11, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:23:32,023][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 1.02
+[2026-12-03 22:23:32,025][rfdiffusion.inference.model_runners][INFO] - Timestep 10, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:23:32,422][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 1.01
+[2026-12-03 22:23:32,425][rfdiffusion.inference.model_runners][INFO] - Timestep 9, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:23:32,825][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 1.02
+[2026-12-03 22:23:32,828][rfdiffusion.inference.model_runners][INFO] - Timestep 8, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:23:33,233][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 1.02
+[2026-12-03 22:23:33,235][rfdiffusion.inference.model_runners][INFO] - Timestep 7, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:23:33,636][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 1.04
+[2026-12-03 22:23:33,639][rfdiffusion.inference.model_runners][INFO] - Timestep 6, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:23:34,045][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 1.05
+[2026-12-03 22:23:34,047][rfdiffusion.inference.model_runners][INFO] - Timestep 5, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:23:34,449][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 1.04
+[2026-12-03 22:23:34,452][rfdiffusion.inference.model_runners][INFO] - Timestep 4, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:23:34,860][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 1.02
+[2026-12-03 22:23:34,862][rfdiffusion.inference.model_runners][INFO] - Timestep 3, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:23:35,259][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 1.01
+[2026-12-03 22:23:35,261][rfdiffusion.inference.model_runners][INFO] - Timestep 2, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:23:35,660][__main__][INFO] - Finished design in 0.17 minutes
+[2026-12-03 22:23:35,660][__main__][INFO] - Making design out/design_1
+[2026-12-03 22:23:35,664][rfdiffusion.inference.model_runners][INFO] - Using contig: ['B17-23/3-3/B24-29/0 A25-35/0']
+With this beta schedule (linear schedule, beta_0 = 0.1, beta_T = 0.7), alpha_bar_T = 1.3329322428035084e-05
+[2026-12-03 22:23:35,670][rfdiffusion.inference.model_runners][INFO] - Sequence init: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:23:36,076][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 1.03
+[2026-12-03 22:23:36,078][rfdiffusion.inference.model_runners][INFO] - Timestep 20, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:23:36,476][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.96
+[2026-12-03 22:23:36,478][rfdiffusion.inference.model_runners][INFO] - Timestep 19, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:23:36,880][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.98
+[2026-12-03 22:23:36,882][rfdiffusion.inference.model_runners][INFO] - Timestep 18, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:23:37,281][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.96
+[2026-12-03 22:23:37,284][rfdiffusion.inference.model_runners][INFO] - Timestep 17, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:23:37,685][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.94
+[2026-12-03 22:23:37,687][rfdiffusion.inference.model_runners][INFO] - Timestep 16, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:23:38,087][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.98
+[2026-12-03 22:23:38,089][rfdiffusion.inference.model_runners][INFO] - Timestep 15, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:23:38,485][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.99
+[2026-12-03 22:23:38,488][rfdiffusion.inference.model_runners][INFO] - Timestep 14, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:23:38,888][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 0.99
+[2026-12-03 22:23:38,890][rfdiffusion.inference.model_runners][INFO] - Timestep 13, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:23:39,286][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 1.00
+[2026-12-03 22:23:39,288][rfdiffusion.inference.model_runners][INFO] - Timestep 12, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:23:39,688][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 1.02
+[2026-12-03 22:23:39,691][rfdiffusion.inference.model_runners][INFO] - Timestep 11, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:23:40,089][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 1.03
+[2026-12-03 22:23:40,091][rfdiffusion.inference.model_runners][INFO] - Timestep 10, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:23:40,495][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 1.03
+[2026-12-03 22:23:40,497][rfdiffusion.inference.model_runners][INFO] - Timestep 9, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:23:40,899][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 1.02
+[2026-12-03 22:23:40,901][rfdiffusion.inference.model_runners][INFO] - Timestep 8, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:23:41,302][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 1.03
+[2026-12-03 22:23:41,305][rfdiffusion.inference.model_runners][INFO] - Timestep 7, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:23:41,706][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 1.04
+[2026-12-03 22:23:41,708][rfdiffusion.inference.model_runners][INFO] - Timestep 6, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:23:42,103][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 1.03
+[2026-12-03 22:23:42,106][rfdiffusion.inference.model_runners][INFO] - Timestep 5, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:23:42,503][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 1.03
+[2026-12-03 22:23:42,506][rfdiffusion.inference.model_runners][INFO] - Timestep 4, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:23:42,906][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 1.03
+[2026-12-03 22:23:42,908][rfdiffusion.inference.model_runners][INFO] - Timestep 3, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:23:43,303][rfdiffusion.inference.utils][INFO] - Sampled motif RMSD: 1.02
+[2026-12-03 22:23:43,306][rfdiffusion.inference.model_runners][INFO] - Timestep 2, input to next step: ETFSDLW---KLLPENETLVRPKPLLL
+[2026-12-03 22:23:43,712][__main__][INFO] - Finished design in 0.13 minutes
+design 0: mapped motif, 1.035 A backbone RMSD, finite N/CA/C/O, 10.12 seconds; T=20
+design 1: mapped motif, 1.027 A backbone RMSD, finite N/CA/C/O, 8.05 seconds; T=20
+PASS: 2 motif-scaffolded RFdiffusion backbones

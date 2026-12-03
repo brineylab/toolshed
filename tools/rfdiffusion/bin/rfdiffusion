@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Run upstream's Hydra command outside the source tree so contigs.py does not
+# shadow Hydra's `contigs` package. Preserve the caller's working directory for
+# relative input and output paths unless the caller is inside that source tree.
+# Schedules stay in $XDG_CACHE_HOME, once per distinct diffusion schedule.
+set -euo pipefail
+work=${XDG_CACHE_HOME:-${TMPDIR:-/tmp}/rfdiffusion-cache}/rfdiffusion
+mkdir -p "$work"
+case "$PWD/" in
+  /app/RFdiffusion/*) cd "$work" ;;
+esac
+exec /app/RFdiffusion/.venv/bin/python -I /app/RFdiffusion/scripts/run_inference.py "inference.schedule_directory_path=$work/schedules" "$@"
