@@ -77,7 +77,9 @@ for i in indices:
     if fixture_path.stem == "1YCR":
         assert meta["sampled_mask"] == ["B17-23/3-3/B24-29/0", "A25-35/0"]
         assert {key for key in generated if key[0] == "B"} == {
-            ("B", i, "") for i in range(1, 17)
+            ("B", i, "", atom)
+            for i in range(1, 17)
+            for atom in ("N", "CA", "C", "O")
         }
         receptor = [tuple(ref) for ref in meta["receptor_con_ref_pdb_idx"]]
         assert receptor == [("A", i) for i in range(25, 36)]
