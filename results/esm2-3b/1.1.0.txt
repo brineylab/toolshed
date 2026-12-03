@@ -1,0 +1,23 @@
+---
+tool: esm2-3b
+version: 1.1.0
+image: ghcr.io/brineylab/toolshed/esm2-3b@sha256:20ee2c44cff8b663946d85790172f21cb5b98a83e4159602c0355b54d9768cdb
+digest: sha256:20ee2c44cff8b663946d85790172f21cb5b98a83e4159602c0355b54d9768cdb
+runner: sbatch --partition=a100 --gres=gpu:1 --time=00:30:00
+host: bcr.scripps.edu
+started: 2026-12-03T22:25:19Z
+exit: 0
+---
+pyxis: importing docker image: ghcr.io#brineylab/toolshed/esm2-3b@sha256:20ee2c44cff8b663946d85790172f21cb5b98a83e4159602c0355b54d9768cdb
+pyxis: imported docker image: ghcr.io#brineylab/toolshed/esm2-3b@sha256:20ee2c44cff8b663946d85790172f21cb5b98a83e4159602c0355b54d9768cdb
+node: gpu-cedric-0
+GPU 0: NVIDIA A100-SXM4-80GB (UUID: GPU-2febfa46-99d8-bb12-299b-332d581f67db)
+esm2: assembled and verified pytorch_model-00001-of-00002.bin at /mnt/data/shared/flyloft/ngk5/epam-aaprobs-toolchain/protein-matrix-commands-c49efe52/runs/f001ccf4-c775-4c60-a5dd-ab4a9c0ed037/code/tools/esm2-3b/test/.assembly/esm2-3b-pytorch_model-00001-of-00002.bin-0f971f11c449d214.bin
+esm2: assembled and verified pytorch_model-00002-of-00002.bin at /mnt/data/shared/flyloft/ngk5/epam-aaprobs-toolchain/protein-matrix-commands-c49efe52/runs/f001ccf4-c775-4c60-a5dd-ab4a9c0ed037/code/tools/esm2-3b/test/.assembly/esm2-3b-pytorch_model-00002-of-00002.bin-7560b46fc383c691.bin
+esm2: 3 sequence(s), 112 residues; device=cuda; model_load_seconds=2.341
+esm2: compute_seconds=2.639; residues_per_second=42.445
+esm2: gpu=NVIDIA A100-SXM4-80GB; peak_gpu_memory_gib=11.204
+pll reproduces the published version: peptide d0.0000, reversed d0.0000, ubiquitin d0.0000
+contacts ubiquitin: L=76 pearson_r=0.9988 top-76 long-range overlap 0.97
+matrix: 3 matrices match the unbatched float64 reference, max |dp| 9.52e-06; pll matches the same reference within 0.05; off-vocabulary mass 0.00046/residue
+ok: peptide pll -49.8468, reversed pll -55.2323, ubiquitin pll -31.0358 | ubiquitin -0.41/residue | filled MKTAYIAKLRQISFLKSH
