@@ -56,7 +56,8 @@ independent run.
 
 The output `<prefix>_<n>.pdb` has N/CA/C/O backbone atoms, native residue names
 and B-factor 1 on motif residues, and glycine/B-factor 0 on diffused residues.
-It is accepted directly by `ligandmpnn@1.1.0`:
+It is intended for direct use by `ligandmpnn@1.1.0`; this downstream handoff is
+expected from the PDB format but was not exercised by this tool's test:
 
 ```bash
 ligandmpnn --pdb_path out/design_0.pdb --out_folder sequences --model_type ligand_mpnn --temperature 0.2 --seed 1 --batch_size 16 --number_of_batches 2
@@ -111,8 +112,8 @@ srun --gres=gpu:1 --container-image=ghcr.io#brineylab/toolshed/rfdiffusion:1.0.0
   smoke bound, not a design-quality threshold. Upstream writes its
   final model prediction without applying the intermediate denoising
   motif-alignment operation, so absolute coordinates and ideal geometry are not
-  expected to match exactly. Downstream command compatibility is additionally
-  checked by consuming an unchanged RFdiffusion PDB with `ligandmpnn@1.1.0`.
+  expected to match exactly. The documented LigandMPNN handoff and command
+  are expected from the output format but are unverified by this image's test.
 - `inference.deterministic=True` makes scaffold length sampling and noise
   reproducible; each design index gets its own seed. Without it, length ranges
   sample differently between processes.
