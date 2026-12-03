@@ -1,0 +1,53 @@
+---
+tool: protbert
+version: 1.1.0
+image: ghcr.io/brineylab/toolshed/protbert@sha256:0943059914df3ae11e004e6638250a50373842a2bf52e791d8b135fcd4f18ab1
+digest: sha256:0943059914df3ae11e004e6638250a50373842a2bf52e791d8b135fcd4f18ab1
+runner: sbatch --partition=a100 --gres=gpu:1 --time=00:30:00
+host: bcr.scripps.edu
+started: 2026-12-03T23:51:55Z
+exit: 0
+---
+pyxis: importing docker image: ghcr.io#brineylab/toolshed/protbert@sha256:0943059914df3ae11e004e6638250a50373842a2bf52e791d8b135fcd4f18ab1
+pyxis: imported docker image: ghcr.io#brineylab/toolshed/protbert@sha256:0943059914df3ae11e004e6638250a50373842a2bf52e791d8b135fcd4f18ab1
+node: gpu-cedric-0
+GPU 0: NVIDIA A100-SXM4-80GB (UUID: GPU-8ebec753-debb-ad70-0540-ce3b0d3f6252)
+protbert: assembled and verified the checkpoint at /tmp/protbert-pytorch_model-6ea3edd26cfefc31.bin
+[transformers] [1mBertForMaskedLM LOAD REPORT[0m from: /tmp/protbert-model-4oooe4pp
+Key                         | Status     |  | 
+----------------------------+------------+--+-
+bert.pooler.dense.bias      | UNEXPECTED |  | 
+cls.seq_relationship.weight | UNEXPECTED |  | 
+bert.pooler.dense.weight    | UNEXPECTED |  | 
+cls.seq_relationship.bias   | UNEXPECTED |  | 
+
+Notes:
+- UNEXPECTED:	can be ignored when loading from different task/architecture; not ok if you expect identical arch.
+[transformers] [1mBertForMaskedLM LOAD REPORT[0m from: /tmp/protbert-model-9_k8iua2
+Key                         | Status     |  | 
+----------------------------+------------+--+-
+bert.pooler.dense.bias      | UNEXPECTED |  | 
+cls.seq_relationship.bias   | UNEXPECTED |  | 
+bert.pooler.dense.weight    | UNEXPECTED |  | 
+cls.seq_relationship.weight | UNEXPECTED |  | 
+
+Notes:
+- UNEXPECTED:	can be ignored when loading from different task/architecture; not ok if you expect identical arch.
+protbert: 3 sequence(s), 112 residues; device=cuda; model_load_seconds=2.034
+protbert: compute_seconds=0.428; residues_per_second=261.766
+protbert: gpu=NVIDIA A100-SXM4-80GB; peak_gpu_memory_gib=1.681
+contacts ubiquitin: L=76 pearson_r=1.0000 top-76 long-range overlap 1.00
+contacts lysozyme: L=129 pearson_r=1.0000 top-129 long-range overlap 1.00
+Loading weights:   0%|          | 0/492 [00:00<?, ?it/s]Loading weights: 100%|██████████| 492/492 [00:00<00:00, 29519.18it/s]
+[transformers] [1mBertForMaskedLM LOAD REPORT[0m from: /tmp/protbert-check-t_beuwio
+Key                         | Status     |  | 
+----------------------------+------------+--+-
+cls.seq_relationship.weight | UNEXPECTED |  | 
+bert.pooler.dense.weight    | UNEXPECTED |  | 
+cls.seq_relationship.bias   | UNEXPECTED |  | 
+bert.pooler.dense.bias      | UNEXPECTED |  | 
+
+Notes:
+- UNEXPECTED:	can be ignored when loading from different task/architecture; not ok if you expect identical arch.
+matrix: 3 matrices match the unbatched float64 reference, max |dp| 5.27e-06; mean true-residue logp -1.993 (uniform -3.00); off-vocabulary mass 0.00015/residue
+ok: contacts and matrix
