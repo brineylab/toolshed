@@ -18,10 +18,10 @@ with tarfile.open(fileobj=io.BytesIO(bz2.decompress(data))) as archive:
         if member.name.startswith(
             (
                 "lib/python3.9/site-packages/dgl/",
-                "lib/python3.9/site-packages/dgl-1.0.2.egg-info/",
+                "lib/python3.9/site-packages/dgl-1.0.2+cu116-py3.9.egg-info/",
             )
         )
-        or member.name == "info/licenses/LICENSE"
+        or member.name == "info/licenses/LICENSE0.txt"
     ]
     assert any(member.name.endswith("site-packages/dgl/__init__.py") for member in members)
     for member in members:

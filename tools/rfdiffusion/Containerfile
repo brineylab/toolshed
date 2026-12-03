@@ -23,7 +23,7 @@ RUN python3.9 -m pip install --no-cache-dir \
 # DGL has removed the cu116 wheel index used by upstream. Install the same
 # DGL 1.0.2 CUDA 11.6 / Python 3.9 build from its official, SHA-256-verified
 # conda artifact. The package's data_files put its shared libraries in dgl/.
-COPY scripts/install_dgl.py tmp/install_dgl.py
+COPY scripts/install_dgl.py /tmp/install_dgl.py
 RUN python3.9 -I /tmp/install_dgl.py && rm /tmp/install_dgl.py
 # Pinned source, its vendored SE(3)-Transformer, and the repository whose BSD
 # license explicitly covers the published model weights as well as the code.
