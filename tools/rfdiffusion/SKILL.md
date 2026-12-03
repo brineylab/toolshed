@@ -125,9 +125,10 @@ srun --gres=gpu:1 --container-image=ghcr.io#brineylab/toolshed/rfdiffusion:1.0.0
 - `inference.cautious=True` is upstream's default and skips a design index
   whose PDB already exists. Start a large run in a fresh output directory;
   restarting in the same directory resumes by index.
-- The wrapper runs outside `/app/RFdiffusion` because its `contigs.py` shadows
-  Hydra's Python dependency when imported from that directory. Hydra argument
-  handling and output files are unchanged.
+- The wrapper runs outside `/app/RFdiffusion` only when invoked from that
+  source tree, where its `contigs.py` shadows Hydra's Python dependency.
+  Elsewhere it keeps the caller's working directory, so Hydra arguments and
+  relative input and output paths are unchanged.
 - IGSO3 schedules are numerical samples cached under
   `$XDG_CACHE_HOME/rfdiffusion` (or `$TMPDIR/rfdiffusion-cache/rfdiffusion`)
   on first calculation for each differing `diffuser.T`. They are not model

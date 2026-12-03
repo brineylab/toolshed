@@ -7,10 +7,10 @@ from pathlib import Path
 
 import numpy as np
 
-out = Path(sys.argv[1])
-fixture_path = Path(__file__).with_name(sys.argv[2])
-chain, start, end = sys.argv[3], int(sys.argv[4]), int(sys.argv[5])
-indices = [int(i) for i in sys.argv[6:]]
+out = Path(sys.argv[2])
+fixture_path = Path(sys.argv[3])
+chain, start, end = sys.argv[4], int(sys.argv[5]), int(sys.argv[6])
+indices = [int(i) for i in sys.argv[7:]]
 
 
 def backbone_atoms(path):
