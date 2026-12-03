@@ -7,4 +7,4 @@ set -euo pipefail
 work=${XDG_CACHE_HOME:-${TMPDIR:-/tmp}/rfdiffusion-cache}/rfdiffusion
 mkdir -p "$work"
 cd "$work"
-exec /app/RFdiffusion/.venv/bin/python -E -s /app/RFdiffusion/scripts/run_inference.py "inference.schedule_directory_path=$work/schedules" "$@"
+exec /app/RFdiffusion/.venv/bin/python -I /app/RFdiffusion/scripts/run_inference.py "inference.schedule_directory_path=$work/schedules" "$@"
