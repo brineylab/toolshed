@@ -1,0 +1,22 @@
+---
+tool: esm1b-650m
+version: 1.1.0
+image: ghcr.io/brineylab/toolshed/esm1b-650m@sha256:d336f0ed90969328208b05619de9dbac2b014d4ee10d0bae2fa0385c12a4e9d0
+digest: sha256:d336f0ed90969328208b05619de9dbac2b014d4ee10d0bae2fa0385c12a4e9d0
+runner: sbatch --partition=a100 --gres=gpu:1 --time=00:30:00
+host: bcr.scripps.edu
+started: 2026-12-03T22:46:16Z
+exit: 0
+---
+pyxis: importing docker image: ghcr.io#brineylab/toolshed/esm1b-650m@sha256:d336f0ed90969328208b05619de9dbac2b014d4ee10d0bae2fa0385c12a4e9d0
+pyxis: imported docker image: ghcr.io#brineylab/toolshed/esm1b-650m@sha256:d336f0ed90969328208b05619de9dbac2b014d4ee10d0bae2fa0385c12a4e9d0
+node: gpu-cedric-0
+GPU 0: NVIDIA A100-SXM4-80GB (UUID: GPU-8ebec753-debb-ad70-0540-ce3b0d3f6252)
+esm1b: assembled and verified the checkpoint at /tmp/esm1b-pytorch_model-ebb8a35768179581.bin
+esm1b: 3 sequence(s), 112 residues; device=cuda; model_load_seconds=0.948
+esm1b: compute_seconds=0.847; residues_per_second=132.251
+esm1b: gpu=NVIDIA A100-SXM4-80GB; peak_gpu_memory_gib=2.741
+pll reproduces the published version: peptide d0.0000, reversed d0.0000, ubiquitin d0.0000
+contacts ubiquitin: L=76 pearson_r=1.0000 top-76 long-range overlap 1.00
+matrix: 3 matrices match the unbatched float64 reference, max |dp| 9.97e-07; pll matches the same reference within 0.05; off-vocabulary mass 0.00069/residue
+ok: peptide pll -49.9945, reversed pll -55.1778, ubiquitin pll -2.3993 | ubiquitin -0.03/residue | filled MKTAYIAKKRQISFLKSH
