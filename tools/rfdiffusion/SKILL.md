@@ -104,9 +104,13 @@ srun --gres=gpu:1 --container-image=ghcr.io#brineylab/toolshed/rfdiffusion:1.0.0
 ## Gotchas
 
 - Diffusion outputs are intentionally poly-glycine outside the supplied motif;
-  sequence assignment belongs to LigandMPNN. The image test checks exact motif
-  residue names and Cα coordinates for every output, finite coordinates, and
-  shared-loop batch generation. Downstream command compatibility is additionally
+  sequence assignment belongs to LigandMPNN. The image test checks the exact
+  native/generated motif residue mapping and amino-acid identities, finite
+  N/CA/C/O coordinates, and a rigidly aligned motif-backbone RMSD below 0.5 Å
+  for every output, plus shared-loop batch generation. Upstream writes its
+  final model prediction without applying the intermediate denoising
+  motif-alignment operation, so absolute coordinates and ideal geometry are not
+  expected to match exactly. Downstream command compatibility is additionally
   checked by consuming an unchanged RFdiffusion PDB with `ligandmpnn@1.1.0`.
 - `inference.deterministic=True` makes scaffold length sampling and noise
   reproducible; each design index gets its own seed. Without it, length ranges

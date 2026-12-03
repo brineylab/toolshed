@@ -5,19 +5,21 @@ import pickle
 import sys
 from pathlib import Path
 
+import numpy as np
+
 out = Path(sys.argv[1])
 fixture_path = Path(__file__).with_name(sys.argv[2])
 chain, start, end = sys.argv[3], int(sys.argv[4]), int(sys.argv[5])
 indices = [int(i) for i in sys.argv[6:]]
 
 
-def ca_atoms(path):
+def backbone_atoms(path):
     atoms = {}
     for line in path.read_text().splitlines():
-        if line.startswith("ATOM") and line[12:16].strip() == "CA":
+        if line.startswith("ATOM") and line[12:16].strip() in {"N", "CA", "C", "O"}:
             # Insertion codes are part of the author residue identity, like
             # upstream's own parser. H111, H111A and H111B are three residues.
-            key = (line[21], int(line[22:26]), line[26].strip())
+            key = (line[21], int(line[22:26]), line[26].strip(), line[12:16].strip())
             assert key not in atoms, f"duplicate {key} in {path}"
             xyz = tuple(float(line[30 + j:38 + j]) for j in (0, 8, 16))
             assert all(math.isfinite(x) for x in xyz), (key, xyz)
@@ -25,7 +27,35 @@ def ca_atoms(path):
     return atoms
 
 
-native = ca_atoms(fixture_path)
+def motif_rmsd(native, generated, motif):
+    # run_inference.py writes denoised_xyz_stack[0], the final model prediction,
+    # rather than get_next_pose's motif-aligned coordinates. Compare shapes after
+    # a rigid fit, while retaining the exact native/generated residue mapping.
+    native_xyz = []
+    generated_xyz = []
+    for ref, hal in motif:
+        for atom in ("N", "CA", "C", "O"):
+            native_key = (*ref, "", atom)
+            generated_key = (*hal[:2], "", atom) if len(hal) == 2 else (*hal, atom)
+            assert generated_key in generated, (ref, hal, atom)
+            assert native_key in native, (ref, atom)
+            native_aa, native_coord = native[native_key]
+            generated_aa, generated_coord = generated[generated_key]
+            assert generated_aa == native_aa, (ref, hal, atom, generated_aa, native_aa)
+            native_xyz.append(native_coord)
+            generated_xyz.append(generated_coord)
+    native_xyz = np.array(native_xyz)
+    generated_xyz = np.array(generated_xyz)
+    native_centered = native_xyz - native_xyz.mean(axis=0)
+    generated_centered = generated_xyz - generated_xyz.mean(axis=0)
+    u, _, vt = np.linalg.svd(generated_centered.T @ native_centered)
+    if np.linalg.det(u @ vt) < 0:
+        u[:, -1] *= -1
+    aligned = generated_centered @ u @ vt
+    return float(np.sqrt(np.mean(np.sum((aligned - native_centered) ** 2, axis=1))))
+
+
+native = backbone_atoms(fixture_path)
 motif = [(chain, i) for i in range(start, end + 1)]
 for i in indices:
     pdb = out / f"design_{i}.pdb"
@@ -35,7 +65,7 @@ for i in indices:
         meta = pickle.load(handle)
     mapping = list(zip(meta["con_ref_pdb_idx"], meta["con_hal_pdb_idx"]))
     assert mapping and [tuple(x[0]) for x in mapping] == motif, mapping
-    generated = ca_atoms(pdb)
+    generated = backbone_atoms(pdb)
     # Upstream model_runners.py passes sampler.idx_pdb to writepdb, not
     # con_hal_pdb_idx: each designed chain starts at residue 1 and retains
     # the motif input chain letter. Fixed receptor residues retain their
@@ -52,12 +82,8 @@ for i in indices:
         receptor = [tuple(ref) for ref in meta["receptor_con_ref_pdb_idx"]]
         assert receptor == [("A", i) for i in range(25, 36)]
         written.extend((ref, ref) for ref in receptor)
-    for ref, hal in written:
-        key = (*hal, "") if len(hal) == 2 else tuple(hal)
-        assert key in generated, (ref, hal)
-        aa, xyz = generated[key]
-        native_aa, native_xyz = native[(*ref, "")]
-        assert aa == native_aa, (ref, hal, aa, native_aa)
-        assert max(abs(x - y) for x, y in zip(xyz, native_xyz)) <= 0.001, (ref, hal, xyz, native_xyz)
-    print(f"design {i}: exact mapped motif, finite backbone, {meta['time']:.2f} seconds; T={meta['config']['diffuser']['T']}")
-print(f"PASS: {len(indices)} exact-motif RFdiffusion backbones")
+    rmsd = motif_rmsd(native, generated, written)
+    assert rmsd < 0.5, (rmsd, written)
+    assert {key[3] for key in generated} == {"N", "CA", "C", "O"}
+    print(f"design {i}: mapped motif, {rmsd:.3f} A backbone RMSD, finite N/CA/C/O, {meta['time']:.2f} seconds; T={meta['config']['diffuser']['T']}")
+print(f"PASS: {len(indices)} motif-scaffolded RFdiffusion backbones")
