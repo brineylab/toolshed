@@ -13,14 +13,18 @@ RUN apt-get -q update \
 # These are the dependency pins used by upstream's own Dockerfile. Numpy 1.23.5
 # is upstream's compatible numpy for this Python/torch generation.
 RUN python3.9 -m pip install --no-cache-dir \
-      "numpy==1.23.5" "scipy==1.10.1" \
-      "torch==1.12.1+cu116" "dgl==1.0.2+cu116" \
-      -f https://data.dgl.ai/wheels/cu116/repo.html \
+      "numpy==1.23.5" "scipy==1.10.1" "torch==1.12.1+cu116" \
       --extra-index-url https://download.pytorch.org/whl/cu116 \
   && python3.9 -m pip install --no-cache-dir \
       "e3nn==0.3.3" "wandb==0.12.0" "pynvml==11.0.0" \
       "decorator==5.1.0" "hydra-core==1.3.2" "pyrsistent==0.19.3" \
+      "networkx==2.8.8" "requests==2.32.5" "tqdm==4.67.1" "psutil==7.1.3" \
       "dllogger @ git+https://github.com/NVIDIA/dllogger@0540a43971f4a8a16693a149de9ad73a4c60ec5"
+# DGL has removed the cu116 wheel index used by upstream. Install the same
+# DGL 1.0.2 CUDA 11.6 / Python 3.9 build from its official, SHA-256-verified
+# conda artifact. The package's data_files put its shared libraries in dgl/.
+COPY scripts/install_dgl.py tmp/install_dgl.py
+RUN python3.9 -I /tmp/install_dgl.py && rm /tmp/install_dgl.py
 # Pinned source, its vendored SE(3)-Transformer, and the repository whose BSD
 # license explicitly covers the published model weights as well as the code.
 RUN python3.9 -I -c "import pathlib, tarfile, urllib.request; sha='86507b6538f51fce57b5a72477165f03999ed7ae'; root=pathlib.Path('/opt/RFdiffusion'); root.mkdir(); tmp=pathlib.Path('/tmp/rfdiffusion.tar.gz'); urllib.request.urlretrieve(f'https://github.com/RosettaCommons/RFdiffusion/archive/{sha}.tar.gz', tmp); tarfile.open(tmp).extractall('/tmp'); src=pathlib.Path(f'/tmp/RFdiffusion-{sha}'); [p.rename(root/p.name) for p in src.iterdir()]; src.rmdir(); tmp.unlink()" \
