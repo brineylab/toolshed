@@ -38,4 +38,4 @@ rfdiffusion \
   "$contig" \
   inference.num_designs=2 diffuser.T=20 inference.deterministic=True \
   inference.write_trajectory=False
-python3 /toolshed/test/check.py relative discontiguous20/out/design 1YCR.pdb B 17 29 0 1
+python3 /toolshed/test/check.py relative out/design 1YCR.pdb B 17 29 0 1
