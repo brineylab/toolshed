@@ -1,5 +1,10 @@
 set -euo pipefail
 cd "$(dirname "$0")"
+# the first command assembles the image's eighty-six chunks into the two verified
+# shards, 11.4 GB, under the system's temp directory; keep that off the node's
+# /tmp, which is small on some nodes
+export TMPDIR="$PWD/.assembly"
+mkdir -p "$TMPDIR"
 out=$(mktemp -d)
 # the license the skill says rides beside the weights (Gotchas)
 test -f /opt/model/LICENSE
