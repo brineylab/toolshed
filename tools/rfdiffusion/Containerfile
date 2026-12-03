@@ -1,7 +1,7 @@
 # Start from Rosetta Commons' official A100-era CUDA 11.6 image. This retains
 # its working DGL wheel (whose original public download index has disappeared)
 # and all of the project's official checkpoints, pinned by amd64 image digest.
-FROM rosettacommons/rfdiffusion@sha256:fa8bbf2fd51291c861369adbf246c4909c5757763d1478cafacadcc76c4584c1
+FROM docker.io/rosettacommons/rfdiffusion@sha256:fa8bbf2fd51291c861369adbf246c4909c5757763d1478cafacadcc76c4584c1
 ENV NVIDIA_VISIBLE_DEVICES=all NVIDIA_DRIVER_CAPABILITIES=compute,utility
 ENV DGLBACKEND=pytorch HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
 # The published checkpoints are ordinary torch.save dictionaries.
