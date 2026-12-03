@@ -1,6 +1,7 @@
-"""check.py <pll.tsv> <emb.npz> <filled.fasta> <contacts.npz>: the outputs of test/run.sh have the
-shapes the skill documents, from trained weights, and the contact maps match the oplm reference."""
-import math, sys
+"""check.py <pll.tsv> <emb.npz> <filled.fasta> <contacts.npz> <matrix.npz>: the outputs of test/run.sh have the
+shapes the skill documents, from trained weights, the contact maps match the oplm reference, the matrix matches
+an independent unbatched double-precision reference, and pll reproduces the published version's values."""
+import math, os, sys
 
 import numpy as np
 
@@ -11,8 +12,12 @@ CONTACT_IDS = ["ubiquitin", "lysozyme"]  # contacts.fasta, in file order
 MIN_SEQ_SEP = 24                          # oplm's long-range minimum sequence separation
 PEARSON_FLOOR = 0.98                      # the tolerance the skill states
 TOP_L_FLOOR = 0.8
+RESIDUES = "ACDEFGHIKLMNPQRSTVWY"
+MATRIX_REF_TOL = 5e-2  # max |dp| per entry vs the unbatched float64 reference: this model computes in bf16
+PLL_TOL = 0.5          # nats per sequence vs the published values: pll's bf16 sum rounds at a quarter-nat
+OFF_TOL = 0.05         # nats per residue: matrix true-residue entries sit above pll by the off-vocabulary mass
 
-pll_tsv, emb_npz, filled, contacts_npz = sys.argv[1:]
+pll_tsv, emb_npz, filled, contacts_npz, matrix_npz = sys.argv[1:]
 
 rows = [line.rstrip("\n").split("\t") for line in open(pll_tsv)]
 assert rows[0] == ["id", "pll"], rows[0]
@@ -21,6 +26,21 @@ for _, v in rows[1:]:
     assert math.isfinite(float(v)) and float(v) < 0, v
 per_residue = float(rows[3][1]) / 76
 assert per_residue > PLL_FLOOR, f"ubiquitin pll per residue {per_residue:.2f} is below {PLL_FLOOR}: the weights look untrained"
+tool_pll = {r[0]: float(r[1]) for r in rows[1:]}
+
+# pll reproduces the published version's values on this same fixture (the
+# additive-version rule): test/pll-reference.tsv was captured once from
+# esmc-6b@1.0.0's own image, same fixture, same GPU type.
+ref_path = __file__.rsplit("/", 1)[0] + "/pll-reference.tsv"
+ref_rows = [line.rstrip("\n").split("\t") for line in open(ref_path)]
+assert ref_rows[0] == ["id", "pll"], ref_rows[0]
+published = {r[0]: float(r[1]) for r in ref_rows[1:]}
+assert set(published) == set(IDS), sorted(published)
+for name in IDS:
+    delta = abs(tool_pll[name] - published[name])
+    assert delta < PLL_TOL, f"{name}: pll {tool_pll[name]:.4f} vs published {published[name]:.4f} (delta {delta:.4f})"
+print("pll reproduces the published version:",
+      ", ".join(f"{n} d{abs(tool_pll[n] - published[n]):.4f}" for n in IDS))
 
 emb = np.load(emb_npz)
 assert emb["embeddings"].shape == (3, 2560) and emb["embeddings"].dtype == np.float32, emb["embeddings"].shape
@@ -47,4 +67,69 @@ for name in CONTACT_IDS:
     overlap = len(top(got.astype(np.float64)) & top(ref)) / L
     assert overlap >= TOP_L_FLOOR, f"{name}: top-{L} long-range overlap {overlap:.2f} < {TOP_L_FLOOR}"
     print(f"contacts {name}: L={L} pearson_r={pearson:.4f} top-{L} long-range overlap={overlap:.2f}")
+
+# The matrix: the documented contract, then an independent unbatched
+# double-precision reference -- one masked forward pass per residue with
+# model.double() (on the GPU when one is visible, else the CPU), positions
+# and columns derived from the tokenizer directly, sharing no code with
+# the wrapper's batching loop. The reference casts the stored bf16 weights
+# to double exactly; the wrapper's own pass runs in bf16, so the tolerance
+# is bf16 kernel noise, orders above an fp32 model's.
+import torch
+from transformers import AutoTokenizer, EsmcForMaskedLM
+
+matrices = np.load(matrix_npz)
+assert list(matrices["ids"]) == IDS, matrices["ids"]
+assert "".join(matrices["amino_acids"].tolist()) == RESIDUES, matrices["amino_acids"]
+
+fixture = {}
+name = None
+for line in open(__file__.rsplit("/", 1)[0] + "/seqs.fasta"):
+    line = line.strip()
+    if line.startswith(">"):
+        name = line[1:]
+        fixture[name] = ""
+    elif line:
+        fixture[name] += line
+
+tok = AutoTokenizer.from_pretrained(os.environ["ESMC_MODEL"])
+allowed = torch.tensor([tok.encode(aa, add_special_tokens=False)[0] for aa in RESIDUES])
+for aa, i in zip(RESIDUES, allowed.tolist()):
+    assert tok.decode([i]).strip() == aa, f"the column token {i!r} for {aa!r} does not decode back to it"
+device = "cuda" if torch.cuda.is_available() else "cpu"
+ref_model = EsmcForMaskedLM.from_pretrained(os.environ["ESMC_MODEL"]).double().eval().to(device)
+allowed = allowed.to(device)
+
+max_dp = 0.0
+max_off_per_residue = 0.0
+with torch.inference_mode():
+    for name in IDS:
+        got = matrices[name]
+        seq_i = fixture[name]
+        L = len(seq_i)
+        assert got.shape == (L, 20) and got.dtype == np.float32, (name, got.shape, got.dtype)
+        assert np.isfinite(got).all(), f"{name}: non-finite matrix entries"
+        assert np.abs(np.exp(got).sum(axis=1) - 1.0).max() < 2e-5, f"{name}: rows do not exponentiate to 1"
+        ids = tok(seq_i, return_tensors="pt")["input_ids"].to(device)
+        assert ids.shape[1] == L + 2, (name, ids.shape)
+        ref = np.empty((L, 20), dtype=np.float64)
+        for i in range(1, L + 1):
+            one = ids.clone()
+            one[0, i] = tok.mask_token_id
+            logits = ref_model(input_ids=one).logits[0, i]
+            ref[i - 1] = logits[allowed].log_softmax(-1).cpu().numpy()
+        dp = float(np.max(np.abs(np.exp(got.astype(np.float64)) - np.exp(ref))))
+        max_dp = max(max_dp, dp)
+        assert dp < MATRIX_REF_TOL, f"{name}: matrix vs unbatched float64 reference max |dp| {dp:.2e}"
+        # The matrix's true-residue entries sit above pll's full-vocabulary
+        # entries by exactly the off-vocabulary mass its rows renormalize away
+        # (bf16 rounding between the two passes can push it minutely negative).
+        cols = [RESIDUES.index(aa) for aa in seq_i]
+        matrix_pll = float(got[np.arange(L), cols].astype(np.float64).sum())
+        off_per_residue = (matrix_pll - tool_pll[name]) / L
+        max_off_per_residue = max(max_off_per_residue, off_per_residue)
+        assert -0.02 <= off_per_residue < OFF_TOL, \
+            f"{name}: off-vocabulary offset {off_per_residue:.4f}/residue is negative or over {OFF_TOL}"
+print(f"matrix: {len(IDS)} matrices match the unbatched float64 reference, max |dp| {max_dp:.2e} "
+      f"(bf16 compute); off-vocabulary mass {max_off_per_residue:.5f}/residue")
 print("ok:", ", ".join(f"{r[0]} pll {r[1]}" for r in rows[1:]), f"| ubiquitin {per_residue:.2f}/residue | filled", seq)

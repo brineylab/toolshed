@@ -1,3 +1,6 @@
+# 1.1.0 adds the matrix command on the unchanged 1.0.0 build: the shard steps below
+# are byte-identical, so they replay from the builder's layer cache and this build
+# moves only the wrapper and the test.
 # The weights as 103 bounded shards, one RUN each, as esmc-600m 1.1.0 builds: every
 # build of that tool's 1.1.0 candidate died in a step that moved about a GiB or more,
 # while steps of at most 244 MiB, and the layers they commit, always survived -- and
