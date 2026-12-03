@@ -7,7 +7,7 @@ from pathlib import Path
 
 import numpy as np
 
-out = Path(sys.argv[2])
+out_prefix = Path(sys.argv[2])
 fixture_path = Path(sys.argv[3])
 chain, start, end = sys.argv[4], int(sys.argv[5]), int(sys.argv[6])
 indices = [int(i) for i in sys.argv[7:]]
@@ -58,8 +58,8 @@ def motif_rmsd(native, generated, motif):
 native = backbone_atoms(fixture_path)
 motif = [(chain, i) for i in range(start, end + 1)]
 for i in indices:
-    pdb = out / f"design_{i}.pdb"
-    trb = out / f"design_{i}.trb"
+    pdb = Path(f"{out_prefix}_{i}.pdb")
+    trb = Path(f"{out_prefix}_{i}.trb")
     assert pdb.is_file() and trb.is_file(), f"missing outputs for design {i}"
     with trb.open("rb") as handle:
         meta = pickle.load(handle)
