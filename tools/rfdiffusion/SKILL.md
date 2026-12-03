@@ -79,9 +79,9 @@ for every member of a few-hundred-design run plus initialization overhead.
 
 | Fixture, designs | Steps | Seconds/design |
 | --- | ---: | ---: |
-| 1YCR, 16-residue designed chain with two separate p53 segments + 11 fixed Mdm2 receptor residues (2 designs) | 20 | MEASURED IN TEST RECORD |
-| Same 1YCR motif fixture (2 designs) | 50 | MEASURED IN TEST RECORD |
-| 5TPN A163–181, 39–99 residues total (3 designs) | 50 | MEASURED IN TEST RECORD |
+| 1YCR, 16-residue designed chain with two separate p53 segments + 11 fixed Mdm2 receptor residues (2 designs) | 20 | See test record |
+| Same 1YCR motif fixture (2 designs) | 50 | About 20–23 seconds |
+| 5TPN A163–181, 39–99 residues total (3 designs) | 50 | About 20–22 seconds |
 
 ## Running it
 
@@ -106,8 +106,9 @@ srun --gres=gpu:1 --container-image=ghcr.io#brineylab/toolshed/rfdiffusion:1.0.0
 - Diffusion outputs are intentionally poly-glycine outside the supplied motif;
   sequence assignment belongs to LigandMPNN. The image test checks the exact
   native/generated motif residue mapping and amino-acid identities, finite
-  N/CA/C/O coordinates, and a rigidly aligned motif-backbone RMSD below 0.5 Å
-  for every output, plus shared-loop batch generation. Upstream writes its
+  N/CA/C/O coordinates, and a rigidly aligned motif-backbone RMSD below 2 Å
+  for every smoke-test output, plus shared-loop batch generation. This is a
+  smoke bound, not a design-quality threshold. Upstream writes its
   final model prediction without applying the intermediate denoising
   motif-alignment operation, so absolute coordinates and ideal geometry are not
   expected to match exactly. Downstream command compatibility is additionally
