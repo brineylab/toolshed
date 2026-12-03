@@ -90,8 +90,9 @@ On a laptop, from the directory holding the input PDB:
 
 ```bash
 podman run --rm --device nvidia.com/gpu=all -v "$PWD":/work -w /work \
+  --entrypoint /usr/local/bin/rfdiffusion \
   ghcr.io/brineylab/toolshed/rfdiffusion:1.0.0 \
-  rfdiffusion inference.input_pdb=5TPN.pdb inference.output_prefix=out/motif 'contigmap.contigs=[10-40/A163-181/10-40]' inference.num_designs=3 inference.write_trajectory=False
+  inference.input_pdb=5TPN.pdb inference.output_prefix=out/motif 'contigmap.contigs=[10-40/A163-181/10-40]' inference.num_designs=3 inference.write_trajectory=False
 ```
 
 On a Slurm cluster with pyxis:
