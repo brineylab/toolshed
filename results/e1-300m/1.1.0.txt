@@ -1,0 +1,35 @@
+---
+tool: e1-300m
+version: 1.1.0
+image: ghcr.io/brineylab/toolshed/e1-300m@sha256:75dff541740de92acff13d67d7d63143be991fb59c4d929c7e1a6d2bdf27cc65
+digest: sha256:75dff541740de92acff13d67d7d63143be991fb59c4d929c7e1a6d2bdf27cc65
+runner: sbatch --partition=a100 --gres=gpu:1 --time=00:30:00
+host: bcr.scripps.edu
+started: 2026-12-04T04:43:58Z
+exit: 0
+---
+pyxis: importing docker image: ghcr.io#brineylab/toolshed/e1-300m@sha256:75dff541740de92acff13d67d7d63143be991fb59c4d929c7e1a6d2bdf27cc65
+pyxis: imported docker image: ghcr.io#brineylab/toolshed/e1-300m@sha256:75dff541740de92acff13d67d7d63143be991fb59c4d929c7e1a6d2bdf27cc65
+node: gpu-cedric-0
+GPU 0: NVIDIA A100-SXM4-80GB (UUID: GPU-8ebec753-debb-ad70-0540-ce3b0d3f6252)
+Profluent-E1: the weights in this image are Profluent Bio Inc.'s E1-300m, licensed under the Profluent-E1 Clickthrough License Agreement; Profluent's LICENSE, NOTICE and ATTRIBUTION are shipped beside the weights in the image, and Profluent requires this attribution wherever Profluent-E1 is used or redistributed.
+Failed to load triton layer norm kernel: the hub-fetched triton layer-norm is deliberately unavailable; Will be using PyTorch RMSNorm instead
+`torch_dtype` is deprecated! Use `dtype` instead!
+e1-300m: ubiquitin: L=76, jacobian + contact map in 32s
+e1-300m: lysozyme: L=129, jacobian + contact map in 15s
+e1-300m: wrote /tmp/tmp.MbpQd59G2j/contacts.npz: ['lysozyme', 'ubiquitin']
+Profluent-E1: the weights in this image are Profluent Bio Inc.'s E1-300m, licensed under the Profluent-E1 Clickthrough License Agreement; Profluent's LICENSE, NOTICE and ATTRIBUTION are shipped beside the weights in the image, and Profluent requires this attribution wherever Profluent-E1 is used or redistributed.
+Failed to load triton layer norm kernel: the hub-fetched triton layer-norm is deliberately unavailable; Will be using PyTorch RMSNorm instead
+`torch_dtype` is deprecated! Use `dtype` instead!
+e1-300m: 2 sequence(s), 205 residues; device=cuda; model_load_seconds=0.569
+e1-300m: compute_seconds=23.072; residues_per_second=8.885
+e1-300m: gpu=NVIDIA A100-SXM4-80GB; peak_gpu_memory_gib=1.500
+e1-300m: wrote /tmp/tmp.MbpQd59G2j/matrix.npz: ['lysozyme', 'ubiquitin']
+Failed to load triton layer norm kernel: the hub-fetched triton layer-norm is deliberately unavailable; Will be using PyTorch RMSNorm instead
+`torch_dtype` is deprecated! Use `dtype` instead!
+lysozyme: L=129 Pearson r 1.0000, top-L long-range overlap 1.000
+ubiquitin: L=76 Pearson r 1.0000, top-L long-range overlap 1.000
+matrix ubiquitin: L=76 max |dp| 2.52e-06, mean true-residue logp -0.059
+matrix lysozyme: L=129 max |dp| 2.62e-06, mean true-residue logp -1.199
+matrix: 2 matrices match the unbatched fp32 reference, max |dp| 2.62e-06; mean true-residue logp -0.629 (uniform -3.00)
+ok: contacts match the oplm reference; matrices match the unbatched fp32 reference
