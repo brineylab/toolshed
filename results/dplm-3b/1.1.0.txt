@@ -1,0 +1,23 @@
+---
+tool: dplm-3b
+version: 1.1.0
+image: ghcr.io/brineylab/toolshed/dplm-3b@sha256:61255a33823986011782ff5da635db1d857ef97ba742f638250a7a2dc37a97b7
+digest: sha256:61255a33823986011782ff5da635db1d857ef97ba742f638250a7a2dc37a97b7
+runner: sbatch --partition=a100 --gres=gpu:1 --time=00:30:00
+host: bcr.scripps.edu
+started: 2026-12-04T03:37:35Z
+exit: 0
+---
+pyxis: importing docker image: ghcr.io#brineylab/toolshed/dplm-3b@sha256:61255a33823986011782ff5da635db1d857ef97ba742f638250a7a2dc37a97b7
+pyxis: imported docker image: ghcr.io#brineylab/toolshed/dplm-3b@sha256:61255a33823986011782ff5da635db1d857ef97ba742f638250a7a2dc37a97b7
+node: gpu-cedric-0
+GPU 0: NVIDIA A100-SXM4-80GB (UUID: GPU-2febfa46-99d8-bb12-299b-332d581f67db)
+Loading checkpoint shards:   0%|          | 0/4 [00:00<?, ?it/s]Loading checkpoint shards:  25%|██▌       | 1/4 [00:00<00:00,  8.30it/s]Loading checkpoint shards:  50%|█████     | 2/4 [00:00<00:00,  8.37it/s]Loading checkpoint shards:  75%|███████▌  | 3/4 [00:00<00:00,  8.38it/s]Loading checkpoint shards: 100%|██████████| 4/4 [00:00<00:00,  8.74it/s]
+Loading checkpoint shards:   0%|          | 0/4 [00:00<?, ?it/s]Loading checkpoint shards: 100%|██████████| 4/4 [00:00<00:00, 52.15it/s]
+dplm: 3 sequence(s), 112 residues; device=cuda; model_load_seconds=2.861
+dplm: compute_seconds=2.677; residues_per_second=41.839
+dplm: gpu=NVIDIA A100-SXM4-80GB; peak_gpu_memory_gib=11.215
+contacts ubiquitin (76 residues): symmetric, r=1.0000, top-76 overlap=1.00
+Loading checkpoint shards:   0%|          | 0/4 [00:00<?, ?it/s]Loading checkpoint shards: 100%|██████████| 4/4 [00:00<00:00, 50.90it/s]
+matrix: 3 matrices match the unbatched float64 reference, max |dp| 1.74e-06; mean true-residue logp -1.963 (uniform -3.00); off-vocabulary mass 0.00060/residue
+ok: contacts and matrix

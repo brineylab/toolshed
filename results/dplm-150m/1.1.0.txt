@@ -1,0 +1,20 @@
+---
+tool: dplm-150m
+version: 1.1.0
+image: ghcr.io/brineylab/toolshed/dplm-150m@sha256:c542a3a9e33b01afa0c3a448859ca2e66af4490889a55e285846142eb4f0280a
+digest: sha256:c542a3a9e33b01afa0c3a448859ca2e66af4490889a55e285846142eb4f0280a
+runner: sbatch --partition=a100 --gres=gpu:1 --time=00:30:00
+host: bcr.scripps.edu
+started: 2026-12-04T02:52:20Z
+exit: 0
+---
+pyxis: importing docker image: ghcr.io#brineylab/toolshed/dplm-150m@sha256:c542a3a9e33b01afa0c3a448859ca2e66af4490889a55e285846142eb4f0280a
+pyxis: imported docker image: ghcr.io#brineylab/toolshed/dplm-150m@sha256:c542a3a9e33b01afa0c3a448859ca2e66af4490889a55e285846142eb4f0280a
+node: gpu-cedric-0
+GPU 0: NVIDIA A100-SXM4-80GB (UUID: GPU-2febfa46-99d8-bb12-299b-332d581f67db)
+dplm: 3 sequence(s), 112 residues; device=cuda; model_load_seconds=0.571
+dplm: compute_seconds=0.467; residues_per_second=239.588
+dplm: gpu=NVIDIA A100-SXM4-80GB; peak_gpu_memory_gib=0.682
+contacts ubiquitin (76 residues): symmetric, r=1.0000, top-76 overlap=1.00
+matrix: 3 matrices match the unbatched float64 reference, max |dp| 1.03e-06; mean true-residue logp -1.971 (uniform -3.00); off-vocabulary mass 0.00079/residue
+ok: contacts and matrix

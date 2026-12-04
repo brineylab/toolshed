@@ -13,7 +13,7 @@ MIN_SEQ_SEP = 24                          # oplm's long-range minimum sequence s
 PEARSON_FLOOR = 0.98                      # the tolerance the skill states
 TOP_L_FLOOR = 0.8
 RESIDUES = "ACDEFGHIKLMNPQRSTVWY"
-MATRIX_REF_TOL = 5e-2  # max |dp| per entry vs the unbatched float64 reference: this model computes in bf16
+MATRIX_REF_TOL = 1e-3  # max |dp| per entry vs the unbatched float64 reference (measured far below; printed)
 PLL_TOL = 0.5          # nats per sequence vs the published values: pll's bf16 sum rounds at a quarter-nat
 OFF_TOL = 0.05         # nats per residue: matrix true-residue entries sit above pll by the off-vocabulary mass
 
@@ -73,8 +73,9 @@ for name in CONTACT_IDS:
 # model.double() (on the GPU when one is visible, else the CPU), positions
 # and columns derived from the tokenizer directly, sharing no code with
 # the wrapper's batching loop. The reference casts the stored bf16 weights
-# to double exactly; the wrapper's own pass runs in bf16, so the tolerance
-# is bf16 kernel noise, orders above an fp32 model's.
+# to double exactly; the wrapper's own pass runs in float32 (the stored bf16
+# upcast exactly at load), so the tolerance is fp32 kernel noise, the gate
+# every fp32 family tool sits far below.
 import torch
 from transformers import AutoTokenizer, EsmcForMaskedLM
 
@@ -122,8 +123,9 @@ with torch.inference_mode():
         max_dp = max(max_dp, dp)
         assert dp < MATRIX_REF_TOL, f"{name}: matrix vs unbatched float64 reference max |dp| {dp:.2e}"
         # The matrix's true-residue entries sit above pll's full-vocabulary
-        # entries by exactly the off-vocabulary mass its rows renormalize away
-        # (bf16 rounding between the two passes can push it minutely negative).
+        # entries by exactly the off-vocabulary mass its rows renormalize away;
+        # pll's bf16 sum rounds at a quarter-nat, which can push the offset
+        # minutely negative.
         cols = [RESIDUES.index(aa) for aa in seq_i]
         matrix_pll = float(got[np.arange(L), cols].astype(np.float64).sum())
         off_per_residue = (matrix_pll - tool_pll[name]) / L
@@ -131,5 +133,5 @@ with torch.inference_mode():
         assert -0.02 <= off_per_residue < OFF_TOL, \
             f"{name}: off-vocabulary offset {off_per_residue:.4f}/residue is negative or over {OFF_TOL}"
 print(f"matrix: {len(IDS)} matrices match the unbatched float64 reference, max |dp| {max_dp:.2e} "
-      f"(bf16 compute); off-vocabulary mass {max_off_per_residue:.5f}/residue")
+      f"(fp32 compute); off-vocabulary mass {max_off_per_residue:.5f}/residue")
 print("ok:", ", ".join(f"{r[0]} pll {r[1]}" for r in rows[1:]), f"| ubiquitin {per_residue:.2f}/residue | filled", seq)
