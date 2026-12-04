@@ -1,43 +1,55 @@
 ---
 tool: sapiens
 version: 1.0.0
-image: ghcr.io/brineylab/toolshed/sapiens@sha256:4261ceea43230006166e1af0ab9a03dfecb83d01c8bae41d51f63621190f42b1
-digest: sha256:4261ceea43230006166e1af0ab9a03dfecb83d01c8bae41d51f63621190f42b1
+image: ghcr.io/brineylab/toolshed/sapiens@sha256:91b77037c3f4534c69fa8fd3529ed53f5e8eb6007a769bb700541176ee39689e
+digest: sha256:91b77037c3f4534c69fa8fd3529ed53f5e8eb6007a769bb700541176ee39689e
 runner: sbatch --partition=a100 --gres=gpu:1 --time=00:30:00
 host: bcr.scripps.edu
-started: 2026-12-04T02:58:44Z
+started: 2026-12-04T04:07:29Z
 exit: 0
 ---
-pyxis: importing docker image: ghcr.io#brineylab/toolshed/sapiens@sha256:4261ceea43230006166e1af0ab9a03dfecb83d01c8bae41d51f63621190f42b1
-pyxis: imported docker image: ghcr.io#brineylab/toolshed/sapiens@sha256:4261ceea43230006166e1af0ab9a03dfecb83d01c8bae41d51f63621190f42b1
+pyxis: importing docker image: ghcr.io#brineylab/toolshed/sapiens@sha256:91b77037c3f4534c69fa8fd3529ed53f5e8eb6007a769bb700541176ee39689e
+pyxis: imported docker image: ghcr.io#brineylab/toolshed/sapiens@sha256:91b77037c3f4534c69fa8fd3529ed53f5e8eb6007a769bb700541176ee39689e
 node: gpu-cedric-0
-GPU 0: NVIDIA A100-SXM4-80GB (UUID: GPU-2febfa46-99d8-bb12-299b-332d581f67db)
-Loading weights:   0%|          | 0/75 [00:00<?, ?it/s]Loading weights: 100%|██████████| 75/75 [00:00<00:00, 10066.33it/s]
+GPU 0: NVIDIA A100-SXM4-80GB (UUID: GPU-e6038eba-e000-1b53-3b6b-10a2c92c90a2)
+Loading weights:   0%|          | 0/75 [00:00<?, ?it/s]Loading weights: 100%|██████████| 75/75 [00:00<00:00, 8393.08it/s]
+[transformers] The tied weights mapping and config for this model specifies to tie lm_head.bias to lm_head.decoder.bias, but both are present in the checkpoints with different values, so we will NOT tie them. You should update the config with `tie_word_embeddings=False` to silence this warning.
+sapiens: 2 sequence(s), 240 residues; device=cuda; model_load_seconds=0.718; input_bytes=250
+sapiens: compute_seconds=0.177; residues_per_second=1354.506
+sapiens: gpu=NVIDIA A100-SXM4-80GB; peak_gpu_memory_gib=0.098
+Loading weights:   0%|          | 0/75 [00:00<?, ?it/s]Loading weights: 100%|██████████| 75/75 [00:00<00:00, 7584.64it/s]
 [transformers] The tied weights mapping and config for this model specifies to tie lm_head.bias to lm_head.decoder.bias, but both are present in the checkpoints with different values, so we will NOT tie them. You should update the config with `tie_word_embeddings=False` to silence this warning.
 sapiens: 2 sequence(s), 240 residues; device=cuda; model_load_seconds=0.682; input_bytes=250
-sapiens: compute_seconds=0.190; residues_per_second=1260.894
-sapiens: gpu=NVIDIA A100-SXM4-80GB; peak_gpu_memory_gib=0.026
-Loading weights:   0%|          | 0/75 [00:00<?, ?it/s]Loading weights: 100%|██████████| 75/75 [00:00<00:00, 8459.44it/s]
-[transformers] The tied weights mapping and config for this model specifies to tie lm_head.bias to lm_head.decoder.bias, but both are present in the checkpoints with different values, so we will NOT tie them. You should update the config with `tie_word_embeddings=False` to silence this warning.
-sapiens: 2 sequence(s), 240 residues; device=cuda; model_load_seconds=0.678; input_bytes=250
-sapiens: compute_seconds=0.149; residues_per_second=1608.394
+sapiens: compute_seconds=0.149; residues_per_second=1608.742
 sapiens: gpu=NVIDIA A100-SXM4-80GB; peak_gpu_memory_gib=0.011
-Loading weights:   0%|          | 0/75 [00:00<?, ?it/s]Loading weights: 100%|██████████| 75/75 [00:00<00:00, 5748.25it/s]
+Loading weights:   0%|          | 0/75 [00:00<?, ?it/s]Loading weights: 100%|██████████| 75/75 [00:00<00:00, 8333.05it/s]
 [transformers] The tied weights mapping and config for this model specifies to tie lm_head.bias to lm_head.decoder.bias, but both are present in the checkpoints with different values, so we will NOT tie them. You should update the config with `tie_word_embeddings=False` to silence this warning.
-sapiens: 1 sequence(s), 119 residues; device=cuda; model_load_seconds=0.693; input_bytes=149
-sapiens: compute_seconds=0.160; residues_per_second=746.046
+sapiens: 1 sequence(s), 119 residues; device=cuda; model_load_seconds=0.673; input_bytes=149
+sapiens: compute_seconds=0.161; residues_per_second=740.348
 sapiens: gpu=NVIDIA A100-SXM4-80GB; peak_gpu_memory_gib=0.011
-Loading weights:   0%|          | 0/75 [00:00<?, ?it/s]Loading weights: 100%|██████████| 75/75 [00:00<00:00, 9280.25it/s]
+Loading weights:   0%|          | 0/75 [00:00<?, ?it/s]Loading weights: 100%|██████████| 75/75 [00:00<00:00, 8463.99it/s]
 [transformers] The tied weights mapping and config for this model specifies to tie lm_head.bias to lm_head.decoder.bias, but both are present in the checkpoints with different values, so we will NOT tie them. You should update the config with `tie_word_embeddings=False` to silence this warning.
-sapiens: 2 sequence(s), 240 residues; device=cuda; model_load_seconds=0.689; input_bytes=250
-sapiens: compute_seconds=0.190; residues_per_second=1261.791
-sapiens: gpu=NVIDIA A100-SXM4-80GB; peak_gpu_memory_gib=0.026
-Loading weights:   0%|          | 0/75 [00:00<?, ?it/s]Loading weights: 100%|██████████| 75/75 [00:00<00:00, 10301.70it/s]
+sapiens: 2 sequence(s), 240 residues; device=cuda; model_load_seconds=0.704; input_bytes=250
+sapiens: compute_seconds=0.179; residues_per_second=1338.064
+sapiens: gpu=NVIDIA A100-SXM4-80GB; peak_gpu_memory_gib=0.098
+Loading weights:   0%|          | 0/75 [00:00<?, ?it/s]Loading weights: 100%|██████████| 75/75 [00:00<00:00, 8686.02it/s]
+[transformers] The tied weights mapping and config for this model specifies to tie lm_head.bias to lm_head.decoder.bias, but both are present in the checkpoints with different values, so we will NOT tie them. You should update the config with `tie_word_embeddings=False` to silence this warning.
+sapiens: 64 sequence(s), 7828 residues; device=cuda; model_load_seconds=0.695; input_bytes=8340
+sapiens: compute_seconds=0.964; residues_per_second=8121.218
+sapiens: gpu=NVIDIA A100-SXM4-80GB; peak_gpu_memory_gib=0.103
+Loading weights:   0%|          | 0/75 [00:00<?, ?it/s]Loading weights: 100%|██████████| 75/75 [00:00<00:00, 8482.25it/s]
 [transformers] The tied weights mapping and config for this model specifies to tie lm_head.bias to lm_head.decoder.bias, but both are present in the checkpoints with different values, so we will NOT tie them. You should update the config with `tie_word_embeddings=False` to silence this warning.
 load_keys {'missing': [], 'tied_storage': [], 'unexpected': set(), 'mismatched': []}
 fill exactly matches independent argmax infilling; 0 of 5 masked positions differ from the parent
 embeddings match base-encoder residue pooling, max |delta| 0.00e+00
-matrix matches the unbatched fp64 reference: CLI fp32 max |dp| 5.53e-06; fp64 semantic route max |dp| 2.38e-07 (gate 1e-5)
+matrix matches the unbatched fp64 reference: CLI max |dp| 2.38e-07 (float64 route, float32 npz); fp64 semantic route max |dp| 2.38e-07 (gate 1e-5)
 pll matches the true-residue column sums of the reference matrices
 mean true-residue log-probability -0.2554 (uniform over 20 amino acids: -3.00); off-vocabulary mass max 0.0311
+batch npz: ids, amino_acids and one (L, 20) float32 matrix per id match the FASTA's 64 parents (7828 residues, lengths 115..127)
+batch reference: 16 of 64 parents checked
+batch reference: 32 of 64 parents checked
+batch reference: 48 of 64 parents checked
+batch reference: 64 of 64 parents checked
+batch matrix matches the unbatched fp64 reference: CLI max |dp| 2.38e-07 (float64 route, float32 npz; gate 1e-5); fp64 semantic route max |dp| 2.38e-07 (gate 1e-5)
+batch mean true-residue log-probability -0.5740 (uniform over 20 amino acids: -3.00); off-vocabulary mass max 0.0409
 ok
