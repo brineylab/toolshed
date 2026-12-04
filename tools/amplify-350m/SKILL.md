@@ -2,11 +2,11 @@
 name: amplify-350m
 description: "AMPLIFY 350M protein language model: pseudo-log-likelihoods, per-sequence embeddings, masked infilling, and per-position amino-acid matrices for protein sequences. Reach for it for a sequence score, an embedding, or each position's full 20-amino-acid probability distribution when a structure is not needed, and for sequences up to 2046 residues."
 metadata:
-  version: 1.0.1
+  version: 1.0.2
 ---
 # amplify-350m
 
-Image: `ghcr.io/brineylab/toolshed/amplify-350m:1.0.1`
+Image: `ghcr.io/brineylab/toolshed/amplify-350m:1.0.2`
 
 AMPLIFY 350M (`chandar-lab/AMPLIFY_350M`, 32 layers, 960-dimensional, 354,008,667 parameters) — the masked-LM protein language model of Fournier et al., "Protein Language Models: Is Scaling Necessary?" (bioRxiv 2024.09.23.614603), pre-trained on UniRef100, OAS, and SCOP (UR100P). The model code is upstream's own single file, vendored under `model/amplify/` with two patches: its xformers dependency is removed — `SwiGLU` is reproduced with xformers' exact packed layout and `memory_efficient_attention` is replaced by `scaled_dot_product_attention`, the path upstream itself takes on CPU — so the image carries no xformers and runs on GPU and CPU alike; and the attention output is folded back with `reshape` where upstream writes `view`, which breaks on `scaled_dot_product_attention`'s float64 and CPU math backend (`reshape` is a view wherever upstream's `view` works and a copy otherwise, so no number changes). The weights are in the image; it needs no network.
 
@@ -39,13 +39,13 @@ On a laptop, from the directory holding `seqs.fasta` (drop `--device` without a 
 
 ```bash
 podman run --rm --device nvidia.com/gpu=all -v "$PWD":/work -w /work \
-  ghcr.io/brineylab/toolshed/amplify-350m:1.0.1 amplify-350m matrix --in seqs.fasta --out matrix.npz
+  ghcr.io/brineylab/toolshed/amplify-350m:1.0.2 amplify-350m matrix --in seqs.fasta --out matrix.npz
 ```
 
 On a Slurm cluster with pyxis:
 
 ```bash
-srun --gres=gpu:1 --container-image=ghcr.io#brineylab/toolshed/amplify-350m:1.0.1 \
+srun --gres=gpu:1 --container-image=ghcr.io#brineylab/toolshed/amplify-350m:1.0.2 \
   --container-mounts="$PWD":/work --container-workdir=/work amplify-350m matrix --in seqs.fasta --out matrix.npz
 ```
 

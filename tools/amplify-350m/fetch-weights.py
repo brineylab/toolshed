@@ -24,7 +24,7 @@ REV = "223e35e4e2074fadfdc1617f3451b14fa5ace1c8"
 FILES = {  # file name -> (sha256, bytes), pinned from the Hub tree API at REV
     "model.safetensors": ("9df2a8e1c6c220914b2e231008d5372235192c98e47f28abc4bf17e0ea97b5ed", 1416062764),
 }
-# The weights are stored exactly as released (fp32; 354,008,647 parameters).
+# The weights are stored exactly as released (fp32; 354,008,667 parameters).
 
 HOSTS = ["huggingface.co", "hf-mirror.com"]  # tried in turn; both serve /resolve ranges
 ATTEMPTS = 4          # per file
