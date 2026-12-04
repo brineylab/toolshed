@@ -1,4 +1,4 @@
-# epam-eval 1.0.0 -- the EPAM stage-2 evaluator image.
+# epam-eval 1.1.0 -- the EPAM stage-2 evaluator image.
 #
 # The engine and netam are VENDORED at their pins (vendor/, checksums in
 # vendor/MANIFEST.tsv): the epam fork a7d061f85a80454cdf833d1b4b4ef9caa5ac747b
