@@ -1,0 +1,54 @@
+---
+tool: nanobert
+version: 1.0.0
+image: ghcr.io/brineylab/toolshed/nanobert@sha256:26fd76218c59ceb428bb94b39de7a15528af86a6647e872c5babf2810e07c1bb
+digest: sha256:26fd76218c59ceb428bb94b39de7a15528af86a6647e872c5babf2810e07c1bb
+runner: sbatch --partition=a100 --gres=gpu:1 --time=00:30:00
+host: bcr.scripps.edu
+started: 2026-12-04T05:03:03Z
+exit: 0
+---
+pyxis: importing docker image: ghcr.io#brineylab/toolshed/nanobert@sha256:26fd76218c59ceb428bb94b39de7a15528af86a6647e872c5babf2810e07c1bb
+pyxis: imported docker image: ghcr.io#brineylab/toolshed/nanobert@sha256:26fd76218c59ceb428bb94b39de7a15528af86a6647e872c5babf2810e07c1bb
+node: gpu-cedric-0
+GPU 0: NVIDIA A100-SXM4-80GB (UUID: GPU-2febfa46-99d8-bb12-299b-332d581f67db)
+nanobert: weights (c) NaturalAntibody, used under CC BY-NC-SA 4.0 -- non-commercial use only, share-alike, with attribution; the license ships as /opt/model/LICENSE
+Loading weights:   0%|          | 0/108 [00:00<?, ?it/s]Loading weights: 100%|██████████| 108/108 [00:00<00:00, 29037.49it/s]
+nanobert: 2 sequence(s), 240 residues; device=cuda; model_load_seconds=0.765; input_bytes=250
+nanobert: compute_seconds=0.260; residues_per_second=924.210
+nanobert: gpu=NVIDIA A100-SXM4-80GB; peak_gpu_memory_gib=0.328
+nanobert: weights (c) NaturalAntibody, used under CC BY-NC-SA 4.0 -- non-commercial use only, share-alike, with attribution; the license ships as /opt/model/LICENSE
+Loading weights:   0%|          | 0/108 [00:00<?, ?it/s]Loading weights: 100%|██████████| 108/108 [00:00<00:00, 29382.16it/s]
+nanobert: 2 sequence(s), 240 residues; device=cuda; model_load_seconds=0.734; input_bytes=250
+nanobert: compute_seconds=0.152; residues_per_second=1582.313
+nanobert: gpu=NVIDIA A100-SXM4-80GB; peak_gpu_memory_gib=0.065
+nanobert: weights (c) NaturalAntibody, used under CC BY-NC-SA 4.0 -- non-commercial use only, share-alike, with attribution; the license ships as /opt/model/LICENSE
+Loading weights:   0%|          | 0/108 [00:00<?, ?it/s]Loading weights: 100%|██████████| 108/108 [00:00<00:00, 28669.93it/s]
+nanobert: 1 sequence(s), 119 residues; device=cuda; model_load_seconds=0.715; input_bytes=149
+nanobert: compute_seconds=0.158; residues_per_second=751.209
+nanobert: gpu=NVIDIA A100-SXM4-80GB; peak_gpu_memory_gib=0.065
+nanobert: weights (c) NaturalAntibody, used under CC BY-NC-SA 4.0 -- non-commercial use only, share-alike, with attribution; the license ships as /opt/model/LICENSE
+Loading weights:   0%|          | 0/108 [00:00<?, ?it/s]Loading weights: 100%|██████████| 108/108 [00:00<00:00, 30888.84it/s]
+nanobert: 2 sequence(s), 240 residues; device=cuda; model_load_seconds=0.730; input_bytes=250
+nanobert: compute_seconds=0.259; residues_per_second=925.192
+nanobert: gpu=NVIDIA A100-SXM4-80GB; peak_gpu_memory_gib=0.328
+nanobert: weights (c) NaturalAntibody, used under CC BY-NC-SA 4.0 -- non-commercial use only, share-alike, with attribution; the license ships as /opt/model/LICENSE
+Loading weights:   0%|          | 0/108 [00:00<?, ?it/s]Loading weights: 100%|██████████| 108/108 [00:00<00:00, 25691.06it/s]
+nanobert: 64 sequence(s), 7828 residues; device=cuda; model_load_seconds=0.747; input_bytes=8340
+nanobert: compute_seconds=3.420; residues_per_second=2288.776
+nanobert: gpu=NVIDIA A100-SXM4-80GB; peak_gpu_memory_gib=0.344
+Loading weights:   0%|          | 0/108 [00:00<?, ?it/s]Loading weights: 100%|██████████| 108/108 [00:00<00:00, 27478.61it/s]
+load_keys {'missing': [], 'tied_storage': [], 'unexpected': set(), 'mismatched': []}
+fill exactly matches independent argmax infilling; 0 of 5 masked positions differ from the parent
+embeddings match base-encoder residue pooling, max |delta| 0.00e+00
+matrix matches the unbatched fp64 reference: CLI max |dp| 4.77e-07 (float64 route, float32 npz); fp64 semantic route max |dp| 4.77e-07 (gate 1e-5)
+pll matches the true-residue column sums of the reference matrices
+mean true-residue log-probability -0.8136 (uniform over 20 amino acids: -3.00); off-vocabulary mass max 0.0018
+batch npz: ids, amino_acids and one (L, 20) float32 matrix per id match the FASTA's 64 parents (7828 residues, lengths 115..127)
+batch reference: 16 of 64 parents checked
+batch reference: 32 of 64 parents checked
+batch reference: 48 of 64 parents checked
+batch reference: 64 of 64 parents checked
+batch matrix matches the unbatched fp64 reference: CLI max |dp| 4.77e-07 (float64 route, float32 npz; gate 1e-5); fp64 semantic route max |dp| 4.77e-07 (gate 1e-5)
+batch mean true-residue log-probability -1.2482 (uniform over 20 amino acids: -3.00); off-vocabulary mass max 0.0048
+ok
