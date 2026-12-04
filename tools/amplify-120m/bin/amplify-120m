@@ -1,0 +1,193 @@
+#!/usr/bin/env -S python3 -I
+"""amplify-120m: pseudo-log-likelihoods, embeddings, masked infilling, and per-position amino-acid matrices with chandar-lab's AMPLIFY 120M in $AMPLIFY_MODEL."""
+import argparse, json, os, sys, time
+
+import numpy as np
+import torch
+import safetensors.torch
+
+RESIDUES = "ACDEFGHIKLMNPQRSTVWY"
+MAX_RESIDUES = 2046  # the rotary table's 2048 positions, less <bos> and <eos>
+BATCH = 32           # masked copies per forward pass
+# AMPLIFYConfig's own parameters; the Hub config.json holds these plus
+# tokenizer and metadata keys the constructor would silently swallow.
+CONFIG_KEYS = frozenset((
+    "hidden_size", "num_hidden_layers", "num_attention_heads", "intermediate_size",
+    "dropout_prob", "embedding_init_range", "decoder_init_range", "rms_norm", "norm_eps",
+    "hidden_act", "layer_norm_after_embedding", "layer_norm_before_last_layer", "vocab_size",
+    "ffn_bias", "att_bias", "pad_token_id", "max_length"))
+
+
+def read_fasta(path):
+    records = []
+    for line in open(path):
+        line = line.strip()
+        if line.startswith(">"):
+            records.append([line[1:].split()[0] if line[1:].strip() else f"seq{len(records) + 1}", ""])
+        elif line:
+            if not records:
+                sys.exit(f"amplify-120m: {path} is not FASTA: sequence before the first '>'")
+            records[-1][1] += line.upper().replace("<MASK>", "<mask>")
+    if not records:
+        sys.exit(f"amplify-120m: {path} holds no sequences")
+    return records
+
+
+def load_vocab():
+    path = os.path.join(os.environ["AMPLIFY_MODEL"], "amplify_vocab.txt")
+    tokens = [line.strip() for line in open(path)]
+    vocab = {token: i for i, token in enumerate(tokens)}
+    if len(tokens) != 27 or sorted(vocab.values()) != list(range(27)):
+        sys.exit(f"amplify-120m: {path} is not AMPLIFY's 27-token vocabulary")
+    for special in ("<pad>", "<unk>", "<mask>", "<bos>", "<eos>"):
+        if special not in vocab:
+            sys.exit(f"amplify-120m: {path} lacks {special}")
+    return vocab, tokens
+
+
+def tokenize(seq, vocab):
+    """Sequence letters to vocabulary ids; unknown letters read as <unk>, '<mask>' anywhere."""
+    ids = []
+    parts = seq.split("<mask>")
+    for k, part in enumerate(parts):
+        ids.extend(vocab.get(c, vocab["<unk>"]) for c in part)
+        if k < len(parts) - 1:
+            ids.append(vocab["<mask>"])
+    return ids
+
+
+def encode(seq, name, vocab, device):
+    ids = [vocab["<bos>"], *tokenize(seq, vocab), vocab["<eos>"]]
+    if len(ids) - 2 > MAX_RESIDUES:
+        sys.exit(f"amplify-120m: {name} has {len(ids) - 2} residues; the model takes at most {MAX_RESIDUES}")
+    return torch.tensor(ids, dtype=torch.long, device=device)
+
+
+def load_model(vocab, device):
+    """The pinned fp32 checkpoint, state dict loaded strict into the vendored model."""
+    sys.path.insert(0, os.environ["AMPLIFY_MODEL"])
+    from amplify.amplify import AMPLIFY, AMPLIFYConfig
+
+    with open(os.path.join(os.environ["AMPLIFY_MODEL"], "config.json")) as f:
+        cfg = json.load(f)
+    config = AMPLIFYConfig(**{k: v for k, v in cfg.items() if k in CONFIG_KEYS})
+    if config.vocab_size != len(vocab):
+        sys.exit(f"amplify-120m: config.json's vocab_size {config.vocab_size} != the vocabulary's {len(vocab)}")
+    model = AMPLIFY(config)
+    state = safetensors.torch.load_file(os.path.join(os.environ["AMPLIFY_MODEL"], "model.safetensors"))
+    model.load_state_dict(state, strict=True)
+    return model.eval().to(device)
+
+
+def pll(model, ids, mask_id):
+    """Each position masked in turn; the true residue's full-vocabulary log-probability there, summed."""
+    total, L = 0.0, ids.numel() - 2
+    for start in range(1, L + 1, BATCH):
+        pos = torch.arange(start, min(start + BATCH, L + 1), device=ids.device)
+        rows = torch.arange(len(pos), device=ids.device)
+        batch = ids.repeat(len(pos), 1)
+        batch[rows, pos] = mask_id
+        logp = model(input_ids=batch).logits.log_softmax(-1)
+        total += logp[rows, pos, ids[pos]].sum().item()
+    return total
+
+
+def embed(model, ids):
+    """The last encoder layer's output, mean-pooled over residues."""
+    hidden = model(input_ids=ids.unsqueeze(0), output_hidden_states=True).hidden_states[-1]
+    return hidden[0, 1:-1].mean(0).float().cpu().numpy()
+
+
+def fill(model, ids, tokens, allowed):
+    """Every <mask> replaced by the most likely of the 20 standard residues."""
+    logits = model(input_ids=ids.unsqueeze(0)).logits[0][:, allowed]
+    out = ids.clone()
+    masked = out == tokens.index("<mask>")
+    out[masked] = allowed[logits[masked].argmax(-1)]
+    return "".join(tokens[i] for i in out[1:-1].tolist())
+
+
+def matrix(model, ids, allowed, mask_id):
+    """Each position masked in turn; its (L, 20) natural-log-probability matrix over the standard residues.
+
+    The columns are the 20 standard residues in RESIDUES order and each row is
+    log_softmax over exactly those columns, so a row exponentiates to 1
+    (ablang2's matrix convention). The true-residue entry therefore differs
+    from pll's full-vocabulary log-probability by the mass the model puts
+    off the 20 standard residues.
+    """
+    L = ids.numel() - 2
+    rows = []
+    for start in range(1, L + 1, BATCH):
+        pos = torch.arange(start, min(start + BATCH, L + 1), device=ids.device)
+        rws = torch.arange(len(pos), device=ids.device)
+        batch = ids.repeat(len(pos), 1)
+        batch[rws, pos] = mask_id
+        logits = model(input_ids=batch).logits[rws, pos]
+        rows.append(logits[:, allowed].log_softmax(-1))
+    return torch.cat(rows).float().cpu().numpy()
+
+
+def main():
+    ap = argparse.ArgumentParser(prog="amplify-120m", description=__doc__)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    for cmd, out in (("pll", "TSV: id, pll"), ("embed", "npz: ids, embeddings"), ("fill", "FASTA"),
+                     ("matrix", "npz: one (L, 20) float32 log-probability matrix per id")):
+        p = sub.add_parser(cmd)
+        p.add_argument("--in", dest="inp", required=True, help="FASTA")
+        p.add_argument("--out", required=True, help=out)
+        p.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
+    args = ap.parse_args()
+
+    # The matrix command alone prints timing lines; every other command is silent.
+    timed = args.cmd == "matrix"
+    t0 = time.monotonic()
+    records = read_fasta(args.inp)
+    vocab, tokens = load_vocab()
+    allowed = [vocab[aa] for aa in RESIDUES]
+    if vocab["<unk>"] in allowed:
+        sys.exit("amplify-120m: a standard residue is missing from the vocabulary; the 20 matrix columns are wrong")
+    model = load_model(vocab, args.device)
+    allowed = torch.tensor(allowed, device=args.device)
+    mask_id = vocab["<mask>"]
+    t1 = time.monotonic()
+    residues = sum(len(seq) for _, seq in records)
+    if timed:
+        print(f"amplify-120m: {len(records)} sequence(s), {residues} residues; device={args.device}; "
+              f"model_load_seconds={t1 - t0:.3f}", flush=True)
+    with torch.inference_mode():
+        results = [(name, encode(seq, name, vocab, args.device)) for name, seq in records]
+        if args.cmd == "pll":
+            with open(args.out, "w") as f:
+                f.write("id\tpll\n")
+                for name, ids in results:
+                    f.write(f"{name}\t{pll(model, ids, mask_id):.4f}\n")
+        elif args.cmd == "embed":
+            np.savez(args.out, ids=np.array([n for n, _ in results]),
+                     embeddings=np.stack([embed(model, ids) for _, ids in results]).astype(np.float32))
+        elif args.cmd == "fill":
+            with open(args.out, "w") as f:
+                for name, ids in results:
+                    f.write(f">{name}\n{fill(model, ids, tokens, allowed)}\n")
+        elif args.cmd == "matrix":
+            maps = {}
+            for (name, seq), (_, ids) in zip(records, results):
+                outside = "".join(sorted(set(seq) - set(RESIDUES)))
+                if outside:
+                    sys.exit(f"amplify-120m: {name} holds {outside}; matrix takes only the 20 standard residues")
+                if name in maps:
+                    sys.exit(f"amplify-120m: {name} appears twice; ids must be unique")
+                maps[name] = matrix(model, ids, allowed, mask_id)
+            np.savez(args.out, ids=np.array([n for n, _ in results]),
+                     amino_acids=np.array(list(RESIDUES)), **maps)
+    if timed:
+        compute = time.monotonic() - t1
+        print(f"amplify-120m: compute_seconds={compute:.3f}; "
+              f"residues_per_second={residues / compute:.3f}", flush=True)
+        if args.device == "cuda":
+            print(f"amplify-120m: gpu={torch.cuda.get_device_name(0)}; "
+                  f"peak_gpu_memory_gib={torch.cuda.max_memory_allocated() / 2**30:.3f}", flush=True)
+
+
+if __name__ == "__main__":
+    main()
