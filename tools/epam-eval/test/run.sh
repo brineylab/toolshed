@@ -37,4 +37,17 @@ epam-eval metrics --aaprob "$out/s5f_flairr.hdf5" \
     --per-pcp "$out/s5f_flairr_per_pcp.csv" \
     --out "$out/s5f_flairr.metrics.json"
 
+# 5. The marginal positional prior on the full FLAIRR corpus and its
+#    numbering fixture. Two runs with the same seed must be byte-identical;
+#    check_prior.py independently recomputes the out-of-fold fit.
+epam-eval prior --pcp fixture/flairr.csv --numbering fixture/flairr_H.csv \
+    --out "$out/prior_flairr_a.npz" --fold-out "$out/prior_flairr_folds.tsv"
+epam-eval prior --pcp fixture/flairr.csv --numbering fixture/flairr_H.csv \
+    --out "$out/prior_flairr_b.npz" --fold-out "$out/prior_flairr_folds_b.tsv"
+cmp "$out/prior_flairr_a.npz" "$out/prior_flairr_b.npz"
+echo "prior: repeated runs with the same inputs and seed are byte-identical"
+python3 -I check_prior.py fixture/flairr.csv fixture/flairr_H.csv \
+    "$out/prior_flairr_a.npz" "$out/prior_flairr_a.parents.fasta" \
+    "$out/prior_flairr_folds.tsv"
+
 python3 -I check.py "$out"

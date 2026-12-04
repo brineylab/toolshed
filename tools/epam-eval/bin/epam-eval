@@ -32,6 +32,20 @@ Subcommands:
              Only the masked-marginal path is implemented; the engine's
              other paths (causal, codon-CTMC, codon-marginal, native)
              raise NotImplementedError.
+  prior      The marginal positional prior, the benchmark's null row:
+             positional substitution rates (one per IMGT column) plus one
+             corpus-wide substitution matrix, no gene identity, no
+             sequence context. Fitted OUT OF FOLD over clonal families:
+             families are keyed (sample_id, family), families sharing a
+             parent amino-acid sequence are merged first, whole merged
+             groups are assigned to folds, and every parent is scored by
+             a model fitted on the other folds only. Writes a toolshed-
+             contract npz (ids, amino_acids, one (L, 20) log-probability
+             array per unique parent) and the parents FASTA, so the
+             existing `ingest --path masked-marginal` and `metrics` apply
+             unchanged, with the engine's own per-PCP branch-length
+             rescaling. Needs an ANARCI numbering csv for the corpus
+             (human or mouse; PLAN.md P4 procedure).
   regions    The per-PCP FWR/CDR amino-acid bounds the engine itself
              uses (epam.annotate_pcps.aa_regions_of_row on the filtered
              frame) as a checksummed side table, so consumers join on it
@@ -614,6 +628,299 @@ def cmd_metrics(args):
     return f"metrics at {out_path}"
 
 
+# -------------------------------------------------------------------- prior
+
+
+def _fold_assignment(family_keys, parent_seqs, n_folds, seed):
+    """Assign whole groups of clonal families to folds.
+
+    family_keys: one (sample_id, family) string pair per PCP row.
+    parent_seqs: the translated parent amino-acid sequence per row.
+    Families sharing a parent sequence are merged (union-find) so no parent
+    sequence is ever split across folds; groups go to the least-loaded fold
+    largest first (seeded tie-break). Returns (fold_of_row, info)."""
+    import numpy as np
+
+    parent_of_family = {}
+    families = []
+    index_of_family = {}
+    for key in family_keys:
+        if key not in index_of_family:
+            index_of_family[key] = len(families)
+            families.append(key)
+    link = list(range(len(families)))
+
+    def find(item):
+        while link[item] != item:
+            link[item] = link[link[item]]
+            item = link[item]
+        return item
+
+    first_family_of_seq = {}
+    for key, seq in zip(family_keys, parent_seqs):
+        member = index_of_family[key]
+        owner = first_family_of_seq.setdefault(seq, member)
+        if owner != member:
+            link[find(member)] = find(owner)
+    group_of_family = [find(i) for i in range(len(families))]
+    rows_per_group = {}
+    for key in family_keys:
+        group = group_of_family[index_of_family[key]]
+        rows_per_group[group] = rows_per_group.get(group, 0) + 1
+    rng = np.random.default_rng(seed)
+    groups = sorted(rows_per_group)
+    order = list(rng.permutation(len(groups)))
+    ranked = sorted(
+        (groups[i] for i in order), key=lambda group: -rows_per_group[group]
+    )  # stable: ties keep the seeded permutation order
+    load = [0] * n_folds
+    fold_of_group = {}
+    for group in ranked:
+        target = min(range(n_folds), key=lambda fold: (load[fold], fold))
+        fold_of_group[group] = target
+        load[target] += rows_per_group[group]
+    fold_of_row = np.array(
+        [fold_of_group[group_of_family[index_of_family[key]]] for key in family_keys],
+        dtype=np.int64,
+    )
+    info = {
+        "n_families": len(families),
+        "n_groups": len(groups),
+        "families_merged_by_shared_parent": len(families) - len(groups),
+        "rows_per_fold": [int(v) for v in load],
+    }
+    return fold_of_row, info
+
+
+def cmd_prior(args):
+    import numpy as np
+    from epam.oe_plot import get_numbering_dict
+    from epam.utils import load_and_filter_pcp_df
+    from netam.sequences import AA_STR_SORTED, translate_sequence
+
+    if args.folds < 2:
+        raise ValueError("--folds must be at least 2: the prior is fitted out of fold")
+    started = time.monotonic()
+    pcp_df = load_and_filter_pcp_df(args.pcp)
+    lookup = np.full(256, -1, dtype=np.int64)
+    for column, residue in enumerate(AA_STR_SORTED):
+        lookup[ord(residue)] = column
+
+    rows = list(pcp_df.index)
+    parent_aa = [translate_sequence(pcp_df.at[i, "parent"]) for i in rows]
+    child_aa = [translate_sequence(pcp_df.at[i, "child"]) for i in rows]
+    family_keys = [
+        (str(pcp_df.at[i, "sample_id"]), str(pcp_df.at[i, "family"])) for i in rows
+    ]
+    raw_keys = [(pcp_df.at[i, "sample_id"], pcp_df.at[i, "family"]) for i in rows]
+
+    # Unique parents in first-appearance order, ids p0, p1, ...: the same
+    # ids `epam-eval parents` writes, so `ingest --parents` accepts either file.
+    parent_id = {}
+    records = []
+    for seq in parent_aa:
+        if seq not in parent_id:
+            parent_id[seq] = f"p{len(records)}"
+            records.append((parent_id[seq], seq))
+    bad = sorted({r for _, seq in records for r in seq if r not in AA_STR_SORTED})
+    if bad:
+        raise ValueError(
+            f"parents hold residues outside the 20 standard amino acids {bad}; "
+            "the prior's rows would have no parent-residue column"
+        )
+
+    fold_of_row, fold_info = _fold_assignment(
+        family_keys, parent_aa, args.folds, args.seed
+    )
+    fold_of_parent = {}
+    for seq, fold in zip(parent_aa, fold_of_row):
+        if fold_of_parent.setdefault(seq, int(fold)) != int(fold):
+            raise AssertionError(
+                "OOF_GUARD: a parent sequence was assigned to two folds; the fold "
+                "assignment must merge families that share a parent"
+            )
+    print(
+        f"epam-eval prior: {len(rows)} filtered PCPs, {fold_info['n_families']} families "
+        f"in {fold_info['n_groups']} groups "
+        f"({fold_info['families_merged_by_shared_parent']} merged by a shared parent), "
+        f"{len(records)} unique parents; folds hold {fold_info['rows_per_fold']} PCPs",
+        flush=True,
+    )
+
+    if args.fold_out:
+        with open(args.fold_out, "w") as handle:
+            handle.write("pcp_index\tsample_id\tfamily\tfold\n")
+            for position, index in enumerate(rows):
+                sample_id, family = family_keys[position]
+                handle.write(f"{index}\t{sample_id}\t{family}\t{int(fold_of_row[position])}\n")
+
+    numbering_path, n_renamed = _normalized_numbering(args.numbering, args.out)
+    numbering_dict, exclusion_dict = get_numbering_dict(
+        numbering_path, pcp_df, False, "imgt"
+    )
+    numbering_dict = {k: v for k, v in numbering_dict.items() if k != ("reference", 0)}
+    labels = sorted(
+        {label for numbers in numbering_dict.values() for label in numbers},
+        key=lambda label: (float(label), label),
+    )
+    label_index = {label: i for i, label in enumerate(labels)}
+    n_labels = len(labels)
+    family_cache = {}
+
+    def label_array(raw_key, length):
+        cache_key = (raw_key, length)
+        if cache_key not in family_cache:
+            numbers = numbering_dict.get(raw_key)
+            family_cache[cache_key] = (
+                np.array([label_index[n] for n in numbers], dtype=np.int64)
+                if numbers is not None and len(numbers) == length
+                else None
+            )
+        return family_cache[cache_key]
+
+    n_fold = args.folds
+    n_col = np.zeros((n_fold, n_labels))
+    k_col = np.zeros((n_fold, n_labels))
+    sub_counts = np.zeros((n_fold, 400))
+    n_unusable = 0
+    for position, seq in enumerate(parent_aa):
+        child = child_aa[position]
+        if len(child) != len(seq):
+            n_unusable += 1  # an indel makes the positional comparison undefined
+            continue
+        fold = fold_of_row[position]
+        pidx = lookup[np.frombuffer(seq.encode(), dtype=np.uint8)]
+        cidx = lookup[np.frombuffer(child.encode(), dtype=np.uint8)]
+        known = (pidx >= 0) & (cidx >= 0)
+        mutated = known & (pidx != cidx)
+        sub_counts[fold] += np.bincount(
+            pidx[mutated] * 20 + cidx[mutated], minlength=400
+        )
+        labelled = label_array(raw_keys[position], len(seq))
+        if labelled is not None:
+            n_col[fold] += np.bincount(labelled[known], minlength=n_labels)
+            k_col[fold] += np.bincount(labelled[mutated], minlength=n_labels)
+    print(
+        f"epam-eval prior: fitted counts over {len(rows) - n_unusable} usable PCPs "
+        f"({n_unusable} with a parent/child length difference skipped), "
+        f"{n_labels} IMGT columns, {len(exclusion_dict)} families without a numbering",
+        flush=True,
+    )
+
+    total_n, total_k, total_sub = n_col.sum(0), k_col.sum(0), sub_counts.sum(0)
+    fold_models = []
+    for fold in range(n_fold):
+        n_train = total_n - n_col[fold]
+        k_train = total_k - k_col[fold]
+        kept = n_train >= args.min_support
+        if not kept.any():
+            raise ValueError(
+                f"fold {fold}: no IMGT column reaches n >= {args.min_support} in training"
+            )
+        rate = np.full(n_labels, np.nan)
+        rate[kept] = k_train[kept] / n_train[kept]
+        fallback = float(k_train[kept].sum() / n_train[kept].sum())
+        sub = (total_sub - sub_counts[fold]).reshape(20, 20) + args.pseudocount
+        np.fill_diagonal(sub, 0.0)
+        sub = sub / sub.sum(axis=1, keepdims=True)
+        fold_models.append((rate, fallback, sub))
+
+    # One matrix per unique parent, from the model of its own fold.
+    rows_of_parent = {}
+    for position, seq in enumerate(parent_aa):
+        rows_of_parent.setdefault(seq, []).append(position)
+    matrices = {}
+    n_resid = n_hit = 0
+    for pid, seq in records:
+        fold = fold_of_parent[seq]
+        rate, fallback, sub = fold_models[fold]
+        # numbering from the first PCP of this parent whose family has one
+        labelled = None
+        for position in rows_of_parent[seq]:
+            labelled = label_array(raw_keys[position], len(seq))
+            if labelled is not None:
+                break
+        length = len(seq)
+        p = np.full(length, fallback)
+        if labelled is not None:
+            looked = rate[labelled]
+            have = ~np.isnan(looked)
+            p[have] = looked[have]
+            n_hit += int(have.sum())
+        n_resid += length
+        p = np.clip(p, 1e-6, 1.0 - 1e-6)
+        pidx = lookup[np.frombuffer(seq.encode(), dtype=np.uint8)]
+        probs = p[:, None] * sub[pidx]
+        probs[np.arange(length), pidx] = 1.0 - p
+        if not np.allclose(probs.sum(axis=1), 1.0, atol=1e-9):
+            raise AssertionError(f"{pid}: prior rows do not sum to 1")
+        matrices[pid] = np.log(probs).astype(np.float32)
+
+    np.savez(
+        args.out,
+        ids=np.array([pid for pid, _ in records]),
+        amino_acids=np.array(list(AA_STR_SORTED)),
+        **matrices,
+    )
+    parents_out = args.parents_out or re.sub(r"\.npz$", "", args.out) + ".parents.fasta"
+    with open(parents_out, "w") as handle:
+        for pid, seq in records:
+            handle.write(f">{pid}\n")
+            for start in range(0, len(seq), 60):
+                handle.write(seq[start : start + 60] + "\n")
+    coverage = n_hit / n_resid if n_resid else 0.0
+    if coverage < args.min_coverage:
+        raise ValueError(
+            f"only {coverage:.1%} of scored parent residues have a fitted IMGT column "
+            f"(floor {args.min_coverage:.0%}); the numbering csv does not match this "
+            "corpus, or its family keys differ in dtype from the PCP csv's"
+        )
+
+    report_path = args.report or args.out + ".prior.json"
+    write_json(
+        report_path,
+        {
+            "pcp": os.path.abspath(args.pcp),
+            "pcp_sha256": sha256_of(args.pcp),
+            "numbering": os.path.abspath(args.numbering),
+            "numbering_sha256": sha256_of(args.numbering),
+            "letter_insertions_renamed": n_renamed,
+            "families_without_numbering": len(exclusion_dict),
+            "parameters": {
+                "folds": args.folds,
+                "seed": args.seed,
+                "min_support": args.min_support,
+                "pseudocount": args.pseudocount,
+                "scheme": "imgt",
+            },
+            "n_pcp_filtered": len(rows),
+            "n_pcp_skipped_length_difference": n_unusable,
+            "n_unique_parents": len(records),
+            "n_imgt_columns": n_labels,
+            "folds": fold_info,
+            "fold_fallback_rate": [m[1] for m in fold_models],
+            "fold_columns_fitted": [int((~np.isnan(m[0])).sum()) for m in fold_models],
+            "parent_residues": n_resid,
+            "parent_residues_with_fitted_column": n_hit,
+            "coverage": coverage,
+            "oof_guard": "passed: every unique parent sequence lies in exactly one fold",
+            "npz": os.path.abspath(args.out),
+            "npz_sha256": sha256_of(args.out),
+            "parents_fasta": os.path.abspath(parents_out),
+            "parents_fasta_sha256": sha256_of(parents_out),
+            "scoring_path_label": "native",
+            "elapsed_s": time.monotonic() - started,
+        },
+    )
+    print(
+        f"epam-eval prior: wrote {args.out} ({len(records)} parents, coverage "
+        f"{coverage:.1%}, fold fallbacks "
+        f"{', '.join(f'{m[1]:.4f}' for m in fold_models)}), parents {parents_out}, "
+        f"report {report_path}"
+    )
+    return f"marginal positional prior, {args.folds}-fold out of fold, {len(records)} parents at {args.out}"
+
+
 # --------------------------------------------------------------------- main
 
 
@@ -623,6 +930,7 @@ COMMANDS = {
     "aaprob": cmd_aaprob,
     "ingest": cmd_ingest,
     "regions": cmd_regions,
+    "prior": cmd_prior,
     "metrics": cmd_metrics,
 }
 
@@ -678,6 +986,46 @@ def parse_args(argv):
     )
     regions.add_argument("--pcp", required=True, help="PCP csv (engine format)")
     regions.add_argument("--out", required=True, help="regions CSV to write")
+
+    prior = sub.add_parser(
+        "prior",
+        help="marginal positional prior, fitted out of fold, as a toolshed npz",
+    )
+    prior.add_argument("--pcp", required=True, help="PCP csv (engine format)")
+    prior.add_argument(
+        "--numbering",
+        required=True,
+        help="ANARCI csv for this corpus (letter insertions normalized as in metrics)",
+    )
+    prior.add_argument("--out", required=True, help="matrix npz to write")
+    prior.add_argument(
+        "--parents-out",
+        help="parents FASTA to write (default <out minus .npz>.parents.fasta)",
+    )
+    prior.add_argument("--report", help="fit report JSON (default <out>.prior.json)")
+    prior.add_argument(
+        "--fold-out", help="TSV of pcp_index, sample_id, family, fold, for audits"
+    )
+    prior.add_argument("--folds", type=int, default=5, help="out-of-fold folds (>=2)")
+    prior.add_argument("--seed", type=int, default=20261204, help="fold assignment seed")
+    prior.add_argument(
+        "--min-support",
+        type=int,
+        default=50,
+        help="IMGT columns with fewer observations in training take the fold's mean rate",
+    )
+    prior.add_argument(
+        "--pseudocount",
+        type=float,
+        default=1.0,
+        help="added to every off-diagonal cell of the substitution counts",
+    )
+    prior.add_argument(
+        "--min-coverage",
+        type=float,
+        default=0.5,
+        help="refuse a numbering that fits fewer than this share of scored residues",
+    )
 
     metrics = sub.add_parser("metrics", help="engine metrics + overlap of an aaprob HDF5")
     metrics.add_argument("--aaprob", required=True, help="aaprob HDF5 to evaluate")
