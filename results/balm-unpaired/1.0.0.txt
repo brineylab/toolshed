@@ -1,0 +1,49 @@
+---
+tool: balm-unpaired
+version: 1.0.0
+image: ghcr.io/brineylab/toolshed/balm-unpaired@sha256:41c9cb0babc753fdeade54ede8d664904b0626b76bd081ad9de640b4066b08c0
+digest: sha256:41c9cb0babc753fdeade54ede8d664904b0626b76bd081ad9de640b4066b08c0
+runner: sbatch --partition=a100 --gres=gpu:1 --time=00:30:00
+host: bcr.scripps.edu
+started: 2026-12-04T05:42:38Z
+exit: 0
+---
+pyxis: importing docker image: ghcr.io#brineylab/toolshed/balm-unpaired@sha256:41c9cb0babc753fdeade54ede8d664904b0626b76bd081ad9de640b4066b08c0
+pyxis: imported docker image: ghcr.io#brineylab/toolshed/balm-unpaired@sha256:41c9cb0babc753fdeade54ede8d664904b0626b76bd081ad9de640b4066b08c0
+node: gpu-cedric-0
+GPU 0: NVIDIA A100-SXM4-80GB (UUID: GPU-8ebec753-debb-ad70-0540-ce3b0d3f6252)
+Loading weights:   0%|          | 0/394 [00:00<?, ?it/s]Loading weights: 100%|██████████| 394/394 [00:00<00:00, 4959.32it/s]
+balm-unpaired: 2 sequence(s), 240 residues; device=cuda; model_load_seconds=1.127; input_bytes=250
+balm-unpaired: compute_seconds=1.471; residues_per_second=163.102
+balm-unpaired: gpu=NVIDIA A100-SXM4-80GB; peak_gpu_memory_gib=2.603
+Loading weights:   0%|          | 0/394 [00:00<?, ?it/s]Loading weights: 100%|██████████| 394/394 [00:00<00:00, 8139.51it/s]
+balm-unpaired: 2 sequence(s), 240 residues; device=cuda; model_load_seconds=1.105; input_bytes=250
+balm-unpaired: compute_seconds=0.171; residues_per_second=1403.438
+balm-unpaired: gpu=NVIDIA A100-SXM4-80GB; peak_gpu_memory_gib=1.144
+Loading weights:   0%|          | 0/394 [00:00<?, ?it/s]Loading weights: 100%|██████████| 394/394 [00:00<00:00, 6896.17it/s]
+balm-unpaired: 1 sequence(s), 119 residues; device=cuda; model_load_seconds=1.114; input_bytes=149
+balm-unpaired: compute_seconds=0.181; residues_per_second=658.908
+balm-unpaired: gpu=NVIDIA A100-SXM4-80GB; peak_gpu_memory_gib=1.144
+Loading weights:   0%|          | 0/394 [00:00<?, ?it/s]Loading weights: 100%|██████████| 394/394 [00:00<00:00, 5089.77it/s]
+balm-unpaired: 2 sequence(s), 240 residues; device=cuda; model_load_seconds=1.100; input_bytes=250
+balm-unpaired: compute_seconds=1.476; residues_per_second=162.565
+balm-unpaired: gpu=NVIDIA A100-SXM4-80GB; peak_gpu_memory_gib=2.603
+Loading weights:   0%|          | 0/394 [00:00<?, ?it/s]Loading weights: 100%|██████████| 394/394 [00:00<00:00, 8402.98it/s]
+balm-unpaired: 64 sequence(s), 7828 residues; device=cuda; model_load_seconds=1.065; input_bytes=8340
+balm-unpaired: compute_seconds=42.917; residues_per_second=182.398
+balm-unpaired: gpu=NVIDIA A100-SXM4-80GB; peak_gpu_memory_gib=2.619
+Loading weights:   0%|          | 0/394 [00:00<?, ?it/s]Loading weights: 100%|██████████| 394/394 [00:00<00:00, 4775.07it/s]
+load_keys {'missing': [], 'tied_storage': [], 'unexpected': set(), 'mismatched': []}
+fill exactly matches independent argmax infilling; 0 of 5 masked positions differ from the parent
+embeddings match base-encoder residue pooling, max |delta| 0.00e+00
+matrix matches the unbatched fp64 reference: CLI max |dp| 9.54e-07 (float64 route, float32 npz); fp64 semantic route max |dp| 9.54e-07 (gate 1e-5)
+pll matches the true-residue column sums of the reference matrices
+mean true-residue log-probability -0.1428 (uniform over 20 amino acids: -3.00); off-vocabulary mass max 0.0000
+batch npz: ids, amino_acids and one (L, 20) float32 matrix per id match the FASTA's 64 parents (7828 residues, lengths 115..127)
+batch reference: 16 of 64 parents checked
+batch reference: 32 of 64 parents checked
+batch reference: 48 of 64 parents checked
+batch reference: 64 of 64 parents checked
+batch matrix matches the unbatched fp64 reference: CLI max |dp| 9.54e-07 (float64 route, float32 npz; gate 1e-5); fp64 semantic route max |dp| 9.54e-07 (gate 1e-5)
+batch mean true-residue log-probability -0.5059 (uniform over 20 amino acids: -3.00); off-vocabulary mass max 0.0000
+ok
