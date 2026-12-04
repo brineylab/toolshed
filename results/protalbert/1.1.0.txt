@@ -1,0 +1,53 @@
+---
+tool: protalbert
+version: 1.1.0
+image: ghcr.io/brineylab/toolshed/protalbert@sha256:792ec1b3eab7a060f1e624da775558803b411741eebc08981f647e623b8db643
+digest: sha256:792ec1b3eab7a060f1e624da775558803b411741eebc08981f647e623b8db643
+runner: sbatch --partition=a100 --gres=gpu:1 --time=00:30:00
+host: bcr.scripps.edu
+started: 2026-12-04T02:17:49Z
+exit: 0
+---
+pyxis: importing docker image: ghcr.io#brineylab/toolshed/protalbert@sha256:792ec1b3eab7a060f1e624da775558803b411741eebc08981f647e623b8db643
+pyxis: imported docker image: ghcr.io#brineylab/toolshed/protalbert@sha256:792ec1b3eab7a060f1e624da775558803b411741eebc08981f647e623b8db643
+node: gpu-cedric-0
+GPU 0: NVIDIA A100-SXM4-80GB (UUID: GPU-e6038eba-e000-1b53-3b6b-10a2c92c90a2)
+protalbert: assembled and verified the checkpoint at /tmp/protalbert-pytorch_model-5f616acbd5007236.bin
+[transformers] [1mAlbertForMaskedLM LOAD REPORT[0m from: /tmp/protalbert-model-jyha53tp
+Key                              | Status     |  | 
+---------------------------------+------------+--+-
+sop_classifier.classifier.bias   | UNEXPECTED |  | 
+sop_classifier.classifier.weight | UNEXPECTED |  | 
+albert.pooler.bias               | UNEXPECTED |  | 
+albert.pooler.weight             | UNEXPECTED |  | 
+
+Notes:
+- UNEXPECTED:	can be ignored when loading from different task/architecture; not ok if you expect identical arch.
+[transformers] [1mAlbertForMaskedLM LOAD REPORT[0m from: /tmp/protalbert-model-rukqgokx
+Key                              | Status     |  | 
+---------------------------------+------------+--+-
+albert.pooler.weight             | UNEXPECTED |  | 
+sop_classifier.classifier.bias   | UNEXPECTED |  | 
+albert.pooler.bias               | UNEXPECTED |  | 
+sop_classifier.classifier.weight | UNEXPECTED |  | 
+
+Notes:
+- UNEXPECTED:	can be ignored when loading from different task/architecture; not ok if you expect identical arch.
+protalbert: 3 sequence(s), 112 residues; device=cuda; model_load_seconds=1.355
+protalbert: compute_seconds=1.963; residues_per_second=57.053
+protalbert: gpu=NVIDIA A100-SXM4-80GB; peak_gpu_memory_gib=1.166
+contacts ubiquitin: L=76 pearson_r=1.0000 top-76 long-range overlap 1.00
+contacts lysozyme: L=129 pearson_r=1.0000 top-129 long-range overlap 1.00
+Loading weights:   0%|          | 0/30 [00:00<?, ?it/s]Loading weights: 100%|██████████| 30/30 [00:00<00:00, 26996.16it/s]
+[transformers] [1mAlbertForMaskedLM LOAD REPORT[0m from: /tmp/protalbert-check-o0_6chfc
+Key                              | Status     |  | 
+---------------------------------+------------+--+-
+sop_classifier.classifier.bias   | UNEXPECTED |  | 
+albert.pooler.bias               | UNEXPECTED |  | 
+albert.pooler.weight             | UNEXPECTED |  | 
+sop_classifier.classifier.weight | UNEXPECTED |  | 
+
+Notes:
+- UNEXPECTED:	can be ignored when loading from different task/architecture; not ok if you expect identical arch.
+matrix: 3 matrices match the unbatched float64 reference, max |dp| 4.28e-06; mean true-residue logp -1.976 (uniform -3.00); off-vocabulary mass 0.00043/residue
+ok: contacts and matrix
