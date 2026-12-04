@@ -1,0 +1,19 @@
+---
+tool: amplify-350m
+version: 1.0.2
+image: ghcr.io/brineylab/toolshed/amplify-350m@sha256:1ebb0cfd363040357732781bafc016ab06f0c26ee75f5729903f0eb710acbac8
+digest: sha256:1ebb0cfd363040357732781bafc016ab06f0c26ee75f5729903f0eb710acbac8
+runner: sbatch --partition=a100 --gres=gpu:1 --time=00:30:00
+host: bcr.scripps.edu
+started: 2026-12-04T06:28:53Z
+exit: 0
+---
+pyxis: importing docker image: ghcr.io#brineylab/toolshed/amplify-350m@sha256:1ebb0cfd363040357732781bafc016ab06f0c26ee75f5729903f0eb710acbac8
+pyxis: imported docker image: ghcr.io#brineylab/toolshed/amplify-350m@sha256:1ebb0cfd363040357732781bafc016ab06f0c26ee75f5729903f0eb710acbac8
+node: gpu-cedric-0
+GPU 0: NVIDIA A100-SXM4-80GB (UUID: GPU-2febfa46-99d8-bb12-299b-332d581f67db)
+amplify-350m: 3 sequence(s), 112 residues; device=cuda; model_load_seconds=5.944
+amplify-350m: compute_seconds=0.544; residues_per_second=205.730
+amplify-350m: gpu=NVIDIA A100-SXM4-80GB; peak_gpu_memory_gib=1.461
+matrix: 3 matrices match the unbatched float64 reference, max |dp| 2.21e-06; pll matches the same reference within 0.05; off-vocabulary mass 0.00000/residue
+ok: peptide pll -49.2084, reversed pll -55.4316, ubiquitin pll -3.4292 | ubiquitin -0.05/residue | filled MKTAYIAKKRQISFLKSH
