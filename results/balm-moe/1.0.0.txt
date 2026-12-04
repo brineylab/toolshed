@@ -1,0 +1,50 @@
+---
+tool: balm-moe
+version: 1.0.0
+image: ghcr.io/brineylab/toolshed/balm-moe@sha256:f291bbefd035726dbecd38796aa8241c951ad6e93cde101b55f5e0b03672a95c
+digest: sha256:f291bbefd035726dbecd38796aa8241c951ad6e93cde101b55f5e0b03672a95c
+runner: sbatch --partition=a100 --gres=gpu:1 --time=00:30:00
+host: bcr.scripps.edu
+started: 2026-12-04T08:12:01Z
+exit: 0
+---
+pyxis: importing docker image: ghcr.io#brineylab/toolshed/balm-moe@sha256:f291bbefd035726dbecd38796aa8241c951ad6e93cde101b55f5e0b03672a95c
+pyxis: imported docker image: ghcr.io#brineylab/toolshed/balm-moe@sha256:f291bbefd035726dbecd38796aa8241c951ad6e93cde101b55f5e0b03672a95c
+node: gpu-cedric-0
+GPU 0: NVIDIA A100-SXM4-80GB (UUID: GPU-2febfa46-99d8-bb12-299b-332d581f67db)
+Loading weights:   0%|          | 0/1104 [00:00<?, ?it/s]Loading weights:  52%|█████▏    | 579/1104 [00:00<00:00, 5771.54it/s]Loading weights: 100%|██████████| 1104/1104 [00:00<00:00, 5456.29it/s]
+balm-moe: 2 sequence(s), 240 residues; device=cuda; model_load_seconds=1.290; input_bytes=250
+balm-moe: compute_seconds=18.745; residues_per_second=12.803
+balm-moe: gpu=NVIDIA A100-SXM4-80GB; peak_gpu_memory_gib=5.344
+Loading weights:   0%|          | 0/1104 [00:00<?, ?it/s]Loading weights:  42%|████▏     | 463/1104 [00:00<00:00, 4620.51it/s]Loading weights:  87%|████████▋ | 961/1104 [00:00<00:00, 4819.13it/s]Loading weights: 100%|██████████| 1104/1104 [00:00<00:00, 4795.43it/s]
+balm-moe: 2 sequence(s), 240 residues; device=cuda; model_load_seconds=1.370; input_bytes=250
+balm-moe: compute_seconds=0.532; residues_per_second=451.457
+balm-moe: gpu=NVIDIA A100-SXM4-80GB; peak_gpu_memory_gib=2.676
+Loading weights:   0%|          | 0/1104 [00:00<?, ?it/s]Loading weights:  44%|████▍     | 483/1104 [00:00<00:00, 4805.03it/s]Loading weights:  87%|████████▋ | 965/1104 [00:00<00:00, 4809.00it/s]Loading weights: 100%|██████████| 1104/1104 [00:00<00:00, 4712.45it/s]
+balm-moe: 1 sequence(s), 119 residues; device=cuda; model_load_seconds=1.210; input_bytes=149
+balm-moe: compute_seconds=0.459; residues_per_second=259.213
+balm-moe: gpu=NVIDIA A100-SXM4-80GB; peak_gpu_memory_gib=2.676
+Loading weights:   0%|          | 0/1104 [00:00<?, ?it/s]Loading weights:  45%|████▌     | 501/1104 [00:00<00:00, 5004.17it/s]Loading weights:  91%|█████████ | 1002/1104 [00:00<00:00, 4743.40it/s]Loading weights: 100%|██████████| 1104/1104 [00:00<00:00, 4772.84it/s]
+balm-moe: 2 sequence(s), 240 residues; device=cuda; model_load_seconds=1.316; input_bytes=250
+balm-moe: compute_seconds=18.960; residues_per_second=12.658
+balm-moe: gpu=NVIDIA A100-SXM4-80GB; peak_gpu_memory_gib=5.344
+Loading weights:   0%|          | 0/1104 [00:00<?, ?it/s]Loading weights:  51%|█████     | 565/1104 [00:00<00:00, 5645.99it/s]Loading weights: 100%|██████████| 1104/1104 [00:00<00:00, 5638.03it/s]
+balm-moe: 64 sequence(s), 7828 residues; device=cuda; model_load_seconds=1.272; input_bytes=8340
+balm-moe: compute_seconds=627.284; residues_per_second=12.479
+balm-moe: gpu=NVIDIA A100-SXM4-80GB; peak_gpu_memory_gib=5.345
+Loading weights:   0%|          | 0/1104 [00:00<?, ?it/s]Loading weights:  52%|█████▏    | 579/1104 [00:00<00:00, 5765.77it/s]Loading weights: 100%|██████████| 1104/1104 [00:00<00:00, 5337.19it/s]
+load_keys {'missing': [], 'tied_storage': [], 'unexpected': set(), 'mismatched': []}
+attention dropout: released value 0.1 in all 30 SelfAttention layers (balm's released code applies it at eval time, with no training-mode gate); gated to 0.0 here as the wrapper does -- the eval semantics the layers' own nn.Dropout modules already have, weights untouched
+fill exactly matches independent argmax infilling; 0 of 5 masked positions differ from the parent
+embeddings match base-encoder residue pooling, max |delta| 0.00e+00
+matrix matches the unbatched fp64 reference: CLI max |dp| 9.52e-07 (float64 route, float32 npz); fp64 semantic route max |dp| 9.52e-07 (gate 1e-5)
+pll matches the true-residue column sums of the reference matrices
+mean true-residue log-probability -0.1583 (uniform over 20 amino acids: -3.00); off-vocabulary mass max 0.0000
+batch npz: ids, amino_acids and one (L, 20) float32 matrix per id match the FASTA's 64 parents (7828 residues, lengths 115..127)
+batch reference: 16 of 64 parents checked
+batch reference: 32 of 64 parents checked
+batch reference: 48 of 64 parents checked
+batch reference: 64 of 64 parents checked
+batch matrix matches the unbatched fp64 reference: CLI max |dp| 9.53e-07 (float64 route, float32 npz; gate 1e-5)
+batch mean true-residue log-probability -0.4988 (uniform over 20 amino acids: -3.00); off-vocabulary mass max 0.0000
+ok
