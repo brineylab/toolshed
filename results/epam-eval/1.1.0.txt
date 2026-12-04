@@ -1,0 +1,62 @@
+---
+tool: epam-eval
+version: 1.1.0
+image: ghcr.io/brineylab/toolshed/epam-eval@sha256:6e95ca30046dcf3bbdbfff1f2fcde7a393c56696101859f293ce68bb54024c75
+digest: sha256:6e95ca30046dcf3bbdbfff1f2fcde7a393c56696101859f293ce68bb54024c75
+runner: sbatch --partition=l40s --gres=gpu:1 --time=00:30:00
+host: bcr.scripps.edu
+started: 2026-12-04T21:19:57Z
+exit: 0
+---
+pyxis: importing docker image: ghcr.io#brineylab/toolshed/epam-eval@sha256:6e95ca30046dcf3bbdbfff1f2fcde7a393c56696101859f293ce68bb54024c75
+pyxis: imported docker image: ghcr.io#brineylab/toolshed/epam-eval@sha256:6e95ca30046dcf3bbdbfff1f2fcde7a393c56696101859f293ce68bb54024c75
+node: gpu-swann-0
+gpu: none
+epam-eval versions: python 3.11.18
+epam-eval versions: epam 0.1.0 (ok, pin 0.1.0)
+epam-eval versions: netam 0.2.2.dev1+g22c8873e9 (ok, pin 0.2.2.dev1+g22c8873e9)
+epam-eval versions: torch 2.5.1+cpu (ok, pin 2.5.1)
+epam-eval versions: numpy 2.0.2 (ok, pin 2.0.2)
+epam-eval versions: pandas 3.0.2 (ok, pin 3.0.2)
+epam-eval versions: h5py 3.12.1 (ok, pin 3.12.1)
+epam-eval versions: fair-esm 2.0.0 (ok, pin 2.0.0)
+epam-eval versions: ablang 0.3.1 (ok, pin 0.3.1)
+epam-eval versions: ablang2 0.2.1 (ok, pin 0.2.1)
+epam-eval versions: import epam.models ok
+EPAM_EVAL VERSIONS OK: 9 pins + epam.models import ok (7.9s)
+epam-eval parents: 40 filtered PCPs -> 31 unique parents, 3779 residues; fasta /tmp/tmp.alM6ExCe8v/slice_parents.fasta sha256 2017819aa4a0
+EPAM_EVAL PARENTS OK: 31 unique parents of 40 filtered PCPs (1.1s)
+epam-eval regions: 40 PCPs -> /tmp/tmp.alM6ExCe8v/slice_regions.csv (+ .meta.json)
+EPAM_EVAL REGIONS OK: region bounds for 40 PCPs at /tmp/tmp.alM6ExCe8v/slice_regions.csv (1.0s)
+epam-eval ingest: 31 parents from fixture/ablang2_flairr_slice.npz (dtypes ['float32'], off_mass_max 2.23e-07)
+parent cache: 9/40 hits (22.5%), size 64
+epam-eval ingest: wrote /tmp/tmp.alM6ExCe8v/ablang2_slice.hdf5 in 2.2s
+EPAM_EVAL INGEST OK: AbLang2 aaprobs at /tmp/tmp.alM6ExCe8v/ablang2_slice.hdf5 (ingest masked-marginal) (11.0s)
+epam-eval metrics: model AbLang2 on fixture/flairr_slice.csv (40 PCPs)
+epam-eval metrics: sub_accuracy=0.3333 r_precision=0.0548 csp_perplexity=10.1177 cross_entropy=0.1197
+epam-eval metrics: overlap raw All=0.6060, imgt All=0.5769
+EPAM_EVAL METRICS OK: metrics at /tmp/tmp.alM6ExCe8v/ablang2_slice.metrics.json (1.9s)
+epam-eval aaprob: S5F = epam.models.S5F({'muts_file': '/usr/local/lib/python3.11/site-packages/data/S5F/hh_s5f_muts.csv', 'subs_file': '/usr/local/lib/python3.11/site-packages/data/S5F/hh_s5f_subs.csv', 'init_branch_length': 1})
+Warning: 391/2798 PCPs skipped by pcp_criteria_check.
+parent cache: 864/2407 hits (35.9%), size 64
+epam-eval aaprob: wrote /tmp/tmp.alM6ExCe8v/s5f_flairr.hdf5 in 93.5s (model construction + scoring)
+EPAM_EVAL AAPROB OK: S5F aaprobs at /tmp/tmp.alM6ExCe8v/s5f_flairr.hdf5 (102.0s)
+epam-eval metrics: model S5F on fixture/flairr.csv (2407 PCPs)
+epam-eval metrics: sub_accuracy=0.2610 r_precision=0.1064 csp_perplexity=8.3318 cross_entropy=0.1544
+epam-eval metrics: overlap raw All=0.8069, imgt All=0.7785 (2 families excluded by get_numbering_dict checks)
+EPAM_EVAL METRICS OK: metrics at /tmp/tmp.alM6ExCe8v/s5f_flairr.metrics.json (22.9s)
+epam-eval prior: 2407 filtered PCPs, 1182 families in 1182 groups (0 merged by a shared parent), 1525 unique parents; folds hold [482, 482, 481, 481, 481] PCPs
+epam-eval prior: fitted counts over 2407 usable PCPs (0 with a parent/child length difference skipped), 139 IMGT columns, 2 families without a numbering
+epam-eval prior: wrote /tmp/tmp.alM6ExCe8v/prior_flairr_a.npz (1525 parents, coverage 99.8%, fold fallbacks 0.0441, 0.0431, 0.0438, 0.0440, 0.0436), parents /tmp/tmp.alM6ExCe8v/prior_flairr_a.parents.fasta, report /tmp/tmp.alM6ExCe8v/prior_flairr_a.npz.prior.json
+EPAM_EVAL PRIOR OK: marginal positional prior, 5-fold out of fold, 1525 parents at /tmp/tmp.alM6ExCe8v/prior_flairr_a.npz (2.9s)
+epam-eval prior: 2407 filtered PCPs, 1182 families in 1182 groups (0 merged by a shared parent), 1525 unique parents; folds hold [482, 482, 481, 481, 481] PCPs
+epam-eval prior: fitted counts over 2407 usable PCPs (0 with a parent/child length difference skipped), 139 IMGT columns, 2 families without a numbering
+epam-eval prior: wrote /tmp/tmp.alM6ExCe8v/prior_flairr_b.npz (1525 parents, coverage 99.8%, fold fallbacks 0.0441, 0.0431, 0.0438, 0.0440, 0.0436), parents /tmp/tmp.alM6ExCe8v/prior_flairr_b.parents.fasta, report /tmp/tmp.alM6ExCe8v/prior_flairr_b.npz.prior.json
+EPAM_EVAL PRIOR OK: marginal positional prior, 5-fold out of fold, 1525 parents at /tmp/tmp.alM6ExCe8v/prior_flairr_b.npz (2.9s)
+prior: repeated runs with the same inputs and seed are byte-identical
+prior audit ok: 1525 parents, contract and normalization hold, no parent in two folds, 12 parents recomputed independently (max |dp| 5.61e-09, in-sample fit would differ by up to 1.55e-02)
+parents: 40 filtered PCPs -> 31 unique parents, 3779 residues, FASTA byte-identical to the fixture
+regions: 40 PCPs, all 7 region bounds equal the csv's own codon columns through the engine's arithmetic
+ingest: ablang2 slice metrics reproduce the P4 stage-2 known answer (overlap imgt All=0.576862, tol 0.0001 relative)
+s5f: full FLAIRR (2407 PCPs) overlap 0.7785, r_precision 0.1064, sub_accuracy 0.2610, csp_perplexity 8.3318 -- all within 1% of the printed values; per-PCP terms cover the filtered index set (csv row indices, gaps where rows were skipped)
+ok
