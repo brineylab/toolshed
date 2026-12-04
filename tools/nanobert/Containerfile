@@ -1,0 +1,20 @@
+FROM docker.io/pytorch/pytorch:2.14.1-cuda13.0-cudnn9-runtime
+ENV NVIDIA_VISIBLE_DEVICES=all NVIDIA_DRIVER_CAPABILITIES=compute,utility
+RUN pip install --no-cache-dir --break-system-packages transformers==5.20.2 huggingface_hub==2.3.0 numpy==2.5.4
+ENV HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 NANOBERT_MODEL=/opt/model
+# The weights are NaturalAntibody/nanoBERT's pytorch_model.bin (55 MB, fp32 as
+# released) at revision edc8182a, fetched by fetch-weights.py over the one network route this shed's builds have proved (plain HTTPS resolve URLs), verified against the sha256 and byte count pinned from the Hub, retried and resumable.
+# The repository ships only vocab.json and an empty merges.txt beside the
+# checkpoint; transformers builds a byte-level BPE with no merges from them, one
+# token per residue, so model/ commits those two files with the checkpoint's own
+# config, copied in after the fetch, so a change to them never invalidates the
+# weights layer. The weights are NaturalAntibody's, licensed CC BY-NC-SA 4.0: the
+# license ships beside them as /opt/model/LICENSE, the skill names the
+# attribution, and the program prints the license's notice to stderr at startup.
+# The test is last, per the conventions.
+COPY fetch-weights.py /tmp/fetch-weights.py
+RUN python3 -I /tmp/fetch-weights.py /opt/model && rm -f /tmp/fetch-weights.py
+COPY model/ /opt/model/
+COPY LICENSE /opt/model/LICENSE
+COPY --chmod=755 bin/nanobert /usr/local/bin/nanobert
+COPY test /toolshed/test
