@@ -1,0 +1,54 @@
+---
+tool: natural-antibody-human-heavy
+version: 1.0.0
+image: ghcr.io/brineylab/toolshed/natural-antibody-human-heavy@sha256:e49ac6c54fb179d22842e210c07b5ac69f52dff891c797525edc301ddee36493
+digest: sha256:e49ac6c54fb179d22842e210c07b5ac69f52dff891c797525edc301ddee36493
+runner: sbatch --partition=a100 --gres=gpu:1 --time=00:30:00
+host: bcr.scripps.edu
+started: 2026-12-04T04:36:10Z
+exit: 0
+---
+pyxis: importing docker image: ghcr.io#brineylab/toolshed/natural-antibody-human-heavy@sha256:e49ac6c54fb179d22842e210c07b5ac69f52dff891c797525edc301ddee36493
+pyxis: imported docker image: ghcr.io#brineylab/toolshed/natural-antibody-human-heavy@sha256:e49ac6c54fb179d22842e210c07b5ac69f52dff891c797525edc301ddee36493
+node: gpu-cedric-0
+GPU 0: NVIDIA A100-SXM4-80GB (UUID: GPU-2febfa46-99d8-bb12-299b-332d581f67db)
+natural-antibody-human-heavy: weights (c) NaturalAntibody, used under CC BY-NC-SA 4.0 -- non-commercial use only, share-alike, with attribution; the license ships as /opt/model/LICENSE
+Loading weights:   0%|          | 0/108 [00:00<?, ?it/s]Loading weights: 100%|██████████| 108/108 [00:00<00:00, 29102.78it/s]
+natural-antibody-human-heavy: 2 sequence(s), 240 residues; device=cuda; model_load_seconds=0.725; input_bytes=250
+natural-antibody-human-heavy: compute_seconds=0.259; residues_per_second=924.973
+natural-antibody-human-heavy: gpu=NVIDIA A100-SXM4-80GB; peak_gpu_memory_gib=0.328
+natural-antibody-human-heavy: weights (c) NaturalAntibody, used under CC BY-NC-SA 4.0 -- non-commercial use only, share-alike, with attribution; the license ships as /opt/model/LICENSE
+Loading weights:   0%|          | 0/108 [00:00<?, ?it/s]Loading weights: 100%|██████████| 108/108 [00:00<00:00, 25387.26it/s]
+natural-antibody-human-heavy: 2 sequence(s), 240 residues; device=cuda; model_load_seconds=0.715; input_bytes=250
+natural-antibody-human-heavy: compute_seconds=0.151; residues_per_second=1591.229
+natural-antibody-human-heavy: gpu=NVIDIA A100-SXM4-80GB; peak_gpu_memory_gib=0.065
+natural-antibody-human-heavy: weights (c) NaturalAntibody, used under CC BY-NC-SA 4.0 -- non-commercial use only, share-alike, with attribution; the license ships as /opt/model/LICENSE
+Loading weights:   0%|          | 0/108 [00:00<?, ?it/s]Loading weights: 100%|██████████| 108/108 [00:00<00:00, 28503.95it/s]
+natural-antibody-human-heavy: 1 sequence(s), 119 residues; device=cuda; model_load_seconds=0.726; input_bytes=149
+natural-antibody-human-heavy: compute_seconds=0.157; residues_per_second=755.745
+natural-antibody-human-heavy: gpu=NVIDIA A100-SXM4-80GB; peak_gpu_memory_gib=0.065
+natural-antibody-human-heavy: weights (c) NaturalAntibody, used under CC BY-NC-SA 4.0 -- non-commercial use only, share-alike, with attribution; the license ships as /opt/model/LICENSE
+Loading weights:   0%|          | 0/108 [00:00<?, ?it/s]Loading weights: 100%|██████████| 108/108 [00:00<00:00, 21811.67it/s]
+natural-antibody-human-heavy: 2 sequence(s), 240 residues; device=cuda; model_load_seconds=0.749; input_bytes=250
+natural-antibody-human-heavy: compute_seconds=0.272; residues_per_second=881.719
+natural-antibody-human-heavy: gpu=NVIDIA A100-SXM4-80GB; peak_gpu_memory_gib=0.328
+natural-antibody-human-heavy: weights (c) NaturalAntibody, used under CC BY-NC-SA 4.0 -- non-commercial use only, share-alike, with attribution; the license ships as /opt/model/LICENSE
+Loading weights:   0%|          | 0/108 [00:00<?, ?it/s]Loading weights: 100%|██████████| 108/108 [00:00<00:00, 32156.23it/s]
+natural-antibody-human-heavy: 64 sequence(s), 7828 residues; device=cuda; model_load_seconds=0.725; input_bytes=8340
+natural-antibody-human-heavy: compute_seconds=3.415; residues_per_second=2292.096
+natural-antibody-human-heavy: gpu=NVIDIA A100-SXM4-80GB; peak_gpu_memory_gib=0.344
+Loading weights:   0%|          | 0/108 [00:00<?, ?it/s]Loading weights: 100%|██████████| 108/108 [00:00<00:00, 26813.36it/s]
+load_keys {'missing': [], 'tied_storage': [], 'unexpected': set(), 'mismatched': []}
+fill exactly matches independent argmax infilling; 0 of 5 masked positions differ from the parent
+embeddings match base-encoder residue pooling, max |delta| 0.00e+00
+matrix matches the unbatched fp64 reference: CLI max |dp| 4.76e-07 (float64 route, float32 npz); fp64 semantic route max |dp| 4.76e-07 (gate 1e-5)
+pll matches the true-residue column sums of the reference matrices
+mean true-residue log-probability -0.1740 (uniform over 20 amino acids: -3.00); off-vocabulary mass max 0.0004
+batch npz: ids, amino_acids and one (L, 20) float32 matrix per id match the FASTA's 64 parents (7828 residues, lengths 115..127)
+batch reference: 16 of 64 parents checked
+batch reference: 32 of 64 parents checked
+batch reference: 48 of 64 parents checked
+batch reference: 64 of 64 parents checked
+batch matrix matches the unbatched fp64 reference: CLI max |dp| 9.00e-07 (float64 route, float32 npz; gate 1e-5); fp64 semantic route max |dp| 9.00e-07 (gate 1e-5)
+batch mean true-residue log-probability -0.5319 (uniform over 20 amino acids: -3.00); off-vocabulary mass max 0.0020
+ok
