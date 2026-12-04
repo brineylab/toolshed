@@ -1,0 +1,18 @@
+FROM docker.io/pytorch/pytorch:2.14.1-cuda13.0-cudnn9-runtime
+ENV NVIDIA_VISIBLE_DEVICES=all NVIDIA_DRIVER_CAPABILITIES=compute,utility
+RUN pip install --no-cache-dir --break-system-packages transformers==5.20.2 huggingface_hub==2.3.0 numpy==2.5.4
+ENV HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 CURRAB_MODEL=/opt/model
+# The weights are brineylab/CurrAb's model.safetensors (2.6 GB, fp32 as released)
+# at revision 92e28534, fetched by fetch-weights.py over the one network route this
+# shed's builds have proved (plain HTTPS resolve URLs), verified against the sha256
+# and byte count pinned from the Hub, retried and resumable.
+# The small files -- config, tokenizer and vocabulary -- are committed in model/
+# and copied in after the fetch, so a change to them never invalidates the
+# weights layer. brineylab's MIT license (the curriculum-paper repository's) ships
+# beside the weights as /opt/model/LICENSE. The test is last, per the conventions.
+COPY fetch-weights.py /tmp/fetch-weights.py
+RUN python3 -I /tmp/fetch-weights.py /opt/model && rm -f /tmp/fetch-weights.py
+COPY model/ /opt/model/
+COPY LICENSE /opt/model/LICENSE
+COPY --chmod=755 bin/currab /usr/local/bin/currab
+COPY test /toolshed/test
