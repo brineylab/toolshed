@@ -1,4 +1,10 @@
-"""Check all four commands against independent references, in two precisions."""
+"""Check all four commands against independent references, in two precisions.
+
+Then the real workload: the 64-parent FLAIRR batch through `matrix`, under
+the campaign's 1e-5 gate -- the CLI's fp32 npz and the wrapper's own route
+rerun with the model in fp64, each against an unbatched fp64 reference --
+with the off-vocabulary mass and the mean true-residue log-probability the
+sanity gate reads."""
 
 import importlib.machinery
 import importlib.util
@@ -18,6 +24,21 @@ UNIFORM = math.log(1 / 20)  # -3.00: what a model blind to the sequence would sc
 def read(path, identifier):
     lines = path.read_text().splitlines()
     return lines[lines.index(f">{identifier}") + 1]
+
+
+def read_all(path):
+    """Every record of a multi-record FASTA, in file order, as (id, sequence)."""
+    records, name, buf = [], None, []
+    for line in path.read_text().splitlines():
+        if line.startswith(">"):
+            if name is not None:
+                records.append((name, "".join(buf)))
+            parts = line[1:].split()
+            name, buf = (parts[0] if parts else ""), []
+        elif line.strip():
+            buf.append(line.strip().upper())
+    records.append((name, "".join(buf)))
+    return records
 
 
 def load_wrapper():
@@ -151,4 +172,53 @@ off_vocabulary = float(np.concatenate([off_masses[identifier] for identifier in 
 print(f"mean true-residue log-probability {np.mean(logps):.4f} (uniform over 20 amino acids: {UNIFORM:.2f}); "
       f"off-vocabulary mass max {off_vocabulary:.4f}")
 assert all(value > -2.9 for value in logps), logps
+
+# the real workload: the 64-parent FLAIRR batch through the same matrix
+# command, under the campaign's 1e-5 gate. The model is already in fp64 from
+# the fixture's semantic pass above, so the same two-pass design prices the
+# CLI exactly as it priced the fixture: an unbatched fp64 reference per
+# parent, the CLI's fp32 npz against it (the gate the campaign set), and the
+# wrapper's own route rerun in fp64, where a semantic error survives and
+# batch-shape kernel noise sits far below.
+batch = read_all(root / "flairr_parents.fasta")
+names = [name for name, _ in batch]
+batch_saved = np.load(out / "batch_matrix.npz")
+assert list(batch_saved["ids"]) == names
+assert "".join(batch_saved["amino_acids"]) == RESIDUES
+assert set(batch_saved.files) == {"ids", "amino_acids"} | set(names)
+for name, sequence in batch:
+    actual = batch_saved[name]
+    assert actual.shape == (len(sequence), 20) and actual.dtype == np.float32, (name, actual.shape, actual.dtype)
+    assert np.isfinite(actual).all(), name
+batch_residues = sum(len(sequence) for _, sequence in batch)
+batch_lengths = sorted(len(sequence) for _, sequence in batch)
+print(f"batch npz: ids, amino_acids and one (L, 20) float32 matrix per id match the FASTA's "
+      f"{len(batch)} parents ({batch_residues} residues, lengths {batch_lengths[0]}..{batch_lengths[-1]})", flush=True)
+batch_cli_max, batch_route_max, batch_off_max = 0.0, 0.0, 0.0
+logp_sum, logp_n = 0.0, 0
+for n, (name, sequence) in enumerate(batch, 1):
+    actual = batch_saved[name].astype(np.float64)
+    assert np.abs(np.exp(actual).sum(axis=1) - 1.0).max() < 1e-4, name
+    ids, positions = encode(tokenizer, sequence, device)
+    matrix, off = reference(model, tokenizer, ids, positions, allowed)
+    batch_off_max = max(batch_off_max, float(off.max()))
+    batch_cli_max = max(batch_cli_max, float(np.max(np.abs(actual - matrix))))
+    tokens = module.encode(tokenizer, sequence, device)
+    # The route runs outside main()'s inference_mode, so it carries its own.
+    with torch.inference_mode():
+        route = module.residue_logp(model, tokenizer, tokens, allowed)
+    batch_route_max = max(batch_route_max, float(np.max(np.abs(route.astype(np.float64) - matrix))))
+    true_columns = np.array([RESIDUES.index(residue) for residue in sequence])
+    logp_sum += float(actual[np.arange(len(sequence)), true_columns].sum())
+    logp_n += len(sequence)
+    if n % 16 == 0 or n == len(batch):
+        print(f"batch reference: {n} of {len(batch)} parents checked", flush=True)
+batch_mean_logp = logp_sum / logp_n
+assert batch_cli_max <= 1e-5, f"the batch's fp32 CLI exceeds the 1e-5 gate: {batch_cli_max:.2e}"
+assert batch_route_max <= 1e-5, batch_route_max
+print(f"batch matrix matches the unbatched fp64 reference: CLI fp32 max |dp| {batch_cli_max:.2e} (gate 1e-5); "
+      f"fp64 semantic route max |dp| {batch_route_max:.2e} (gate 1e-5)")
+print(f"batch mean true-residue log-probability {batch_mean_logp:.4f} "
+      f"(uniform over 20 amino acids: {UNIFORM:.2f}); off-vocabulary mass max {batch_off_max:.4f}")
+assert batch_mean_logp > -2.9, batch_mean_logp
 print("ok")
