@@ -8,7 +8,7 @@ ENV NVIDIA_VISIBLE_DEVICES=all \
 # Under pyxis the caller's PYTHONPATH and ~/.local must not shadow the image's packages.
 RUN sed -i '1s|$| -I|' "$(command -v opendde)" && head -1 "$(command -v opendde)" | grep -q -- ' -I$'
 RUN opendde --version && python -I -c "import torch, opendde, opendde_kernel; assert opendde.__version__ == '2.0.0'; assert torch.version.cuda == '13.0'; print('OpenDDE', opendde.__version__, 'PyTorch', torch.__version__, 'CUDA', torch.version.cuda, 'OpenDDE-Kernel', opendde_kernel.__version__)"
-RUN pip install --no-cache-dir "huggingface_hub==1.30.0"
+RUN uv pip install "huggingface_hub==1.30.0"
 # Pinned general cofold checkpoint and common CCD files; each size and digest is verified.
 # The OpenDDE-v2 Community License allows redistribution with its copyright and license retained.
 COPY LICENSE LICENSE-OpenDDE-v2.md /opt/opendde/
