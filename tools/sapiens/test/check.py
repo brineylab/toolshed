@@ -1,10 +1,11 @@
 """Check all four commands against independent references, in two precisions.
 
 Then the real workload: the 64-parent FLAIRR batch through `matrix`, under
-the campaign's 1e-5 gate -- the CLI's fp32 npz and the wrapper's own route
-rerun with the model in fp64, each against an unbatched fp64 reference --
-with the off-vocabulary mass and the mean true-residue log-probability the
-sanity gate reads."""
+the campaign's 1e-5 gate -- the CLI's float32 npz and the wrapper's own
+route rerun with the model in fp64, each against an unbatched fp64
+reference (the CLI computes this route in fp64, after an fp32 forward
+measured 1.21e-05 on this batch) -- with the off-vocabulary mass and the
+mean true-residue log-probability the sanity gate reads."""
 
 import importlib.machinery
 import importlib.util
@@ -125,10 +126,11 @@ with torch.inference_mode():
 assert delta < 1e-4, delta
 print(f"embeddings match base-encoder residue pooling, max |delta| {delta:.2e}")
 
-# matrix, in fp64: the CLI's fp32 npz against the unbatched reference, and the
-# semantic gate -- the wrapper's own route rerun with model.double() against
-# the same reference, where any algorithmic difference survives at the 1e-5
-# gate while batch-shape kernel noise sits orders below it
+# matrix, in fp64: the CLI's npz (its route computes in float64, storing
+# float32) against the unbatched reference, and the semantic gate -- the
+# wrapper's own route rerun with model.double() against the same reference,
+# where any algorithmic difference survives at the 1e-5 gate while
+# batch-shape kernel noise sits orders below it
 model.double()
 references, off_masses, columns_of = {}, {}, {}
 for identifier, sequence in (("p0", p0), ("p1", p1)):
@@ -151,10 +153,10 @@ for identifier, sequence in (("p0", p0), ("p1", p1)):
     with torch.inference_mode():
         route = module.residue_logp(model, tokenizer, tokens, allowed)
     route_max = max(route_max, float(np.max(np.abs(route.astype(np.float64) - references[identifier]))))
-assert cli_max < 5e-3, cli_max
+assert cli_max <= 1e-5, cli_max
 assert route_max <= 1e-5, route_max
-print(f"matrix matches the unbatched fp64 reference: CLI fp32 max |dp| {cli_max:.2e}; "
-      f"fp64 semantic route max |dp| {route_max:.2e} (gate 1e-5)")
+print(f"matrix matches the unbatched fp64 reference: CLI max |dp| {cli_max:.2e} "
+      f"(float64 route, float32 npz); fp64 semantic route max |dp| {route_max:.2e} (gate 1e-5)")
 
 # pll: the true-residue column sums of the same matrices
 rows = [line.rstrip("\n").split("\t") for line in (out / "pll.tsv").open()]
@@ -177,9 +179,10 @@ assert all(value > -2.9 for value in logps), logps
 # command, under the campaign's 1e-5 gate. The model is already in fp64 from
 # the fixture's semantic pass above, so the same two-pass design prices the
 # CLI exactly as it priced the fixture: an unbatched fp64 reference per
-# parent, the CLI's fp32 npz against it (the gate the campaign set), and the
-# wrapper's own route rerun in fp64, where a semantic error survives and
-# batch-shape kernel noise sits far below.
+# parent, the CLI's float32 npz (its route computes in float64) against it
+# (the gate the campaign set), and the wrapper's own route rerun in fp64,
+# where a semantic error survives and batch-shape kernel noise sits far
+# below.
 batch = read_all(root / "flairr_parents.fasta")
 names = [name for name, _ in batch]
 batch_saved = np.load(out / "batch_matrix.npz")
@@ -214,10 +217,10 @@ for n, (name, sequence) in enumerate(batch, 1):
     if n % 16 == 0 or n == len(batch):
         print(f"batch reference: {n} of {len(batch)} parents checked", flush=True)
 batch_mean_logp = logp_sum / logp_n
-assert batch_cli_max <= 1e-5, f"the batch's fp32 CLI exceeds the 1e-5 gate: {batch_cli_max:.2e}"
+assert batch_cli_max <= 1e-5, f"the batch's CLI exceeds the 1e-5 gate: {batch_cli_max:.2e}"
 assert batch_route_max <= 1e-5, batch_route_max
-print(f"batch matrix matches the unbatched fp64 reference: CLI fp32 max |dp| {batch_cli_max:.2e} (gate 1e-5); "
-      f"fp64 semantic route max |dp| {batch_route_max:.2e} (gate 1e-5)")
+print(f"batch matrix matches the unbatched fp64 reference: CLI max |dp| {batch_cli_max:.2e} "
+      f"(float64 route, float32 npz; gate 1e-5); fp64 semantic route max |dp| {batch_route_max:.2e} (gate 1e-5)")
 print(f"batch mean true-residue log-probability {batch_mean_logp:.4f} "
       f"(uniform over 20 amino acids: {UNIFORM:.2f}); off-vocabulary mass max {batch_off_max:.4f}")
 assert batch_mean_logp > -2.9, batch_mean_logp

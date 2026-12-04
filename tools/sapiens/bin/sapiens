@@ -138,6 +138,12 @@ def main():
     records = read_fasta(args.inp, allow_mask=args.cmd == "fill")
     read_time = time.monotonic()
     model, tokenizer = load(os.environ[MODEL_PATH_ENV], args.device)
+    if args.cmd in ("pll", "matrix"):
+        # These commands are held to max |dp| 1e-5 against an unbatched
+        # float64 reference, and an fp32 forward measured 1.21e-05 on the
+        # real 64-parent FLAIRR batch, so they compute in float64 and store
+        # float32. embed and fill keep the checkpoint's fp32.
+        model.double()
     loaded_time = time.monotonic()
     residues = sum(len(sequence.replace("<mask>", "M")) for _, sequence in records)
     print(f"sapiens: {len(records)} sequence(s), {residues} residues; device={args.device}; "
