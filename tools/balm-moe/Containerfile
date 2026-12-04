@@ -1,0 +1,38 @@
+FROM docker.io/pytorch/pytorch:2.14.1-cuda13.0-cudnn9-runtime
+ENV NVIDIA_VISIBLE_DEVICES=all NVIDIA_DRIVER_CAPABILITIES=compute,utility
+# balm (github.com/brineylab/BALM, MIT) at commit a91d7b4 supplies this
+# checkpoint's architecture and tokenizer -- the model card's own Use form
+# loads BalmMoEForMaskedLM and BalmTokenizer from it -- and importing it
+# registers both with transformers' Auto classes, which the wrapper and the
+# test load through. git and ca-certificates: pip installs it from GitHub.
+# --no-deps because the image already carries everything `import balm`
+# reaches at import time: torch, transformers, numpy, datasets (its
+# mixed-dataset module), accelerate and wandb (its trainer's mixed-data
+# callback; wandb is imported there without being declared), plus what the
+# first install line pulls for those. deepspeed, evaluate, pandas, polars
+# and tqdm it only declares.
+RUN apt-get update && apt-get install -y --no-install-recommends git ca-certificates \
+  && rm -rf /var/lib/apt/lists/* \
+  && pip install --no-cache-dir --break-system-packages \
+       transformers==5.20.2 huggingface_hub==2.3.0 numpy==2.5.4 \
+       datasets==4.0.0 accelerate==1.16.0 wandb==0.31.2 \
+  && pip install --no-cache-dir --break-system-packages --no-deps \
+       "balm-antibody @ git+https://github.com/brineylab/balm@a91d7b4fb44e32eec011637482aad392fe3be7ef" \
+  && python3 -I -c "from balm import BalmMoEForMaskedLM, BalmTokenizer, SelfAttention, SparseFFN; \
+       print('balm imports the checkpoint classes the wrapper and test load')"
+ENV HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 BALM_MOE_MODEL=/opt/model
+# The weights are brineylab/BALM-MoE's model.safetensors (2.9 GB, fp32 as
+# released) at revision 51842e69, fetched by fetch-weights.py over the one network route this shed's builds have proved (plain HTTPS resolve URLs), verified against the sha256
+# and byte count pinned from the Hub, retried and resumable.
+# The small files -- config and tokenizer -- are committed in model/
+# and copied in after the fetch, so a change to them never invalidates the
+# weights layer. The model card declares MIT (its frontmatter), ships no
+# license file, and links github.com/brineylab/MoE-paper as its code, so the
+# MIT text beside the weights is that repository's. The test is last, per the
+# conventions.
+COPY fetch-weights.py /tmp/fetch-weights.py
+RUN python3 -I /tmp/fetch-weights.py /opt/model && rm -f /tmp/fetch-weights.py
+COPY model/ /opt/model/
+COPY LICENSE /opt/model/LICENSE
+COPY --chmod=755 bin/balm-moe /usr/local/bin/balm-moe
+COPY test /toolshed/test
