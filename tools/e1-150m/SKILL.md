@@ -2,11 +2,11 @@
 name: e1-150m
 description: "Profluent E1-150M protein language model: categorical-Jacobian contact maps and per-position amino-acid matrices for protein sequences, in single-sequence mode only (no retrieved or MSA context). Reach for it for an (L, L) contact map computed exactly as oplm's structure eval computes it, or each position's full 20-amino-acid probability distribution, for sequences up to 818 residues."
 metadata:
-  version: 1.0.7
+  version: 1.0.8
 ---
 # e1-150m
 
-Image: `ghcr.io/brineylab/toolshed/e1-150m:1.0.7`
+Image: `ghcr.io/brineylab/toolshed/e1-150m:1.0.8`
 
 Profluent's E1-150M (`Profluent-Bio/E1-150m`, 154M parameters, 20 layers, 768-dimensional), run through Profluent's own `E1` package (github.com/Profluent-AI/E1 at commit `bfd2620`). The image rides the shed's shared CUDA-13 runtime stack — the same `pytorch/pytorch:2.14.1-cuda13.0-cudnn9-runtime` base esm2-650m and esmc-600m build on — rather than E1's own locked torch 2.8.0 (its pyproject pins torch `>=2.7,<2.9`); the campaign that computed the reference maps ran E1 under both stacks and measured the drift between them, and the Gotchas carry the numbers. The weights are in the image; it needs no network.
 
@@ -46,13 +46,13 @@ On a laptop, from the directory holding `seqs.fasta` (drop `--device` without a 
 
 ```bash
 podman run --rm --device nvidia.com/gpu=all -v "$PWD":/work -w /work \
-  ghcr.io/brineylab/toolshed/e1-150m:1.0.7 e1-150m matrix --in seqs.fasta --out matrix.npz
+  ghcr.io/brineylab/toolshed/e1-150m:1.0.8 e1-150m matrix --in seqs.fasta --out matrix.npz
 ```
 
 On a Slurm cluster with pyxis:
 
 ```bash
-srun --gres=gpu:1 --container-image=ghcr.io#brineylab/toolshed/e1-150m:1.0.7 \
+srun --gres=gpu:1 --container-image=ghcr.io#brineylab/toolshed/e1-150m:1.0.8 \
   --container-mounts="$PWD":/work --container-workdir=/work e1-150m matrix --in seqs.fasta --out matrix.npz
 ```
 
@@ -66,7 +66,7 @@ srun --gres=gpu:1 --container-image=ghcr.io#brineylab/toolshed/e1-150m:1.0.7 \
 - E1's modeling module imports `kernels` unconditionally and calls `get_kernel` at import time, which would swap in an unpinned triton layer-norm fetched from the Hugging Face hub whenever the network or a warm cache let it; the wrapper stubs `kernels.get_kernel` to raise, so E1 takes its own PyTorch `rms_norm` fallback everywhere, online or not. The wrapper imports `transformers` before installing the stub, because transformers' import-time availability probe calls `find_spec("kernels")`, which a spec-less stub in `sys.modules` would crash. The committed reference maps were computed on the same path.
 - The first `contacts` call on a GPU compiles E1's flex attention through `torch.compile`/Triton, which needs a system compiler at run time: the image carries `gcc` and `g++` (boltz-2 1.0.1's lesson). Compilation artifacts land in the caller's cache directories and are reused across runs. `matrix` goes through the same compiled path; its first call on a GPU pays the same one-time compilation.
 - `matrix` runs in fp32 while `contacts` runs in bf16, and its independent test reference is fp32 too: E1's flex attention has no fp64 kernels (the Triton-compiled CUDA path refuses a float64 loop-carried accumulator; CPU inductor refuses fp64 FlexAttention — both measured), so the reference gates at a 1e-3 probability tolerance rather than the 1e-5 the fp64-capable tools' references sit far below.
-- `matrix`'s test recomputes every fixture row one masked forward pass at a time in fp32, sharing no code with the wrapper's batching loop, and checks the mean true-residue log-probability sits well above the untrained ln(1/20) = -3.0 floor (trained E1-150m measures about -0.04 per residue on the fixture).
+- `matrix`'s test recomputes every fixture row one masked forward pass at a time in fp32, sharing no code with the wrapper's batching loop, and checks the mean true-residue log-probability sits well above the untrained ln(1/20) = -3.0 floor (trained E1-150m measures about -0.04 per residue on the fixture's ubiquitin, about -1.70 on its lysozyme, and about -0.87 over the fixture as a whole; the two chains' different levels are a measured property of the model, not a broken output — a correct matrix on a lysozyme-like chain reads about -1.70 per residue).
 - The test's fixture (ubiquitin, 76 residues; lysozyme, 129) crosses the mutation-batching threshold: mutants go through the model 20 at a time, so the fixture exercises 76 and 129 batched forward passes per sequence, the path every real input takes.
 - The test's tolerance: exact symmetry, plus Pearson r ≥ 0.98 and top-L long-range (|i − j| ≥ 24, oplm's definition) overlap ≥ 0.8 against the committed reference map, which a campaign run computed with oplm's own `compute_categorical_jacobian` and `categorical_jacobian_to_contact_map` on these weights in bf16.
 - `--device cuda` without a visible GPU fails, naming the problem; it does not silently fall back.

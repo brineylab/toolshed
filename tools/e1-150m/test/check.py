@@ -29,7 +29,7 @@ PEARSON_FLOOR = 0.98
 TOPL_OVERLAP_FLOOR = 0.8
 RESIDUES = "ACDEFGHIKLMNPQRSTVWY"  # the matrix contract's column order
 MATRIX_REF_TOL = 1e-3  # max |dp| per entry vs the unbatched fp32 reference (measured far below; printed)
-TRUE_LOGP_FLOOR = -1.5  # mean true-residue logp per residue; trained E1-150m measures about -0.04 on this fixture, untrained about -3.0
+TRUE_LOGP_FLOOR = -1.5  # fixture-wide mean true-residue logp (the gate's basis); trained E1-150m measures about -0.04/residue on ubiquitin, about -1.70 on lysozyme, about -0.87 over this fixture, untrained about -3.0
 
 contacts_npz, matrix_npz = sys.argv[1:]
 
