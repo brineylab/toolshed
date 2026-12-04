@@ -1,0 +1,23 @@
+---
+tool: esmc-300m
+version: 1.2.0
+image: ghcr.io/brineylab/toolshed/esmc-300m@sha256:78fea0b31ef429361f2f5185116d03ba4913c0bde2527d31339665ee04965b47
+digest: sha256:78fea0b31ef429361f2f5185116d03ba4913c0bde2527d31339665ee04965b47
+runner: sbatch --partition=a100 --gres=gpu:1 --time=00:30:00
+host: bcr.scripps.edu
+started: 2026-12-04T02:00:54Z
+exit: 0
+---
+pyxis: importing docker image: ghcr.io#brineylab/toolshed/esmc-300m@sha256:78fea0b31ef429361f2f5185116d03ba4913c0bde2527d31339665ee04965b47
+pyxis: imported docker image: ghcr.io#brineylab/toolshed/esmc-300m@sha256:78fea0b31ef429361f2f5185116d03ba4913c0bde2527d31339665ee04965b47
+node: gpu-cedric-0
+GPU 0: NVIDIA A100-SXM4-80GB (UUID: GPU-8ebec753-debb-ad70-0540-ce3b0d3f6252)
+esmc: 3 sequence(s), 112 residues; device=cuda; model_load_seconds=0.709
+esmc: compute_seconds=0.533; residues_per_second=210.190
+esmc: gpu=NVIDIA A100-SXM4-80GB; peak_gpu_memory_gib=1.358
+pll reproduces the published version: peptide d0.0000, reversed d0.0000, ubiquitin d0.0000
+contacts ubiquitin: L=76 pearson_r=1.0000 top-76 long-range overlap=1.00
+contacts lysozyme: L=129 pearson_r=1.0000 top-129 long-range overlap=0.99
+Loading weights:   0%|          | 0/398 [00:00<?, ?it/s]Loading weights: 100%|██████████| 398/398 [00:00<00:00, 5571.67it/s]
+matrix: 3 matrices match the unbatched float64 reference, max |dp| 1.78e-06 (fp32 compute); off-vocabulary mass 0.01229/residue
+ok: peptide pll -50.0000, reversed pll -55.7500, ubiquitin pll -3.0156 | ubiquitin -0.04/residue | filled MKTAYIAKKRQISFLKSH
