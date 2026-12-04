@@ -125,7 +125,10 @@ for identifier, sequence in (("p0", p0), ("p1", p1)):
     assert np.abs(np.exp(actual.astype(np.float64)).sum(axis=1) - 1.0).max() < 1e-4, identifier
     cli_max = max(cli_max, float(np.max(np.abs(actual.astype(np.float64) - references[identifier]))))
     tokens = module.encode(tokenizer, sequence, device)
-    route = module.residue_logp(model, tokenizer, tokens, allowed)
+    # The route runs outside main()'s inference_mode, so it carries its own:
+    # without it the forward builds a graph and .numpy() refuses to convert.
+    with torch.inference_mode():
+        route = module.residue_logp(model, tokenizer, tokens, allowed)
     route_max = max(route_max, float(np.max(np.abs(route.astype(np.float64) - references[identifier]))))
 assert cli_max < 5e-3, cli_max
 assert route_max <= 1e-5, route_max
