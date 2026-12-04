@@ -1,0 +1,49 @@
+---
+tool: ft-esm
+version: 1.0.0
+image: ghcr.io/brineylab/toolshed/ft-esm@sha256:d6b514f33614ebdcff782a1c0ae15534b2e2f1c7607d563cf58478ca93dd2e85
+digest: sha256:d6b514f33614ebdcff782a1c0ae15534b2e2f1c7607d563cf58478ca93dd2e85
+runner: sbatch --partition=a100 --gres=gpu:1 --time=00:30:00
+host: bcr.scripps.edu
+started: 2026-12-04T07:37:41Z
+exit: 0
+---
+pyxis: importing docker image: ghcr.io#brineylab/toolshed/ft-esm@sha256:d6b514f33614ebdcff782a1c0ae15534b2e2f1c7607d563cf58478ca93dd2e85
+pyxis: imported docker image: ghcr.io#brineylab/toolshed/ft-esm@sha256:d6b514f33614ebdcff782a1c0ae15534b2e2f1c7607d563cf58478ca93dd2e85
+node: gpu-cedric-0
+GPU 0: NVIDIA A100-SXM4-80GB (UUID: GPU-2febfa46-99d8-bb12-299b-332d581f67db)
+Loading weights:   0%|          | 0/539 [00:00<?, ?it/s]Loading weights:  76%|███████▌  | 407/539 [00:00<00:00, 4069.64it/s]Loading weights: 100%|██████████| 539/539 [00:00<00:00, 5041.55it/s]
+ft-esm: 2 sequence(s), 240 residues; device=cuda; model_load_seconds=1.350; input_bytes=250
+ft-esm: compute_seconds=3.201; residues_per_second=74.977
+ft-esm: gpu=NVIDIA A100-SXM4-80GB; peak_gpu_memory_gib=5.652
+Loading weights:   0%|          | 0/539 [00:00<?, ?it/s]Loading weights:  78%|███████▊  | 422/539 [00:00<00:00, 4218.46it/s]Loading weights: 100%|██████████| 539/539 [00:00<00:00, 5059.93it/s]
+ft-esm: 2 sequence(s), 240 residues; device=cuda; model_load_seconds=1.458; input_bytes=250
+ft-esm: compute_seconds=0.263; residues_per_second=912.441
+ft-esm: gpu=NVIDIA A100-SXM4-80GB; peak_gpu_memory_gib=2.510
+Loading weights:   0%|          | 0/539 [00:00<?, ?it/s]Loading weights: 100%|██████████| 539/539 [00:00<00:00, 6100.80it/s]
+ft-esm: 1 sequence(s), 119 residues; device=cuda; model_load_seconds=1.294; input_bytes=149
+ft-esm: compute_seconds=0.258; residues_per_second=461.086
+ft-esm: gpu=NVIDIA A100-SXM4-80GB; peak_gpu_memory_gib=2.510
+Loading weights:   0%|          | 0/539 [00:00<?, ?it/s]Loading weights: 100%|██████████| 539/539 [00:00<00:00, 9755.58it/s]
+ft-esm: 2 sequence(s), 240 residues; device=cuda; model_load_seconds=1.357; input_bytes=250
+ft-esm: compute_seconds=3.202; residues_per_second=74.956
+ft-esm: gpu=NVIDIA A100-SXM4-80GB; peak_gpu_memory_gib=5.652
+Loading weights:   0%|          | 0/539 [00:00<?, ?it/s]Loading weights: 100%|██████████| 539/539 [00:00<00:00, 10019.37it/s]
+ft-esm: 64 sequence(s), 7828 residues; device=cuda; model_load_seconds=1.295; input_bytes=8340
+ft-esm: compute_seconds=98.836; residues_per_second=79.202
+ft-esm: gpu=NVIDIA A100-SXM4-80GB; peak_gpu_memory_gib=5.691
+Loading weights:   0%|          | 0/539 [00:00<?, ?it/s]Loading weights:  83%|████████▎ | 448/539 [00:00<00:00, 4478.03it/s]Loading weights: 100%|██████████| 539/539 [00:00<00:00, 5163.23it/s]
+load_keys {'missing': [], 'tied_storage': [], 'unexpected': set(), 'mismatched': []}
+fill exactly matches independent argmax infilling; 0 of 5 masked positions differ from the parent
+embeddings match base-encoder residue pooling, max |delta| 0.00e+00
+matrix matches the unbatched fp64 reference: CLI max |dp| 9.56e-07 (float64 route, float32 npz); fp64 semantic route max |dp| 9.56e-07 (gate 1e-5)
+pll matches the true-residue column sums of the reference matrices
+mean true-residue log-probability -0.1471 (uniform over 20 amino acids: -3.00); off-vocabulary mass max 0.0000
+batch npz: ids, amino_acids and one (L, 20) float32 matrix per id match the FASTA's 64 parents (7828 residues, lengths 115..127)
+batch reference: 16 of 64 parents checked
+batch reference: 32 of 64 parents checked
+batch reference: 48 of 64 parents checked
+batch reference: 64 of 64 parents checked
+batch matrix matches the unbatched fp64 reference: CLI max |dp| 1.04e-06 (float64 route, float32 npz; gate 1e-5); fp64 semantic route max |dp| 1.04e-06 (gate 1e-5)
+batch mean true-residue log-probability -0.5167 (uniform over 20 amino acids: -3.00); off-vocabulary mass max 0.0000
+ok
