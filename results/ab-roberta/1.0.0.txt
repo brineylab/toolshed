@@ -1,0 +1,49 @@
+---
+tool: ab-roberta
+version: 1.0.0
+image: ghcr.io/brineylab/toolshed/ab-roberta@sha256:3a00a884d2d28d65d2019f0d1f85ec0df3b6e96e6ce037d615c10e7cb4e81dc5
+digest: sha256:3a00a884d2d28d65d2019f0d1f85ec0df3b6e96e6ce037d615c10e7cb4e81dc5
+runner: sbatch --partition=a100 --gres=gpu:1 --time=00:30:00
+host: bcr.scripps.edu
+started: 2026-12-04T05:26:09Z
+exit: 0
+---
+pyxis: importing docker image: ghcr.io#brineylab/toolshed/ab-roberta@sha256:3a00a884d2d28d65d2019f0d1f85ec0df3b6e96e6ce037d615c10e7cb4e81dc5
+pyxis: imported docker image: ghcr.io#brineylab/toolshed/ab-roberta@sha256:3a00a884d2d28d65d2019f0d1f85ec0df3b6e96e6ce037d615c10e7cb4e81dc5
+node: gpu-cedric-0
+GPU 0: NVIDIA A100-SXM4-80GB (UUID: GPU-2febfa46-99d8-bb12-299b-332d581f67db)
+Loading weights:   0%|          | 0/202 [00:00<?, ?it/s]Loading weights: 100%|██████████| 202/202 [00:00<00:00, 5357.62it/s]
+ab-roberta: 2 sequence(s), 240 residues; device=cuda; model_load_seconds=0.819; input_bytes=250
+ab-roberta: compute_seconds=0.558; residues_per_second=429.909
+ab-roberta: gpu=NVIDIA A100-SXM4-80GB; peak_gpu_memory_gib=0.900
+Loading weights:   0%|          | 0/202 [00:00<?, ?it/s]Loading weights: 100%|██████████| 202/202 [00:00<00:00, 5296.07it/s]
+ab-roberta: 2 sequence(s), 240 residues; device=cuda; model_load_seconds=0.819; input_bytes=250
+ab-roberta: compute_seconds=0.156; residues_per_second=1535.879
+ab-roberta: gpu=NVIDIA A100-SXM4-80GB; peak_gpu_memory_gib=0.332
+Loading weights:   0%|          | 0/202 [00:00<?, ?it/s]Loading weights: 100%|██████████| 202/202 [00:00<00:00, 8017.12it/s]
+ab-roberta: 1 sequence(s), 119 residues; device=cuda; model_load_seconds=0.801; input_bytes=149
+ab-roberta: compute_seconds=0.171; residues_per_second=696.293
+ab-roberta: gpu=NVIDIA A100-SXM4-80GB; peak_gpu_memory_gib=0.332
+Loading weights:   0%|          | 0/202 [00:00<?, ?it/s]Loading weights: 100%|██████████| 202/202 [00:00<00:00, 5107.39it/s]
+ab-roberta: 2 sequence(s), 240 residues; device=cuda; model_load_seconds=0.832; input_bytes=250
+ab-roberta: compute_seconds=0.546; residues_per_second=439.364
+ab-roberta: gpu=NVIDIA A100-SXM4-80GB; peak_gpu_memory_gib=0.900
+Loading weights:   0%|          | 0/202 [00:00<?, ?it/s]Loading weights: 100%|██████████| 202/202 [00:00<00:00, 6713.92it/s]
+ab-roberta: 64 sequence(s), 7828 residues; device=cuda; model_load_seconds=0.819; input_bytes=8340
+ab-roberta: compute_seconds=12.955; residues_per_second=604.232
+ab-roberta: gpu=NVIDIA A100-SXM4-80GB; peak_gpu_memory_gib=0.907
+Loading weights:   0%|          | 0/202 [00:00<?, ?it/s]Loading weights: 100%|██████████| 202/202 [00:00<00:00, 8200.33it/s]
+load_keys {'missing': [], 'tied_storage': [], 'unexpected': set(), 'mismatched': []}
+fill exactly matches independent argmax infilling; 0 of 5 masked positions differ from the parent
+embeddings match base-encoder residue pooling, max |delta| 0.00e+00
+matrix matches the unbatched fp64 reference: CLI max |dp| 9.54e-07 (float64 route, float32 npz); fp64 semantic route max |dp| 9.54e-07 (gate 1e-5)
+pll matches the true-residue column sums of the reference matrices
+mean true-residue log-probability -0.1580 (uniform over 20 amino acids: -3.00); off-vocabulary mass max 0.0040
+batch npz: ids, amino_acids and one (L, 20) float32 matrix per id match the FASTA's 64 parents (7828 residues, lengths 115..127)
+batch reference: 16 of 64 parents checked
+batch reference: 32 of 64 parents checked
+batch reference: 48 of 64 parents checked
+batch reference: 64 of 64 parents checked
+batch matrix matches the unbatched fp64 reference: CLI max |dp| 9.54e-07 (float64 route, float32 npz; gate 1e-5); fp64 semantic route max |dp| 9.54e-07 (gate 1e-5)
+batch mean true-residue log-probability -0.4867 (uniform over 20 amino acids: -3.00); off-vocabulary mass max 0.0229
+ok

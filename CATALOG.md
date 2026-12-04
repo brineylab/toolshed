@@ -4,6 +4,7 @@ Generated from `tools/*/SKILL.md` and `results/`. Read a tool's `SKILL.md` for i
 
 | Tool | Version | Tested on | Summary |
 |---|---|---|---|
+| [ab-roberta](tools/ab-roberta/SKILL.md) | `1.0.0` | NVIDIA A100-SXM4-80GB | Ab-RoBERTa antibody language model: pseudo-log-likelihoods, per-sequence embeddings, masked infilling, and per-position amino-acid matrices for antibody chains. Reach for it to score, embed, or infill an individual antibody chain, or to compute its per-position mutation profile. |
 | [ablang1-heavy](tools/ablang1-heavy/SKILL.md) | `1.0.4` | NVIDIA B200 | AbLang1 heavy-chain antibody language model: pseudo-log-likelihoods, per-sequence embeddings, masked infilling, and per-position amino-acid matrices for antibody heavy chains. Reach for it to score, embed, or infill a heavy chain, or to compute its per-position mutation profile. |
 | [ablang1-light](tools/ablang1-light/SKILL.md) | `1.0.1` | NVIDIA B200 | AbLang1 light-chain antibody language model: pseudo-log-likelihoods, per-sequence embeddings, masked infilling, and per-position amino-acid matrices for antibody light chains. Reach for it to score, embed, or infill a light chain, or to compute its per-position mutation profile. |
 | [ablang2](tools/ablang2/SKILL.md) | `1.0.13` | NVIDIA B200 | AbLang2 antibody language model: pseudo-log-likelihoods, per-sequence embeddings, masked infilling, and per-position amino-acid matrices for paired, heavy-only, or light-only antibodies. Reach for it to score, embed, or infill antibody chains, or to compute their per-position mutation profiles. |
