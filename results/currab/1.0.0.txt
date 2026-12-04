@@ -1,0 +1,49 @@
+---
+tool: currab
+version: 1.0.0
+image: ghcr.io/brineylab/toolshed/currab@sha256:7a59bee29d30bea5b4710a58e00934e3f4fd26df7142f0fb3b0b288297711801
+digest: sha256:7a59bee29d30bea5b4710a58e00934e3f4fd26df7142f0fb3b0b288297711801
+runner: sbatch --partition=a100 --gres=gpu:1 --time=00:30:00
+host: bcr.scripps.edu
+started: 2026-12-04T07:02:43Z
+exit: 0
+---
+pyxis: importing docker image: ghcr.io#brineylab/toolshed/currab@sha256:7a59bee29d30bea5b4710a58e00934e3f4fd26df7142f0fb3b0b288297711801
+pyxis: imported docker image: ghcr.io#brineylab/toolshed/currab@sha256:7a59bee29d30bea5b4710a58e00934e3f4fd26df7142f0fb3b0b288297711801
+node: gpu-cedric-0
+GPU 0: NVIDIA A100-SXM4-80GB (UUID: GPU-2febfa46-99d8-bb12-299b-332d581f67db)
+Loading weights:   0%|          | 0/539 [00:00<?, ?it/s]Loading weights: 100%|██████████| 539/539 [00:00<00:00, 5693.11it/s]
+currab: 2 sequence(s), 240 residues; device=cuda; model_load_seconds=1.369; input_bytes=250
+currab: compute_seconds=3.125; residues_per_second=76.792
+currab: gpu=NVIDIA A100-SXM4-80GB; peak_gpu_memory_gib=5.661
+Loading weights:   0%|          | 0/539 [00:00<?, ?it/s]Loading weights: 100%|██████████| 539/539 [00:00<00:00, 9628.65it/s]
+currab: 2 sequence(s), 240 residues; device=cuda; model_load_seconds=1.417; input_bytes=250
+currab: compute_seconds=0.211; residues_per_second=1136.153
+currab: gpu=NVIDIA A100-SXM4-80GB; peak_gpu_memory_gib=2.510
+Loading weights:   0%|          | 0/539 [00:00<?, ?it/s]Loading weights: 100%|██████████| 539/539 [00:00<00:00, 10254.70it/s]
+currab: 1 sequence(s), 119 residues; device=cuda; model_load_seconds=1.253; input_bytes=149
+currab: compute_seconds=0.200; residues_per_second=595.731
+currab: gpu=NVIDIA A100-SXM4-80GB; peak_gpu_memory_gib=2.510
+Loading weights:   0%|          | 0/539 [00:00<?, ?it/s]Loading weights: 100%|██████████| 539/539 [00:00<00:00, 5606.18it/s]
+currab: 2 sequence(s), 240 residues; device=cuda; model_load_seconds=1.339; input_bytes=250
+currab: compute_seconds=3.126; residues_per_second=76.779
+currab: gpu=NVIDIA A100-SXM4-80GB; peak_gpu_memory_gib=5.661
+Loading weights:   0%|          | 0/539 [00:00<?, ?it/s]Loading weights: 100%|██████████| 539/539 [00:00<00:00, 9805.94it/s]
+currab: 64 sequence(s), 7828 residues; device=cuda; model_load_seconds=1.299; input_bytes=8340
+currab: compute_seconds=99.184; residues_per_second=78.924
+currab: gpu=NVIDIA A100-SXM4-80GB; peak_gpu_memory_gib=5.694
+Loading weights:   0%|          | 0/539 [00:00<?, ?it/s]Loading weights:  97%|█████████▋| 523/539 [00:00<00:00, 5228.87it/s]Loading weights: 100%|██████████| 539/539 [00:00<00:00, 5355.15it/s]
+load_keys {'missing': [], 'tied_storage': [], 'unexpected': set(), 'mismatched': []}
+fill exactly matches independent argmax infilling; 0 of 5 masked positions differ from the parent
+embeddings match base-encoder residue pooling, max |delta| 0.00e+00
+matrix matches the unbatched fp64 reference: CLI max |dp| 9.52e-07 (float64 route, float32 npz); fp64 semantic route max |dp| 9.52e-07 (gate 1e-5)
+pll matches the true-residue column sums of the reference matrices
+mean true-residue log-probability -0.1540 (uniform over 20 amino acids: -3.00); off-vocabulary mass max 0.0000
+batch npz: ids, amino_acids and one (L, 20) float32 matrix per id match the FASTA's 64 parents (7828 residues, lengths 115..127)
+batch reference: 16 of 64 parents checked
+batch reference: 32 of 64 parents checked
+batch reference: 48 of 64 parents checked
+batch reference: 64 of 64 parents checked
+batch matrix matches the unbatched fp64 reference: CLI max |dp| 9.62e-07 (float64 route, float32 npz; gate 1e-5); fp64 semantic route max |dp| 9.62e-07 (gate 1e-5)
+batch mean true-residue log-probability -0.4975 (uniform over 20 amino acids: -3.00); off-vocabulary mass max 0.0000
+ok
