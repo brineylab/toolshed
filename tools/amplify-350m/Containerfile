@@ -1,0 +1,22 @@
+FROM docker.io/pytorch/pytorch:2.14.1-cuda13.0-cudnn9-runtime
+ENV NVIDIA_VISIBLE_DEVICES=all NVIDIA_DRIVER_CAPABILITIES=compute,utility
+RUN pip install --no-cache-dir --break-system-packages transformers==5.20.2 huggingface_hub==2.3.0 numpy==2.5.4
+ENV HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 AMPLIFY_MODEL=/opt/model
+# The weights are chandar-lab/AMPLIFY_350M's model.safetensors (1.4 GB, fp32 as
+# released, MIT) at revision 223e35e4, fetched by fetch-weights.py over the one
+# network route this shed's builds have proved (plain HTTPS resolve URLs, as
+# esm2 and dplm fetch theirs), verified against the sha256 and byte count
+# pinned from the Hub, retried and resumable. The model code itself is
+# upstream's own single file, vendored in model/amplify/ with one patch that
+# removes its xformers dependency (SwiGLU reproduced from xformers' packed
+# layout, memory_efficient_attention replaced by scaled_dot_product_attention,
+# the path upstream itself takes on CPU) -- see model/amplify/amplify.py's
+# header -- so the image carries no xformers. The small files -- config,
+# vocabulary, the vendored code and the MIT LICENSE -- are committed in model/
+# and copied in after the fetch, so a change to them never invalidates the
+# weights layer, and the test is last, per the conventions.
+COPY fetch-weights.py /tmp/fetch-weights.py
+RUN python3 -I /tmp/fetch-weights.py /opt/model && rm -f /tmp/fetch-weights.py
+COPY model/ /opt/model/
+COPY --chmod=755 bin/amplify-350m /usr/local/bin/amplify-350m
+COPY test /toolshed/test
