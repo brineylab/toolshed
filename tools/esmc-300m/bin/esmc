@@ -129,12 +129,13 @@ def matrix(model, tok, ids):
 
     The columns are the 20 standard residues in RESIDUES order and each row is
     log_softmax over exactly those columns, so a row exponentiates to 1
-    (ablang2's matrix convention). The forward pass stays at the weights'
-    stored bf16, but the softmax itself runs in float32: a bf16 log_softmax
-    rounds each entry at its 8-bit significand, so a row would normalize only
-    to about 1e-2, not to 1. The true-residue entry therefore differs from
-    pll's full-vocabulary log-probability by the mass the model puts off the
-    20 standard residues.
+    (ablang2's matrix convention). The caller loads the model in float32 for
+    this command -- the stored bf16 weights upcast exactly -- so the forward
+    pass and the softmax both run in float32 and the entries carry fp32 kernel
+    noise (the family's fp32 tools measure ~1e-6 against the float64
+    reference) rather than bf16's ~1e-2. The true-residue entry therefore
+    differs from pll's full-vocabulary log-probability by the mass the model
+    puts off the 20 standard residues.
     """
     allowed = [tok.encode(aa, add_special_tokens=False)[0] for aa in RESIDUES]
     for aa, i in zip(RESIDUES, allowed):
@@ -171,10 +172,14 @@ def main():
     t0 = time.monotonic()
     records = read_fasta(args.inp)
     tok = AutoTokenizer.from_pretrained(os.environ["ESMC_MODEL"])
-    # oplm's contacts computation runs the forward pass in bf16; the other commands
-    # keep the weights' stored precision.
+    # oplm's contacts computation runs the forward pass in bf16; matrix upcasts the
+    # stored bf16 weights to float32 at load (an exact cast) so its probabilities
+    # carry fp32 kernel noise, not bf16's; the other commands keep the weights'
+    # stored precision, byte-identical to the previous version.
     model = EsmcForMaskedLM.from_pretrained(
-        os.environ["ESMC_MODEL"], dtype=torch.bfloat16 if args.cmd == "contacts" else None,
+        os.environ["ESMC_MODEL"],
+        dtype=torch.bfloat16 if args.cmd == "contacts"
+        else (torch.float32 if args.cmd == "matrix" else None),
     ).eval().to(args.device)
     t1 = time.monotonic()
     residues = sum(len(seq) for _, seq in records)
