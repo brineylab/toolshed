@@ -83,7 +83,7 @@ podman run --rm -v "$PWD":/work -w /work \
 On a Slurm cluster with pyxis (CPU partition):
 
 ```bash
-srun --container-image=ghcr.io#brineylab/toolshed/epam-eval:1.1.0 \
+srun --container-image=ghcr.io#brineylab/toolshed/epam-eval:1.2.0 \
   --container-mounts="$PWD":/work --container-workdir=/work \
   epam-eval ingest --path masked-marginal --npz matrix.npz --parents parents.fasta \
   --pcp pcp.csv --out ablang2.hdf5 --model-name AbLang2
