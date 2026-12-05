@@ -1,0 +1,86 @@
+---
+tool: esm1v-650m-1
+version: 1.0.0
+image: ghcr.io/brineylab/toolshed/esm1v-650m-1@sha256:81055dccc5a050288eac4fd59d8d10a2e605b7a928c87dfa1004ffa23e0c7085
+digest: sha256:81055dccc5a050288eac4fd59d8d10a2e605b7a928c87dfa1004ffa23e0c7085
+runner: sbatch --partition=flyloft --gres=gpu:1 --time=00:30:00
+host: sunk.6af0ac-eu-south-03b-briney-b200.coreweave.app
+started: 2026-12-05T04:35:49Z
+exit: 0
+---
+Job 18311: SUNK job dashboard: https://cks-grafana.coreweave.com/d/slurm-job-metrics/slurm-job-metrics?var-slurm_cluster=slurm&var-job_id=18311
+pyxis: importing docker image: ghcr.io#brineylab/toolshed/esm1v-650m-1@sha256:81055dccc5a050288eac4fd59d8d10a2e605b7a928c87dfa1004ffa23e0c7085
+pyxis: imported docker image: ghcr.io#brineylab/toolshed/esm1v-650m-1@sha256:81055dccc5a050288eac4fd59d8d10a2e605b7a928c87dfa1004ffa23e0c7085
+node: slurm-b200-204-171
+GPU 0: NVIDIA B200 (UUID: GPU-3e96b60c-79f4-e00d-115b-e798f68a9b9b)
+esm1v: assembled and verified the checkpoint at /tmp/esm1v-pytorch_model-b0c673e144ee21c8.bin
+[transformers] [1mEsmForMaskedLM LOAD REPORT[0m from: /tmp/esm1v-model-hfuwg925
+Key                                | Status  | 
+-----------------------------------+---------+-
+esm.contact_head.regression.weight | MISSING | 
+esm.contact_head.regression.bias   | MISSING | 
+
+Notes:
+- MISSING:	those params were newly initialized because missing from the checkpoint. Consider training on your downstream task.
+[transformers] [1mEsmForMaskedLM LOAD REPORT[0m from: /tmp/esm1v-model-6f9pkn_z
+Key                                | Status  | 
+-----------------------------------+---------+-
+esm.contact_head.regression.weight | MISSING | 
+esm.contact_head.regression.bias   | MISSING | 
+
+Notes:
+- MISSING:	those params were newly initialized because missing from the checkpoint. Consider training on your downstream task.
+[transformers] [1mEsmForMaskedLM LOAD REPORT[0m from: /tmp/esm1v-model-8ct56bhp
+Key                                | Status  | 
+-----------------------------------+---------+-
+esm.contact_head.regression.weight | MISSING | 
+esm.contact_head.regression.bias   | MISSING | 
+
+Notes:
+- MISSING:	those params were newly initialized because missing from the checkpoint. Consider training on your downstream task.
+[transformers] [1mEsmForMaskedLM LOAD REPORT[0m from: /tmp/esm1v-model-gzhfr_d9
+Key                                | Status  | 
+-----------------------------------+---------+-
+esm.contact_head.regression.weight | MISSING | 
+esm.contact_head.regression.bias   | MISSING | 
+
+Notes:
+- MISSING:	those params were newly initialized because missing from the checkpoint. Consider training on your downstream task.
+[transformers] [1mEsmForMaskedLM LOAD REPORT[0m from: /tmp/esm1v-model-bikks2_p
+Key                                | Status  | 
+-----------------------------------+---------+-
+esm.contact_head.regression.weight | MISSING | 
+esm.contact_head.regression.bias   | MISSING | 
+
+Notes:
+- MISSING:	those params were newly initialized because missing from the checkpoint. Consider training on your downstream task.
+esm1v: 64 sequence(s), 7828 residues; device=cuda; model_load_seconds=0.804
+esm1v: compute_seconds=28.895; residues_per_second=270.916
+esm1v: gpu=NVIDIA B200; peak_gpu_memory_gib=2.920
+[transformers] [1mEsmForMaskedLM LOAD REPORT[0m from: /tmp/esm1v-model-nic9yt1m
+Key                                | Status  | 
+-----------------------------------+---------+-
+esm.contact_head.regression.bias   | MISSING | 
+esm.contact_head.regression.weight | MISSING | 
+
+Notes:
+- MISSING:	those params were newly initialized because missing from the checkpoint. Consider training on your downstream task.
+esm1v: 3 sequence(s), 112 residues; device=cuda; model_load_seconds=0.772
+esm1v: compute_seconds=0.504; residues_per_second=222.416
+esm1v: gpu=NVIDIA B200; peak_gpu_memory_gib=2.764
+[transformers] [1mEsmForMaskedLM LOAD REPORT[0m from: /tmp/esm1v-model-5rd8yia1
+Key                                | Status  | 
+-----------------------------------+---------+-
+esm.contact_head.regression.bias   | MISSING | 
+esm.contact_head.regression.weight | MISSING | 
+
+Notes:
+- MISSING:	those params were newly initialized because missing from the checkpoint. Consider training on your downstream task.
+contacts ubiquitin: L=76 pearson_r=1.0000 top-76 long-range overlap 1.00
+matrix: 3 small-fixture matrices match the unbatched float64 reference, max |dp| 2.28e-06; pll matches the same reference within 0.05; off-vocabulary mass 0.00163/residue
+64-parent matrix: ids=64 residues=7828 independent_unbatched_float64_passes=7828 max_dp=7.88745296e-06 at_id=p0006
+64-parent matrix: off_vocabulary_mass_mean_nats_per_residue=3.93892145e-05 off_vocabulary_mass_max_nats_per_residue=0.00111982645 off_vocabulary_mass_min_nats_per_residue=-1.61115087e-05
+64-parent matrix: mean_true_residue_log_probability=-0.811608462 uniform_log_probability=-2.99573227 (~-3.00)
+64-parent matrix: rows_normalized_over_20_columns=true float32=true gate_lt=1e-05
+ok: peptide pll -49.7119, reversed pll -55.2835, ubiquitin pll -7.0960 | ubiquitin -0.09/residue | filled MKTAYIAKKRQISFLKSH
+Job 18311: SUNK job dashboard: https://cks-grafana.coreweave.com/d/slurm-job-metrics/slurm-job-metrics?var-slurm_cluster=slurm&var-job_id=18311
