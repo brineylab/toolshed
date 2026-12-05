@@ -1,0 +1,84 @@
+---
+tool: opendde
+version: 2.0.0
+image: ghcr.io/brineylab/toolshed/opendde@sha256:59abbe3531fa22c3edfac5258201d819da41f50286cc770d27dc87f288e05e35
+digest: sha256:59abbe3531fa22c3edfac5258201d819da41f50286cc770d27dc87f288e05e35
+runner: sbatch --partition=flyloft --gres=gpu:1 --time=00:30:00
+host: sunk.6af0ac-eu-south-03b-briney-b200.coreweave.app
+started: 2026-12-05T00:06:43Z
+exit: 0
+---
+Job 17640: SUNK job dashboard: https://cks-grafana.coreweave.com/d/slurm-job-metrics/slurm-job-metrics?var-slurm_cluster=slurm&var-job_id=17640
+pyxis: importing docker image: ghcr.io#brineylab/toolshed/opendde@sha256:59abbe3531fa22c3edfac5258201d819da41f50286cc770d27dc87f288e05e35
+pyxis: imported docker image: ghcr.io#brineylab/toolshed/opendde@sha256:59abbe3531fa22c3edfac5258201d819da41f50286cc770d27dc87f288e05e35
+node: slurm-b200-204-219
+GPU 0: NVIDIA B200 (UUID: GPU-17ae86bd-30ba-f844-0908-f58dde74c95b)
+[2026-12-05T00:08:51Z] slurm-b200-204-219: GPU 0: NVIDIA B200 (UUID: GPU-17ae86bd-30ba-f844-0908-f58dde74c95b)
+/opt/python/cpython-3.13.18-linux-x86_64-gnu/lib/python3.13/site-packages/torch/jit/_script.py:1488: DeprecationWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+OpenDDE environment
+- Python: 3.13.18
+- Platform: Linux-7.0.14-555-g6247fe22-coreweave-amd64-x86_64-with-glibc2.39
+- PyTorch: 2.12.1+cu130
+- torch.cuda.is_available: True
+- torch CUDA version: 13.0
+- CUDA device count: 1
+- CUDA device 0: NVIDIA B200
+- CUDA probe error: none
+- torch.backends.mps.is_built: False
+- torch.backends.mps.is_available: False
+- nvidia-smi: NVIDIA B200, 580.196.07
+- GPU optional packages:
+- cuequivariance: usable; version 0.13.0
+- cuequivariance_torch: usable; version 0.13.0
+- cuequivariance_ops_torch: usable; version 0.13.0
+- Selected inference device for auto mode: cuda:0
+- Selected triangle kernel for auto mode: cuequivariance
+
+Install recommendation
+- Standard PyPI install: python -m pip install opendde
+- Standard PyPI GPU extra: python -m pip install "opendde[gpu]"
+- Validated CPU backend: uv pip install --torch-backend cpu opendde
+- Validated Linux x86_64 GPU stack (OpenDDE-Kernel + cuEquivariance CUDA 13.0): uv pip install "opendde[gpu]"
+- Optional automatic PyTorch backend: uv pip install --torch-backend auto opendde
+- PyPI publishes one OpenDDE package. uv can select the PyTorch backend automatically, but the optional [gpu] extra remains explicit.
+- Linux CUDA inference and cuEquivariance triangle kernels are ready.
+[2026-12-05T00:08:59Z] folding the 198-residue HIV-1 protease dimer with OpenDDE v2, single-sequence, 1 sample
+2026-12-05 00:09:02,977 [/opt/python/cpython-3.13.18-linux-x86_64-gnu/lib/python3.13/site-packages/runner/batch_inference.py:463] INFO runner.batch_inference: Run inference with input=hivpr.json, out_dir=/tmp/tmp.swvVfeNz0q, model opendde_v2: cycle=10, step=200, sample=1, dtype=bf16, use_msa=False, use_template=False, use_rna_msa=False, tfg_guidance=False
+OPENDDE_KERNEL_INTEGRATION={"confidence_autocast": true, "diffusion_autocast": true, "status": "p1_reference_amp"}
+OPENDDE_KERNEL_INTEGRATION={"status": "p1_checkpoint_initialization", "strict_shortcut": false}
+OPENDDE_KERNEL_INTEGRATION={"cp": 1, "plan": {"backend": "torch", "cc": [10, 0], "experimental_fixture_profiles": false, "fixture_sha": null, "requested": "opendde_kernel", "route": "torch-unsupported-device"}, "status": "selected"}
+2026-12-05 00:09:03,379 [/opt/python/cpython-3.13.18-linux-x86_64-gnu/lib/python3.13/site-packages/runner/batch_inference.py:308] INFO runner.batch_inference: Rank 0 will infer 1 jobs
+2026-12-05 00:09:03,553 [/opt/python/cpython-3.13.18-linux-x86_64-gnu/lib/python3.13/site-packages/runner/inference.py:108] INFO runner.inference: Rank 0/1 inferring on cuda:0
+2026-12-05 00:09:09,104 [/opt/python/cpython-3.13.18-linux-x86_64-gnu/lib/python3.13/site-packages/runner/inference.py:135] INFO runner.inference: Loading /opt/opendde/checkpoint/opendde_v2.pt, strict: True
+2026-12-05 00:09:09,686 [/opt/python/cpython-3.13.18-linux-x86_64-gnu/lib/python3.13/site-packages/runner/inference.py:145] INFO runner.inference: Model parameters: 1021.06M
+2026-12-05 00:09:14,806 [/opt/python/cpython-3.13.18-linux-x86_64-gnu/lib/python3.13/site-packages/runner/inference.py:171] INFO runner.inference: hivpr [seed:0]: N_asym 2, N_token 198, N_atom 1516, N_msa 1
+2026-12-05 00:09:25,831 [/opt/python/cpython-3.13.18-linux-x86_64-gnu/lib/python3.13/site-packages/runner/inference.py:218] INFO runner.inference: hivpr [seed:0] written to /tmp/tmp.swvVfeNz0q in 15.48s
+OpenDDE-Kernel selected OpenDDE inference backend: torch (triangle kernels=torch)
+
+real	0m29.373s
+user	1m19.304s
+sys	0m5.750s
+[2026-12-05T00:09:28Z] again with the fixture's 128-row MSA and the MSA server made unreachable
+2026-12-05 00:09:30,694 [/opt/python/cpython-3.13.18-linux-x86_64-gnu/lib/python3.13/site-packages/runner/batch_inference.py:463] INFO runner.batch_inference: Run inference with input=hivpr_msa.json, out_dir=/tmp/tmp.swvVfeNz0q, model opendde_v2: cycle=10, step=200, sample=1, dtype=bf16, use_msa=True, use_template=False, use_rna_msa=False, tfg_guidance=False
+OPENDDE_KERNEL_INTEGRATION={"confidence_autocast": true, "diffusion_autocast": true, "status": "p1_reference_amp"}
+OPENDDE_KERNEL_INTEGRATION={"status": "p1_checkpoint_initialization", "strict_shortcut": false}
+OPENDDE_KERNEL_INTEGRATION={"cp": 1, "plan": {"backend": "torch", "cc": [10, 0], "experimental_fixture_profiles": false, "fixture_sha": null, "requested": "opendde_kernel", "route": "torch-unsupported-device"}, "status": "selected"}
+2026-12-05 00:09:31,016 [/opt/python/cpython-3.13.18-linux-x86_64-gnu/lib/python3.13/site-packages/runner/batch_inference.py:308] INFO runner.batch_inference: Rank 0 will infer 1 jobs
+2026-12-05 00:09:31,016 [/opt/python/cpython-3.13.18-linux-x86_64-gnu/lib/python3.13/site-packages/runner/msa_search.py:236] INFO runner.msa_search: do not need to update msa result, so return itself /tmp/tmp.swvVfeNz0q/.opendde_preprocessed/jobs_rank0.json
+2026-12-05 00:09:31,181 [/opt/python/cpython-3.13.18-linux-x86_64-gnu/lib/python3.13/site-packages/runner/inference.py:108] INFO runner.inference: Rank 0/1 inferring on cuda:0
+2026-12-05 00:09:37,078 [/opt/python/cpython-3.13.18-linux-x86_64-gnu/lib/python3.13/site-packages/runner/inference.py:135] INFO runner.inference: Loading /opt/opendde/checkpoint/opendde_v2.pt, strict: True
+2026-12-05 00:09:37,818 [/opt/python/cpython-3.13.18-linux-x86_64-gnu/lib/python3.13/site-packages/runner/inference.py:145] INFO runner.inference: Model parameters: 1021.06M
+2026-12-05 00:09:42,924 [/opt/python/cpython-3.13.18-linux-x86_64-gnu/lib/python3.13/site-packages/runner/inference.py:171] INFO runner.inference: hivpr_msa [seed:0]: N_asym 2, N_token 198, N_atom 1516, N_msa 129
+2026-12-05 00:09:52,836 [/opt/python/cpython-3.13.18-linux-x86_64-gnu/lib/python3.13/site-packages/runner/inference.py:218] INFO runner.inference: hivpr_msa [seed:0] written to /tmp/tmp.swvVfeNz0q in 14.36s
+OpenDDE-Kernel selected OpenDDE inference backend: torch (triangle kernels=torch)
+
+real	0m27.018s
+user	1m19.302s
+sys	0m5.863s
+[2026-12-05T00:09:55Z] predictions finished; checking outputs
+ok: hivpr: 2 chains x 99 residues, plddt 34.3, ptm 0.186, iptm 0.073, ranking_score 0.096
+ok: hivpr_msa: 2 chains x 99 residues, plddt 93.2, ptm 0.951, iptm 0.939, ranking_score 0.941, CA RMSD 0.44 A to the crystal
+[2026-12-05T00:09:55Z] all checks passed
+[2026-12-05T00:09:55Z] peak GPU memory: 9754 MiB
+Job 17640: SUNK job dashboard: https://cks-grafana.coreweave.com/d/slurm-job-metrics/slurm-job-metrics?var-slurm_cluster=slurm&var-job_id=17640
