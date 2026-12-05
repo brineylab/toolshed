@@ -1,6 +1,6 @@
 """check.py <pll.tsv> <emb.npz> <filled.fasta> <contacts.npz> <matrix.npz>: the outputs of test/run.sh have the
-shapes the skill documents, from trained weights, the contact map matches the oplm reference, the matrix matches
-an independent unbatched double-precision reference, and pll reproduces the published version's values."""
+shapes the skill documents, from trained weights, the contact map matches the oplm reference, and the matrix and
+pll match an independent unbatched double-precision reference."""
 import math, os, sys
 
 import numpy as np
@@ -27,8 +27,6 @@ for _, v in rows[1:]:
     assert math.isfinite(float(v)) and float(v) < 0, v
 per_residue = float(rows[3][1]) / 76
 assert per_residue > PLL_FLOOR, f"ubiquitin pll per residue {per_residue:.2f} is below {PLL_FLOOR}: the weights look untrained"
-tool_pll = {r[0]: float(r[1]) for r in rows[1:]}
-
 # pll is also checked against the independent float64 reference below.
 tool_pll = {r[0]: float(r[1]) for r in rows[1:]}
 
