@@ -46,6 +46,17 @@ Subcommands:
              unchanged, with the engine's own per-PCP branch-length
              rescaling. Needs an ANARCI numbering csv for the corpus
              (human or mouse; PLAN.md P4 procedure).
+  selection  Turn a toolshed tool's masked-marginal npz into the engine's
+             precomputed selection-factor files (a ratios file and a probs
+             file), so ANY masked-marginal model can serve as the selection
+             stage of a mutation x selection combination through the
+             engine's own ESM-dependent classes (S5FESM, NetamSHMESM, the
+             standalone CachedESM1v). It writes the npz's log-probabilities
+             as the logits file the engine's esm_precompute expects and calls
+             the engine's own process_esm_output on it, so the ratios (each
+             probability divided by the parent residue's probability at its
+             site) and the probabilities are the engine's by construction.
+             Feed the ratios file to `aaprob --esm-hdf5`.
   regions    The per-PCP FWR/CDR amino-acid bounds the engine itself
              uses (epam.annotate_pcps.aa_regions_of_row on the filtered
              frame) as a checksummed side table, so consumers join on it
@@ -280,6 +291,8 @@ def cmd_aaprob(args):
     module, class_name, kwargs = registry_entry(args.model)
     print(f"epam-eval aaprob: {args.model} = {module.__name__}.{class_name}({kwargs})")
     started = time.monotonic()
+    if args.label:
+        kwargs = dict(kwargs, model_name=args.label)
     model = getattr(module, class_name)(**kwargs)
     if class_name in models.ESM_DEPENDENT:
         if args.esm_hdf5 is None:
@@ -921,6 +934,122 @@ def cmd_prior(args):
     return f"marginal positional prior, {args.folds}-fold out of fold, {len(records)} parents at {args.out}"
 
 
+# ---------------------------------------------------------------- selection
+
+
+def _load_matrix_npz(npz_path, parents_path):
+    """toolshed-contract npz -> {parent sequence: float64 (L, 20) log-probs}.
+
+    Same contract and gates as `ingest`: ids, amino_acids ACDEFGHIKLMNPQRSTVWY, one
+    finite (L, 20) array per id, rows exponentiating to within 0.01 of 1, ids present
+    in the parents FASTA, and no sequence under two ids with different matrices."""
+    import numpy as np
+    from netam.sequences import AA_STR_SORTED
+
+    by_id = dict(read_fasta(parents_path))
+    archive = np.load(npz_path, allow_pickle=False)
+    files = set(archive.files)
+    if "ids" not in files or "amino_acids" not in files:
+        raise ValueError(f"{npz_path} lacks ids/amino_acids; keys are {sorted(files)[:8]}")
+    ids = [
+        value.decode() if isinstance(value, bytes) else str(value)
+        for value in np.atleast_1d(archive["ids"]).ravel().tolist()
+    ]
+    raw_amino = archive["amino_acids"]
+    if getattr(raw_amino, "shape", ()) == ():
+        amino_acids = str(raw_amino.item())
+    else:
+        amino_acids = "".join(
+            value.decode() if isinstance(value, bytes) else str(value)
+            for value in raw_amino.ravel().tolist()
+        )
+    if amino_acids != AA_STR_SORTED:
+        raise ValueError(f"{npz_path} column order {amino_acids!r} is not {AA_STR_SORTED}")
+    if set(k for k in archive.files if k not in ("ids", "amino_acids")) != set(ids):
+        raise ValueError(f"{npz_path}: the toolshed contract is one (L, 20) array per id")
+    by_seq = {}
+    for parent_id in ids:
+        if parent_id not in by_id:
+            raise ValueError(f"npz id {parent_id!r} is not in the parents FASTA {parents_path}")
+        seq = by_id[parent_id]
+        matrix = np.asarray(archive[parent_id], dtype=np.float64)
+        if matrix.shape != (len(seq), 20):
+            raise ValueError(f"{parent_id}: matrix shape {matrix.shape} does not match its {len(seq)}-residue parent")
+        if not np.isfinite(matrix).all():
+            raise ValueError(f"{parent_id}: matrix holds non-finite entries")
+        if np.abs(np.exp(matrix).sum(axis=1) - 1.0).max() > 0.01:
+            raise ValueError(f"{parent_id}: rows do not exponentiate to within 0.01 of 1")
+        if seq in by_seq and not np.array_equal(by_seq[seq], matrix):
+            raise ValueError(f"one sequence under several ids with different matrices ({parent_id})")
+        by_seq[seq] = matrix
+    return by_seq
+
+
+def cmd_selection(args):
+    import h5py
+    import numpy as np
+    from epam import esm_precompute
+    from epam.utils import generate_file_checksum, load_and_filter_pcp_df
+    from netam.sequences import translate_sequence
+
+    started = time.monotonic()
+    by_seq = _load_matrix_npz(args.npz, args.parents)
+    pcp_df = load_and_filter_pcp_df(args.pcp)
+    needed = {translate_sequence(pcp_df.at[i, "parent"]) for i in pcp_df.index}
+    missing = needed - set(by_seq)
+    if missing:
+        raise ValueError(
+            f"{len(missing)} of the {len(needed)} unique parents of {args.pcp} are absent "
+            "from the npz; the selection files need every unique parent"
+        )
+    os.makedirs(os.path.dirname(os.path.abspath(args.out)) or ".", exist_ok=True)
+    stem = args.out
+    logits_path = stem + "_logits.hdf5"
+    ratios_path = stem + "_ratios.hdf5"  # the engine derives the probs file by replacing "ratio" with "prob"
+    probs_path = ratios_path.replace("ratio", "prob")
+    label = args.label or "selection_from_" + os.path.basename(args.npz)
+    with h5py.File(logits_path, "w") as outfile:
+        outfile.attrs["checksum"] = generate_file_checksum(args.pcp)
+        outfile.attrs["pcp_filename"] = args.pcp
+        outfile.attrs["model_name"] = label
+        for seq in sorted(needed):
+            # float32, as the engine's own precompute writes its logits: netam's
+            # selection-factor arithmetic (build_codon_mutsel) refuses float64 here
+            outfile.create_dataset(
+                seq, data=by_seq[seq].astype(np.float32), compression="gzip", compression_opts=4
+            )
+    # the engine's own conversion: softmax over the 20 columns, then each
+    # probability divided by the parent residue's probability at that site
+    esm_precompute.process_esm_output(logits_path, ratios_path, "masked-marginals")
+    os.remove(logits_path)
+    if not os.path.exists(probs_path):
+        raise AssertionError(f"the engine did not write {probs_path}")
+    with h5py.File(ratios_path, "r") as handle:
+        n_parents = len(handle.keys())
+    write_json(
+        stem + "_selection.json",
+        {
+            "npz": os.path.abspath(args.npz),
+            "npz_sha256": sha256_of(args.npz),
+            "parents_fasta": os.path.abspath(args.parents),
+            "pcp": os.path.abspath(args.pcp),
+            "pcp_sha256": sha256_of(args.pcp),
+            "label": label,
+            "n_unique_parents": n_parents,
+            "ratios": os.path.abspath(ratios_path),
+            "ratios_sha256": sha256_of(ratios_path),
+            "probs": os.path.abspath(probs_path),
+            "probs_sha256": sha256_of(probs_path),
+            "conversion": "engine epam.esm_precompute.process_esm_output, masked-marginals, float32 logits",
+        },
+    )
+    print(
+        f"epam-eval selection: {n_parents} parents from {args.npz}; ratios {ratios_path}, "
+        f"probs {probs_path}, record {stem}_selection.json"
+    )
+    return f"selection files for {n_parents} parents at {ratios_path} and {probs_path}"
+
+
 # --------------------------------------------------------------------- main
 
 
@@ -931,6 +1060,7 @@ COMMANDS = {
     "ingest": cmd_ingest,
     "regions": cmd_regions,
     "prior": cmd_prior,
+    "selection": cmd_selection,
     "metrics": cmd_metrics,
 }
 
@@ -960,6 +1090,10 @@ def parse_args(argv):
     aaprob.add_argument("--model", required=True, help="engine registry model name")
     aaprob.add_argument("--pcp", required=True, help="PCP csv (engine format)")
     aaprob.add_argument("--out", required=True, help="aaprob HDF5 to write")
+    aaprob.add_argument(
+        "--label",
+        help="model name recorded in the aaprob HDF5 attrs (default: the engine's own)",
+    )
     aaprob.add_argument(
         "--esm-hdf5",
         help="precomputed ESM selection-factor HDF5, for ESM-dependent models",
@@ -1026,6 +1160,20 @@ def parse_args(argv):
         default=0.5,
         help="refuse a numbering that fits fewer than this share of scored residues",
     )
+
+    selection = sub.add_parser(
+        "selection",
+        help="engine selection-factor files (ratios and probs) from a toolshed npz",
+    )
+    selection.add_argument("--npz", required=True, help="toolshed matrix npz")
+    selection.add_argument("--parents", required=True, help="the parents FASTA the tool was given")
+    selection.add_argument("--pcp", required=True, help="PCP csv (engine format)")
+    selection.add_argument(
+        "--out",
+        required=True,
+        help="path stem: writes <stem>_ratios.hdf5, <stem>_probs.hdf5 and <stem>_selection.json",
+    )
+    selection.add_argument("--label", help="model_name recorded in the files' attrs")
 
     metrics = sub.add_parser("metrics", help="engine metrics + overlap of an aaprob HDF5")
     metrics.add_argument("--aaprob", required=True, help="aaprob HDF5 to evaluate")

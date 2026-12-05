@@ -136,6 +136,22 @@ def main():
           f"(overlap imgt All={metrics['overlap_imgt_grouped']['All']:.6f}, "
           f"tol {KNOWN_TOL:g} relative)")
 
+    # -------------------------------------------------------- selection
+    # The files' values and the engine loaders are checked independently by
+    # check_selection.py. Here the end-to-end aaprob outputs must be complete
+    # and carry their explicit labels; these small-fixture numbers are not results.
+    import h5py
+    for filename, label in (
+        ("s5f_ablang2_slice.hdf5", "S5F+AbLang2"),
+        ("thrifty_ablang2_slice.hdf5", "Thrifty+AbLang2"),
+    ):
+        with h5py.File(out / filename, "r") as handle:
+            assert handle.attrs["model_name"] == label, handle.attrs["model_name"]
+            assert len(handle) == SLICE_N_PCP, (filename, len(handle))
+    print("selection: S5FESM_mask and ThriftyESM_mask scored all 40 slice PCPs "
+          "from the generated files; aaprob --label recorded S5F+AbLang2 and "
+          "Thrifty+AbLang2")
+
     # ------------------------------------------------------------- s5f
     metrics = json.loads((out / "s5f_flairr.metrics.json").read_text())
     performance = metrics["evaluate_dataset"]

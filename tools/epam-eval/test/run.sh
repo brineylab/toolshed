@@ -25,7 +25,22 @@ epam-eval metrics --aaprob "$out/ablang2_slice.hdf5" \
     --per-pcp "$out/ablang2_slice_per_pcp.csv" \
     --out "$out/ablang2_slice.metrics.json"
 
-# 4. The full FLAIRR S5F leg, the evaluator's own check: the engine's S5F
+# 4. Turn the slice's own ablang2 matrix into engine selection-factor files.
+#    The independent audit recomputes their probabilities and ratios from the
+#    npz; both ESM-dependent combinations then consume them through aaprob.
+epam-eval selection --npz fixture/ablang2_flairr_slice.npz \
+    --parents fixture/flairr_slice_parents.fasta --pcp fixture/flairr_slice.csv \
+    --out "$out/slice_selection" --label "AbLang2 selection"
+python3 -I check_selection.py fixture/ablang2_flairr_slice.npz \
+    fixture/flairr_slice_parents.fasta fixture/flairr_slice.csv "$out/slice_selection"
+epam-eval aaprob --model S5FESM_mask --pcp fixture/flairr_slice.csv \
+    --esm-hdf5 "$out/slice_selection_ratios.hdf5" --label "S5F+AbLang2" \
+    --out "$out/s5f_ablang2_slice.hdf5"
+epam-eval aaprob --model ThriftyESM_mask --pcp fixture/flairr_slice.csv \
+    --esm-hdf5 "$out/slice_selection_ratios.hdf5" --label "Thrifty+AbLang2" \
+    --out "$out/thrifty_ablang2_slice.hdf5"
+
+# 5. The full FLAIRR S5F leg, the evaluator's own check: the engine's S5F
 #    scored over the whole corpus fixture, gated against the paper's
 #    printed values (S1 Table C) at 1% relative. The RACE leg and the
 #    full-corpus AbLang2 leg live in the campaign's P4 record; a
@@ -37,7 +52,7 @@ epam-eval metrics --aaprob "$out/s5f_flairr.hdf5" \
     --per-pcp "$out/s5f_flairr_per_pcp.csv" \
     --out "$out/s5f_flairr.metrics.json"
 
-# 5. The marginal positional prior on the full FLAIRR corpus and its
+# 6. The marginal positional prior on the full FLAIRR corpus and its
 #    numbering fixture. Two runs with the same seed must be byte-identical;
 #    check_prior.py independently recomputes the out-of-fold fit.
 epam-eval prior --pcp fixture/flairr.csv --numbering fixture/flairr_H.csv \
