@@ -88,6 +88,14 @@ assert not loading_info["missing_keys"], loading_info["missing_keys"]
 assert not loading_info["mismatched_keys"], loading_info["mismatched_keys"]
 positions = model.roformer.encoder.embed_positions
 assert torch.equal(positions.weight, positions.create_weight())
+original_positions = positions.weight.clone()
+extension = type(positions)(258, original_positions.shape[1])
+with torch.no_grad():
+    extension.weight.copy_(extension.create_weight())
+assert torch.equal(original_positions, extension.weight[:256])
+positions.weight = torch.nn.Parameter(extension.weight, requires_grad=False)
+assert torch.equal(positions.weight[:256], original_positions)
+print("extended_rotary_table", tuple(positions.weight.shape), "first_256_rows_unchanged", True)
 model = model.eval().cuda()
 print("load_keys", {key: loading_info[key] for key in ("missing_keys", "unexpected_keys", "mismatched_keys")})
 
@@ -179,7 +187,29 @@ mismatch = out / "mismatch.fasta"
 mismatch.write_text(">other\nACDE\n")
 refused(["--heavy", str(root / "heavy.fasta"), "--light", str(mismatch), "--out", str(out / "bad.tsv")])
 refused(["--heavy", str(empty), "--light", str(empty), "--out", str(out / "bad.tsv")])
-long_chain = out / "long.fasta"
-long_chain.write_text(">brii1\n" + "A" * 254 + "\n")
-refused(["--heavy", str(long_chain), "--light", str(empty), "--out", str(out / "bad.tsv")])
+# A 253-residue pair has 258 tokens: it extends the (non-learned) rotary table.
+long_heavy = read(out / "long-heavy.fasta")
+long_light = read(out / "long-light.fasta")
+assert len(long_heavy) + len(long_light) == 253
+long_ids, long_positions, _ = encode(tokenizer, long_heavy, long_light)
+assert long_ids.shape[1] == 258
+long_reference = matrix(model, tokenizer, long_ids, long_positions)
+with np.load(out / "long-matrix.npz") as saved:
+    actual = saved["long"]
+assert actual.shape == (253, 20) and actual.dtype == np.float32
+assert np.allclose(actual, long_reference, atol=2e-4), float(np.max(np.abs(actual - long_reference)))
+columns = [RESIDUES.index(token) for token in tokenizer.convert_ids_to_tokens(long_ids[0, long_positions])]
+expected_pll = float(long_reference[np.arange(len(columns)), columns].sum())
+pll_lines = (out / "long-pll.out").read_text().splitlines()
+assert pll_lines[0] == "id\tpll"
+assert abs(float(pll_lines[1].split("\t")[1]) - expected_pll) < 0.002
+with torch.inference_mode():
+    expected_embedding = model.roformer(input_ids=long_ids).last_hidden_state[0, long_positions].mean(0).cpu().numpy()
+with np.load(out / "long-embed.npz") as saved:
+    assert np.allclose(saved["embeddings"][0], expected_embedding, atol=2e-5)
+# With no masks, fill is the identity: assert the input, not decoder argmaxes.
+assert (out / "long-fill.out").read_text().splitlines() == [
+    ">long", long_heavy + "|" + long_light]
+print("253-residue pair: all four commands match independent 258-token RoFormer calls")
+
 print("ok")
