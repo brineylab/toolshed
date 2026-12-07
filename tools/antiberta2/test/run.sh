@@ -36,6 +36,10 @@ for name, length in (("heavy", 137), ("light", 116)):
     (out / ("long-" + name + ".fasta")).write_text(">long\n" + "A" * length + "\n")
 PY
 for command in pll matrix embed fill; do
-  antiberta2 "$command" --heavy "$out/long-heavy.fasta" --light "$out/long-light.fasta" --out "$out/long-$command.out"
+  extension=out
+  if [[ "$command" == matrix || "$command" == embed ]]; then
+    extension=npz
+  fi
+  antiberta2 "$command" --heavy "$out/long-heavy.fasta" --light "$out/long-light.fasta" --out "$out/long-$command.$extension"
 done
 python3 -I check.py "$out"
