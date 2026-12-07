@@ -34,6 +34,19 @@ import sys
 out = Path(sys.argv[1])
 for name, length in (("heavy", 137), ("light", 116)):
     (out / ("long-" + name + ".fasta")).write_text(">long\n" + "A" * length + "\n")
+(out / "limit-heavy.fasta").write_text(">limit\n" + "A" * 137 + "\n")
+(out / "limit-light.fasta").write_text(">limit\n" + "A" * 114 + "\n")
+PY
+antiberta2 matrix --heavy "$out/limit-heavy.fasta" --light "$out/limit-light.fasta" --out "$out/limit-matrix.npz"
+python3 -I - <<'PY' "$out"
+from pathlib import Path
+import sys
+import numpy as np
+out = Path(sys.argv[1])
+data = np.load(out / "limit-matrix.npz")
+assert data["limit"].shape == (251, 20)
+assert np.isfinite(data["limit"]).all()
+print("251-residue paired matrix is complete and finite")
 PY
 for command in pll matrix embed fill; do
   extension=out
