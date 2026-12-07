@@ -26,7 +26,8 @@ def initialize_rotary_positions(module):
     memory contents that can produce GPU position-index failures.
     """
     if isinstance(module, RoFormerSinusoidalPositionalEmbedding):
-        module.weight.copy_(module.create_weight())
+        with torch.no_grad():
+            module.weight.copy_(module.create_weight())
 
 
 def read_fasta(path, allow_mask=False, allow_empty=False):

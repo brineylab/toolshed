@@ -89,7 +89,8 @@ assert not loading_info["mismatched_keys"], loading_info["mismatched_keys"]
 for module in model.roformer.encoder.modules():
     if hasattr(module, "create_weight"):
         assert not getattr(module.weight, "_is_hf_initialized", False)
-        module.weight.copy_(module.create_weight())
+        with torch.no_grad():
+            module.weight.copy_(module.create_weight())
 model = model.eval().cuda()
 print("load_keys", {key: loading_info[key] for key in ("missing_keys", "unexpected_keys", "mismatched_keys")})
 
