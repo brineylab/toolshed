@@ -8,11 +8,25 @@ import time
 import numpy as np
 import torch
 from transformers import AutoModelForMaskedLM, AutoTokenizer
+from transformers.models.roformer.modeling_roformer import RoFormerSinusoidalPositionalEmbedding
 
 RESIDUES = "ACDEFGHIKLMNPQRSTVWY"
 MAX_RESIDUES = 251  # Paired: 256 positions less CLS, two SEPs and two chain markers
 SINGLE_MAX_RESIDUES = 253  # Single: 256 positions less CLS, SEP and one chain marker
 BATCH = 32
+
+
+def initialize_rotary_positions(module):
+    """Rebuild the deterministic RoFormer table; it is absent from the checkpoint.
+
+    Transformers 5.x initializes this frozen embedding only when its weight is
+    loaded. Since AntiBERTa2 has no rotary table in its state dict, the default
+    constructor leaves its embedding uninitialized. Initialize it deterministically
+    using the architecture's launch-time formula, rather than accepting arbitrary
+    memory contents that can produce GPU position-index failures.
+    """
+    if isinstance(module, RoFormerSinusoidalPositionalEmbedding):
+        module.weight.copy_(module.create_weight())
 
 
 def read_fasta(path, allow_mask=False, allow_empty=False):
@@ -154,7 +168,14 @@ def main():
     read_time = time.monotonic()
     path = os.environ["ANTIBERTA2_MODEL"]
     tokenizer = AutoTokenizer.from_pretrained(path)
-    model = AutoModelForMaskedLM.from_pretrained(path).eval().to(args.device)
+    model, loading_info = AutoModelForMaskedLM.from_pretrained(path, output_loading_info=True)
+    # Fail loudly if an uninitialized rotary table or corrupted weights sneak in.
+    uninitialized = [name for name, parameter in model.named_parameters() if not getattr(parameter, "_is_hf_initialized", False)]
+    assert not uninitialized, f"Uninitialized model parameters: {uninitialized}"
+    assert not loading_info["missing_keys"], loading_info
+    model = model.eval()
+    model.apply(initialize_rotary_positions)
+    model.to(args.device)
     loaded_time = time.monotonic()
     residues = sum(len(heavy) + len(light) for _, heavy, light in pairs)
     residues -= sum((heavy + light).count("[MASK]") * 5 for _, heavy, light in pairs)
