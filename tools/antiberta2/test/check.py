@@ -208,7 +208,7 @@ with torch.inference_mode():
 with np.load(out / "long-embed.npz") as saved:
     assert np.allclose(saved["embeddings"][0], expected_embedding, atol=2e-5)
 with torch.inference_mode():
-    expected_fill = model(input_ids=long_ids).logits[0, long_positions, allowed].argmax(-1)
+    expected_fill = model(input_ids=long_ids).logits[0, long_positions][:, allowed].argmax(-1)
 assert (out / "long-fill.out").read_text().splitlines() == [
     ">long", long_heavy + "|" + "".join(RESIDUES[index] for index in expected_fill.tolist())]
 print("253-residue pair: all four commands match independent 258-token RoFormer calls")
