@@ -89,7 +89,7 @@ assert not loading_info["mismatched_keys"], loading_info["mismatched_keys"]
 positions = model.roformer.encoder.embed_positions
 assert torch.equal(positions.weight, positions.create_weight())
 original_positions = positions.weight.clone()
-extension = torch.nn.Embedding(258, original_positions.shape[1], _freeze=True)
+extension = type(positions)(258, original_positions.shape[1])
 with torch.no_grad():
     extension.weight.copy_(extension.create_weight())
 assert torch.equal(original_positions, extension.weight[:256])
