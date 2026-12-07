@@ -1,127 +1,127 @@
 ---
 tool: antiberta2
 version: 1.0.7
-image: ghcr.io/brineylab/toolshed/antiberta2@sha256:fba9761fb2c0f9ebb7bf066c5487b84222273533ef23fd4217a4ba01044746bd
-digest: sha256:fba9761fb2c0f9ebb7bf066c5487b84222273533ef23fd4217a4ba01044746bd
+image: ghcr.io/brineylab/toolshed/antiberta2@sha256:4593c7ebbb6ac88800de9a95c65f779cabc389b1b60cb2cb1128fffef5925719
+digest: sha256:4593c7ebbb6ac88800de9a95c65f779cabc389b1b60cb2cb1128fffef5925719
 runner: sbatch --partition=flyloft --gres=gpu:1 --time=00:30:00
 host: sunk.6af0ac-eu-south-03b-briney-b200.coreweave.app
-started: 2026-12-07T20:31:53Z
+started: 2026-12-07T20:42:34Z
 exit: 0
 ---
-Job 20339: SUNK job dashboard: https://cks-grafana.coreweave.com/d/slurm-job-metrics/slurm-job-metrics?var-slurm_cluster=slurm&var-job_id=20339
-pyxis: importing docker image: ghcr.io#brineylab/toolshed/antiberta2@sha256:fba9761fb2c0f9ebb7bf066c5487b84222273533ef23fd4217a4ba01044746bd
-pyxis: imported docker image: ghcr.io#brineylab/toolshed/antiberta2@sha256:fba9761fb2c0f9ebb7bf066c5487b84222273533ef23fd4217a4ba01044746bd
+Job 20365: SUNK job dashboard: https://cks-grafana.coreweave.com/d/slurm-job-metrics/slurm-job-metrics?var-slurm_cluster=slurm&var-job_id=20365
+pyxis: importing docker image: ghcr.io#brineylab/toolshed/antiberta2@sha256:4593c7ebbb6ac88800de9a95c65f779cabc389b1b60cb2cb1128fffef5925719
+pyxis: imported docker image: ghcr.io#brineylab/toolshed/antiberta2@sha256:4593c7ebbb6ac88800de9a95c65f779cabc389b1b60cb2cb1128fffef5925719
 node: slurm-b200-204-171
 GPU 0: NVIDIA B200 (UUID: GPU-c268502f-3ec1-7234-b361-2a683d240eb6)
-Loading weights:   0%|          | 0/266 [00:00<?, ?it/s]Loading weights: 100%|██████████| 266/266 [00:00<00:00, 12520.17it/s]
+Loading weights:   0%|          | 0/266 [00:00<?, ?it/s]Loading weights: 100%|██████████| 266/266 [00:00<00:00, 12304.62it/s]
 AntiBERTa2 (c) 2023 Alchemab Therapeutics Ltd; non-commercial research and academic use only; see /opt/model/LICENSE
-antiberta2: 1 pair(s), 228 residues; device=cuda; model_load_seconds=0.541; input_bytes=244
+antiberta2: 1 pair(s), 228 residues; device=cuda; model_load_seconds=0.569; input_bytes=244
 antiberta2: rotary_position_table=256
-antiberta2: compute_seconds=0.780; residues_per_second=292.198
+antiberta2: compute_seconds=0.788; residues_per_second=289.409
 antiberta2: gpu=NVIDIA B200; peak_gpu_memory_gib=1.309
-Loading weights:   0%|          | 0/266 [00:00<?, ?it/s]Loading weights: 100%|██████████| 266/266 [00:00<00:00, 12665.14it/s]
+Loading weights:   0%|          | 0/266 [00:00<?, ?it/s]Loading weights: 100%|██████████| 266/266 [00:00<00:00, 12247.89it/s]
 AntiBERTa2 (c) 2023 Alchemab Therapeutics Ltd; non-commercial research and academic use only; see /opt/model/LICENSE
-antiberta2: 1 pair(s), 228 residues; device=cuda; model_load_seconds=0.572; input_bytes=244
+antiberta2: 1 pair(s), 228 residues; device=cuda; model_load_seconds=0.565; input_bytes=244
 antiberta2: rotary_position_table=256
-antiberta2: compute_seconds=0.246; residues_per_second=925.059
+antiberta2: compute_seconds=0.249; residues_per_second=916.212
 antiberta2: gpu=NVIDIA B200; peak_gpu_memory_gib=0.802
-Loading weights:   0%|          | 0/266 [00:00<?, ?it/s]Loading weights: 100%|██████████| 266/266 [00:00<00:00, 12109.37it/s]
+Loading weights:   0%|          | 0/266 [00:00<?, ?it/s]Loading weights: 100%|██████████| 266/266 [00:00<00:00, 11809.44it/s]
 AntiBERTa2 (c) 2023 Alchemab Therapeutics Ltd; non-commercial research and academic use only; see /opt/model/LICENSE
-antiberta2: 1 pair(s), 228 residues; device=cuda; model_load_seconds=0.649; input_bytes=259
+antiberta2: 1 pair(s), 228 residues; device=cuda; model_load_seconds=0.567; input_bytes=259
 antiberta2: rotary_position_table=256
-antiberta2: compute_seconds=0.255; residues_per_second=895.559
+antiberta2: compute_seconds=0.254; residues_per_second=898.313
 antiberta2: gpu=NVIDIA B200; peak_gpu_memory_gib=0.802
-Loading weights:   0%|          | 0/266 [00:00<?, ?it/s]Loading weights: 100%|██████████| 266/266 [00:00<00:00, 13253.25it/s]
+Loading weights:   0%|          | 0/266 [00:00<?, ?it/s]Loading weights: 100%|██████████| 266/266 [00:00<00:00, 12606.04it/s]
 AntiBERTa2 (c) 2023 Alchemab Therapeutics Ltd; non-commercial research and academic use only; see /opt/model/LICENSE
-antiberta2: 1 pair(s), 228 residues; device=cuda; model_load_seconds=0.568; input_bytes=244
+antiberta2: 1 pair(s), 228 residues; device=cuda; model_load_seconds=0.563; input_bytes=244
 antiberta2: rotary_position_table=256
-antiberta2: compute_seconds=0.780; residues_per_second=292.206
+antiberta2: compute_seconds=0.784; residues_per_second=290.763
 antiberta2: gpu=NVIDIA B200; peak_gpu_memory_gib=1.309
-Loading weights:   0%|          | 0/266 [00:00<?, ?it/s]Loading weights: 100%|██████████| 266/266 [00:00<00:00, 11744.05it/s]
+Loading weights:   0%|          | 0/266 [00:00<?, ?it/s]Loading weights: 100%|██████████| 266/266 [00:00<00:00, 12465.89it/s]
 AntiBERTa2 (c) 2023 Alchemab Therapeutics Ltd; non-commercial research and academic use only; see /opt/model/LICENSE
 antiberta2: 1 pair(s), 121 residues; device=cuda; model_load_seconds=0.570; input_bytes=137
 antiberta2: rotary_position_table=256
-antiberta2: compute_seconds=0.385; residues_per_second=313.918
+antiberta2: compute_seconds=0.386; residues_per_second=313.101
 antiberta2: gpu=NVIDIA B200; peak_gpu_memory_gib=1.013
-Loading weights:   0%|          | 0/266 [00:00<?, ?it/s]Loading weights: 100%|██████████| 266/266 [00:00<00:00, 12277.27it/s]
+Loading weights:   0%|          | 0/266 [00:00<?, ?it/s]Loading weights: 100%|██████████| 266/266 [00:00<00:00, 10781.44it/s]
 AntiBERTa2 (c) 2023 Alchemab Therapeutics Ltd; non-commercial research and academic use only; see /opt/model/LICENSE
-antiberta2: 1 pair(s), 121 residues; device=cuda; model_load_seconds=0.791; input_bytes=137
+antiberta2: 1 pair(s), 121 residues; device=cuda; model_load_seconds=0.702; input_bytes=137
 antiberta2: rotary_position_table=256
-antiberta2: compute_seconds=0.244; residues_per_second=494.976
+antiberta2: compute_seconds=0.288; residues_per_second=420.819
 antiberta2: gpu=NVIDIA B200; peak_gpu_memory_gib=0.793
-Loading weights:   0%|          | 0/266 [00:00<?, ?it/s]Loading weights: 100%|██████████| 266/266 [00:00<00:00, 11995.58it/s]
+Loading weights:   0%|          | 0/266 [00:00<?, ?it/s]Loading weights: 100%|██████████| 266/266 [00:00<00:00, 12203.41it/s]
 AntiBERTa2 (c) 2023 Alchemab Therapeutics Ltd; non-commercial research and academic use only; see /opt/model/LICENSE
-antiberta2: 1 pair(s), 121 residues; device=cuda; model_load_seconds=0.564; input_bytes=147
+antiberta2: 1 pair(s), 121 residues; device=cuda; model_load_seconds=0.590; input_bytes=147
 antiberta2: rotary_position_table=256
-antiberta2: compute_seconds=0.253; residues_per_second=478.255
+antiberta2: compute_seconds=0.266; residues_per_second=455.458
 antiberta2: gpu=NVIDIA B200; peak_gpu_memory_gib=0.793
-Loading weights:   0%|          | 0/266 [00:00<?, ?it/s]Loading weights: 100%|██████████| 266/266 [00:00<00:00, 11702.54it/s]
+Loading weights:   0%|          | 0/266 [00:00<?, ?it/s]Loading weights: 100%|██████████| 266/266 [00:00<00:00, 12935.18it/s]
 AntiBERTa2 (c) 2023 Alchemab Therapeutics Ltd; non-commercial research and academic use only; see /opt/model/LICENSE
-antiberta2: 1 pair(s), 121 residues; device=cuda; model_load_seconds=0.562; input_bytes=137
+antiberta2: 1 pair(s), 121 residues; device=cuda; model_load_seconds=0.556; input_bytes=137
 antiberta2: rotary_position_table=256
-antiberta2: compute_seconds=0.385; residues_per_second=314.525
+antiberta2: compute_seconds=0.385; residues_per_second=314.164
 antiberta2: gpu=NVIDIA B200; peak_gpu_memory_gib=1.013
-Loading weights:   0%|          | 0/266 [00:00<?, ?it/s]Loading weights: 100%|██████████| 266/266 [00:00<00:00, 12540.86it/s]
+Loading weights:   0%|          | 0/266 [00:00<?, ?it/s]Loading weights: 100%|██████████| 266/266 [00:00<00:00, 12565.58it/s]
 AntiBERTa2 (c) 2023 Alchemab Therapeutics Ltd; non-commercial research and academic use only; see /opt/model/LICENSE
-antiberta2: 1 pair(s), 107 residues; device=cuda; model_load_seconds=0.580; input_bytes=123
+antiberta2: 1 pair(s), 107 residues; device=cuda; model_load_seconds=0.803; input_bytes=123
 antiberta2: rotary_position_table=256
-antiberta2: compute_seconds=0.354; residues_per_second=301.889
+antiberta2: compute_seconds=0.353; residues_per_second=302.831
 antiberta2: gpu=NVIDIA B200; peak_gpu_memory_gib=0.983
-Loading weights:   0%|          | 0/266 [00:00<?, ?it/s]Loading weights: 100%|██████████| 266/266 [00:00<00:00, 12153.03it/s]
+Loading weights:   0%|          | 0/266 [00:00<?, ?it/s]Loading weights: 100%|██████████| 266/266 [00:00<00:00, 12641.03it/s]
 AntiBERTa2 (c) 2023 Alchemab Therapeutics Ltd; non-commercial research and academic use only; see /opt/model/LICENSE
-antiberta2: 1 pair(s), 107 residues; device=cuda; model_load_seconds=0.567; input_bytes=123
+antiberta2: 1 pair(s), 107 residues; device=cuda; model_load_seconds=0.676; input_bytes=123
 antiberta2: rotary_position_table=256
-antiberta2: compute_seconds=0.244; residues_per_second=438.133
+antiberta2: compute_seconds=0.243; residues_per_second=440.673
 antiberta2: gpu=NVIDIA B200; peak_gpu_memory_gib=0.792
-Loading weights:   0%|          | 0/266 [00:00<?, ?it/s]Loading weights: 100%|██████████| 266/266 [00:00<00:00, 11289.27it/s]
+Loading weights:   0%|          | 0/266 [00:00<?, ?it/s]Loading weights: 100%|██████████| 266/266 [00:00<00:00, 12644.18it/s]
 AntiBERTa2 (c) 2023 Alchemab Therapeutics Ltd; non-commercial research and academic use only; see /opt/model/LICENSE
-antiberta2: 1 pair(s), 107 residues; device=cuda; model_load_seconds=0.592; input_bytes=128
+antiberta2: 1 pair(s), 107 residues; device=cuda; model_load_seconds=0.565; input_bytes=128
 antiberta2: rotary_position_table=256
-antiberta2: compute_seconds=0.280; residues_per_second=382.678
+antiberta2: compute_seconds=0.252; residues_per_second=424.645
 antiberta2: gpu=NVIDIA B200; peak_gpu_memory_gib=0.792
-Loading weights:   0%|          | 0/266 [00:00<?, ?it/s]Loading weights: 100%|██████████| 266/266 [00:00<00:00, 12313.18it/s]
+Loading weights:   0%|          | 0/266 [00:00<?, ?it/s]Loading weights: 100%|██████████| 266/266 [00:00<00:00, 12225.21it/s]
 AntiBERTa2 (c) 2023 Alchemab Therapeutics Ltd; non-commercial research and academic use only; see /opt/model/LICENSE
-antiberta2: 1 pair(s), 107 residues; device=cuda; model_load_seconds=0.601; input_bytes=123
+antiberta2: 1 pair(s), 107 residues; device=cuda; model_load_seconds=0.776; input_bytes=123
 antiberta2: rotary_position_table=256
-antiberta2: compute_seconds=0.368; residues_per_second=290.754
+antiberta2: compute_seconds=0.355; residues_per_second=301.721
 antiberta2: gpu=NVIDIA B200; peak_gpu_memory_gib=0.983
-Loading weights:   0%|          | 0/266 [00:00<?, ?it/s]Loading weights: 100%|██████████| 266/266 [00:00<00:00, 11746.90it/s]
+Loading weights:   0%|          | 0/266 [00:00<?, ?it/s]Loading weights: 100%|██████████| 266/266 [00:00<00:00, 11868.74it/s]
 AntiBERTa2 (c) 2023 Alchemab Therapeutics Ltd; non-commercial research and academic use only; see /opt/model/LICENSE
-antiberta2: 1 pair(s), 251 residues; device=cuda; model_load_seconds=0.577; input_bytes=267
+antiberta2: 1 pair(s), 251 residues; device=cuda; model_load_seconds=0.579; input_bytes=267
 antiberta2: rotary_position_table=256
-antiberta2: compute_seconds=0.846; residues_per_second=296.779
+antiberta2: compute_seconds=0.844; residues_per_second=297.228
 antiberta2: gpu=NVIDIA B200; peak_gpu_memory_gib=1.380
 251-residue paired matrix is complete and finite
-Loading weights:   0%|          | 0/266 [00:00<?, ?it/s]Loading weights: 100%|██████████| 266/266 [00:00<00:00, 12727.99it/s]
+Loading weights:   0%|          | 0/266 [00:00<?, ?it/s]Loading weights: 100%|██████████| 266/266 [00:00<00:00, 12319.30it/s]
 AntiBERTa2 (c) 2023 Alchemab Therapeutics Ltd; non-commercial research and academic use only; see /opt/model/LICENSE
-antiberta2: 1 pair(s), 253 residues; device=cuda; model_load_seconds=0.660; input_bytes=267
+antiberta2: 1 pair(s), 253 residues; device=cuda; model_load_seconds=0.574; input_bytes=267
 antiberta2: rotary_position_table=258
-antiberta2: compute_seconds=0.891; residues_per_second=284.054
+antiberta2: compute_seconds=0.966; residues_per_second=261.771
 antiberta2: gpu=NVIDIA B200; peak_gpu_memory_gib=1.388
-Loading weights:   0%|          | 0/266 [00:00<?, ?it/s]Loading weights: 100%|██████████| 266/266 [00:00<00:00, 12190.75it/s]
+Loading weights:   0%|          | 0/266 [00:00<?, ?it/s]Loading weights: 100%|██████████| 266/266 [00:00<00:00, 12090.34it/s]
 AntiBERTa2 (c) 2023 Alchemab Therapeutics Ltd; non-commercial research and academic use only; see /opt/model/LICENSE
-antiberta2: 1 pair(s), 253 residues; device=cuda; model_load_seconds=0.567; input_bytes=267
+antiberta2: 1 pair(s), 253 residues; device=cuda; model_load_seconds=0.739; input_bytes=267
 antiberta2: rotary_position_table=258
-antiberta2: compute_seconds=0.888; residues_per_second=284.837
+antiberta2: compute_seconds=0.902; residues_per_second=280.497
 antiberta2: gpu=NVIDIA B200; peak_gpu_memory_gib=1.388
-Loading weights:   0%|          | 0/266 [00:00<?, ?it/s]Loading weights: 100%|██████████| 266/266 [00:00<00:00, 12306.12it/s]
+Loading weights:   0%|          | 0/266 [00:00<?, ?it/s]Loading weights: 100%|██████████| 266/266 [00:00<00:00, 12250.71it/s]
 AntiBERTa2 (c) 2023 Alchemab Therapeutics Ltd; non-commercial research and academic use only; see /opt/model/LICENSE
-antiberta2: 1 pair(s), 253 residues; device=cuda; model_load_seconds=0.576; input_bytes=267
+antiberta2: 1 pair(s), 253 residues; device=cuda; model_load_seconds=0.566; input_bytes=267
 antiberta2: rotary_position_table=258
-antiberta2: compute_seconds=0.261; residues_per_second=970.506
+antiberta2: compute_seconds=0.253; residues_per_second=999.927
 antiberta2: gpu=NVIDIA B200; peak_gpu_memory_gib=0.806
-Loading weights:   0%|          | 0/266 [00:00<?, ?it/s]Loading weights: 100%|██████████| 266/266 [00:00<00:00, 12567.84it/s]
+Loading weights:   0%|          | 0/266 [00:00<?, ?it/s]Loading weights: 100%|██████████| 266/266 [00:00<00:00, 12304.35it/s]
 AntiBERTa2 (c) 2023 Alchemab Therapeutics Ltd; non-commercial research and academic use only; see /opt/model/LICENSE
-antiberta2: 1 pair(s), 253 residues; device=cuda; model_load_seconds=0.565; input_bytes=267
+antiberta2: 1 pair(s), 253 residues; device=cuda; model_load_seconds=0.586; input_bytes=267
 antiberta2: rotary_position_table=258
-antiberta2: compute_seconds=0.413; residues_per_second=613.319
+antiberta2: compute_seconds=0.259; residues_per_second=978.270
 antiberta2: gpu=NVIDIA B200; peak_gpu_memory_gib=0.806
-Loading weights:   0%|          | 0/266 [00:00<?, ?it/s]Loading weights: 100%|██████████| 266/266 [00:00<00:00, 12132.68it/s]
-Loading weights:   0%|          | 0/266 [00:00<?, ?it/s]Loading weights: 100%|██████████| 266/266 [00:00<00:00, 13229.05it/s]
+Loading weights:   0%|          | 0/266 [00:00<?, ?it/s]Loading weights: 100%|██████████| 266/266 [00:00<00:00, 12639.46it/s]
+Loading weights:   0%|          | 0/266 [00:00<?, ?it/s]Loading weights: 100%|██████████| 266/266 [00:00<00:00, 12192.74it/s]
 AntiBERTa2 (c) 2023 Alchemab Therapeutics Ltd; non-commercial research and academic use only; see /opt/model/LICENSE
-antiberta2: 1 pair(s), 5 residues; device=cuda; model_load_seconds=0.558; input_bytes=21
+antiberta2: 1 pair(s), 5 residues; device=cuda; model_load_seconds=0.661; input_bytes=21
 antiberta2: rotary_position_table=256
-antiberta2: compute_seconds=0.357; residues_per_second=13.991
+antiberta2: compute_seconds=0.301; residues_per_second=16.607
 antiberta2: gpu=NVIDIA B200; peak_gpu_memory_gib=0.788
 extended_rotary_table (258, 64) first_256_rows_unchanged True
 load_keys {'missing_keys': set(), 'unexpected_keys': set(), 'mismatched_keys': set()}
@@ -142,8 +142,8 @@ light-only fill exactly matches an independent RoFormer infill DIQMTQSPSSLSASVGD
 light-only matrix (107, 20) float32 matches independent per-position RoFormer reference
 card-heavy token ids [1, 26, 18, 22, 18, 3, 8, 2] [CLS] Ḣ Q V Q [MASK] E [SEP]
 light-only mean PLL probe light=-2.3625 heavy=-2.3711 none=-2.3537
-refused --heavy /mnt/data/flyloft/smburbach/external-ablm-screen/complete-the-donor-screen-arms-062ac7b7/runs/75e5f55a-b415-4248-878e-6ab55e274232/code/tools/antiberta2/test/heavy.fasta --light /tmp/tmp.ez49vArZCM/mismatch.fasta --out /tmp/tmp.ez49vArZCM/bad.tsv antiberta2: heavy/light ids differ; missing light=['brii1'], missing heavy=['other']
-refused --heavy /mnt/data/flyloft/smburbach/external-ablm-screen/complete-the-donor-screen-arms-062ac7b7/runs/75e5f55a-b415-4248-878e-6ab55e274232/code/tools/antiberta2/test/empty.fasta --light /mnt/data/flyloft/smburbach/external-ablm-screen/complete-the-donor-screen-arms-062ac7b7/runs/75e5f55a-b415-4248-878e-6ab55e274232/code/tools/antiberta2/test/empty.fasta --out /tmp/tmp.ez49vArZCM/bad.tsv antiberta2: brii1 has neither a heavy nor a light chain
+refused --heavy /mnt/data/flyloft/smburbach/external-ablm-screen/complete-the-donor-screen-arms-062ac7b7/runs/6d0a8580-44e0-4a84-a973-6a459f8eabd8/code/tools/antiberta2/test/heavy.fasta --light /tmp/tmp.prw2VIqNtM/mismatch.fasta --out /tmp/tmp.prw2VIqNtM/bad.tsv antiberta2: heavy/light ids differ; missing light=['brii1'], missing heavy=['other']
+refused --heavy /mnt/data/flyloft/smburbach/external-ablm-screen/complete-the-donor-screen-arms-062ac7b7/runs/6d0a8580-44e0-4a84-a973-6a459f8eabd8/code/tools/antiberta2/test/empty.fasta --light /mnt/data/flyloft/smburbach/external-ablm-screen/complete-the-donor-screen-arms-062ac7b7/runs/6d0a8580-44e0-4a84-a973-6a459f8eabd8/code/tools/antiberta2/test/empty.fasta --out /tmp/tmp.prw2VIqNtM/bad.tsv antiberta2: brii1 has neither a heavy nor a light chain
 253-residue pair: all four commands match independent 258-token RoFormer calls
 ok
-Job 20339: SUNK job dashboard: https://cks-grafana.coreweave.com/d/slurm-job-metrics/slurm-job-metrics?var-slurm_cluster=slurm&var-job_id=20339
+Job 20365: SUNK job dashboard: https://cks-grafana.coreweave.com/d/slurm-job-metrics/slurm-job-metrics?var-slurm_cluster=slurm&var-job_id=20365
