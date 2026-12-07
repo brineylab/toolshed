@@ -194,7 +194,7 @@ assert len(long_heavy) + len(long_light) == 253
 long_ids, long_positions, _ = encode(tokenizer, long_heavy, long_light)
 assert long_ids.shape[1] == 258
 long_reference = matrix(model, tokenizer, long_ids, long_positions)
-with np.load(out / "long-matrix.out") as saved:
+with np.load(out / "long-matrix.npz") as saved:
     actual = saved["long"]
 assert actual.shape == (253, 20) and actual.dtype == np.float32
 assert np.allclose(actual, long_reference, atol=2e-4), float(np.max(np.abs(actual - long_reference)))
@@ -205,7 +205,7 @@ assert pll_lines[0] == "id\tpll"
 assert abs(float(pll_lines[1].split("\t")[1]) - expected_pll) < 0.002
 with torch.inference_mode():
     expected_embedding = model.roformer(input_ids=long_ids).last_hidden_state[0, long_positions].mean(0).cpu().numpy()
-with np.load(out / "long-embed.out") as saved:
+with np.load(out / "long-embed.npz") as saved:
     assert np.allclose(saved["embeddings"][0], expected_embedding, atol=2e-5)
 with torch.inference_mode():
     expected_fill = model(input_ids=long_ids).logits[0, long_positions, allowed].argmax(-1)
