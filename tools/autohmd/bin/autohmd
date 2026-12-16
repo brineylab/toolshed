@@ -78,6 +78,14 @@ BAROSTAT_INTERVAL = 25
 # ntpr, nscm and the barostat's 25) are never floored, and no full-scale
 # stage has an ntwr under 2500, so the real protocol is untouched.
 CHECKPOINT_FLOOR = 200
+# A smoke scale's minimizations must still relax the system: the ladder
+# heats immediately after them, and MD started from a barely-minimized
+# tleap structure diverges (NaN coordinates within the first stage) --
+# AutoHMD's protocol minimizes 10,000 + 20,000 cycles there for exactly
+# that reason.  OpenMM's L-BFGS reaches the same relaxation in far fewer
+# iterations, so every minimization keeps at least MIN_CYCLES of them;
+# scale 1.0 is above the floor and byte-identical to AutoHMD's files.
+MIN_CYCLES = 500
 RGAS_KJ = 0.008314462618  # kJ/(mol*K)
 
 
@@ -113,13 +121,15 @@ def _scale_int(v, scale):
 def scale_in_text(text, scale):
     """Scale the ladder's lengths: nstlim, maxcyc, ntwr and the TEMP0 ramp's
     istep2.  ntwx/ntpr/nscm stay put, so a smoke run still writes frames and
-    log rows.  At scale 1.0 the text is returned untouched."""
+    log rows.  maxcyc never drops below MIN_CYCLES (see there).  At scale 1.0
+    the text is returned untouched."""
     if scale == 1.0:
         return text
     text = re.sub(r"(nstlim\s*=\s*)(\d+)",
                   lambda m: m.group(1) + str(_scale_int(m.group(2), scale)), text)
     text = re.sub(r"(maxcyc\s*=\s*)(\d+)",
-                  lambda m: m.group(1) + str(_scale_int(m.group(2), scale)), text)
+                  lambda m: m.group(1) + str(max(MIN_CYCLES,
+                                                   _scale_int(m.group(2), scale))), text)
     text = re.sub(r"(ntwr\s*=\s*)(\d+)",
                   lambda m: m.group(1) + str(_scale_int(m.group(2), scale)), text)
     text = re.sub(r"(type='TEMP0',\s*istep1=\d+,\s*istep2=)(\d+)",

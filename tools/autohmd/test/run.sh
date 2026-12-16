@@ -7,14 +7,19 @@
 # external program the pipeline calls, OpenMM's CUDA platform, the vendored
 # AutoHMD tree); that the 14 .in files the wrapper extracts from AutoHMD's
 # executable.sh byte-match the pinned fixtures and that --scale 0.001 shrinks
-# them; that prepare stops on an already-prepared directory and caps the
-# termini (AutoHMD's analysis reads the caps); prepare on both fixtures (8ath
-# by the H/L default, 1brs by the flags); the 14-stage ladder on 8ath
-# straight through and on 1brs killed mid-ladder then resumed, both at
-# --scale 0.001 (the smallest scale that still writes a frame from every
-# production temperature), one replica, seed 1, CUDA with a CPU fallback; that
-# every documented output exists and parses; and that a rerun of a finished
-# replica touches nothing. Writes only under /tmp; needs no network.
+# them (maxcyc never below 500 -- the ladder heats right after the
+# minimizations, and MD from a barely-minimized structure diverges); that
+# prepare stops on an already-prepared directory and caps the termini
+# (AutoHMD's analysis reads the caps); prepare on both fixtures (8ath by the
+# H/L default, 1brs by the flags); the 14-stage ladder on 8ath straight
+# through, driven through the wrapper's own cmd_run() by instrumented_arm.py
+# (which records every minimization and every step chunk's energies, so a
+# divergence leaves a trace in hmd8ath/instrumented.json), and on 1brs
+# killed mid-ladder then resumed, both at --scale 0.001 (the smallest scale
+# that still writes a frame from every production temperature), one replica,
+# seed 1, CUDA with a CPU fallback; that every documented output exists and
+# parses; and that a rerun of a finished replica touches nothing. Writes only
+# under /tmp; needs no network.
 set -euo pipefail
 cd "$(dirname "$0")"
 T=$(mktemp -d /tmp/autohmd.XXXXXX)
@@ -47,6 +52,10 @@ test "$(nstlim "$T/smoke/mdHMR310.in")" = 7500 \
     || fail "--scale 0.001 did not scale nstlim (7500000 -> 7500)"
 grep -q "istep2=500," "$T/smoke/2_heat.in" \
     || fail "--scale 0.001 did not scale the TEMP0 ramp (500000 -> 500)"
+for f in 1_water_minimization 1_part2_system_minimization 5_2nd_Minimization; do
+    grep -q "maxcyc *= *500" "$T/smoke/$f.in" \
+        || fail "--scale 0.001 did not floor $f's maxcyc at 500"
+done
 
 # --- prepare: 8ath by the H/L default, 1brs by the flags
 autohmd prepare 8ath_1_100w.pdb "$T/prep8ath"
@@ -65,14 +74,72 @@ if autohmd prepare 8ath_1_100w.pdb "$T/prep8ath" 2> "$T/again.err"; then
     fail "prepare accepted an already-prepared directory"
 fi
 
-# --- the ladder: 8ath straight through
-autohmd run "$T/prep8ath" "$T/hmd8ath" --only 0 --seed 1 --scale 0.001 --platform "$PLATFORM"
+# --- the ladder: 8ath straight through, instrumented (the same cmd_run()
+# the CLI uses, plus an energy trace: what a NaN would need and the first
+# attempt could not give)
+python3 -I instrumented_arm.py "$T/prep8ath" "$T/hmd8ath" --platform "$PLATFORM"
+python3 -I - "$T/hmd8ath/instrumented.json" <<'PY'
+import json
+import sys
 
-# --- 1brs killed mid-ladder (150 s lands inside the 14 stages on CUDA or CPU),
-# then resumed by the same command; a run that finished before the kill is
-# resumed trivially
-timeout 150 autohmd run "$T/prep1brs" "$T/hmd1brs" --only 0 --seed 1 --scale 0.001 \
-    --platform "$PLATFORM" > "$T/hmd1brs-killed.log" 2>&1 || true
+trace = json.load(open(sys.argv[1]))
+mins, steps = trace["minimizations"], trace["steps"]
+if not mins and not steps:
+    print("test: WARNING: the ladder ran uninstrumented (no hooks attached); "
+          "the .in-file checks above still cover the maxcyc floor",
+          file=sys.stderr)
+    sys.exit(0)
+if len(mins) != 3:
+    sys.exit(f"FAIL: {len(mins)} instrumented minimizations, not 3")
+
+
+def num(x):
+    return float(x) if isinstance(x, (int, float)) else float("nan")
+
+
+for m in mins:
+    if m["maxIterations"] != 500:
+        sys.exit(f"FAIL: a minimization ran {m['maxIterations']} iterations, "
+                 "not the floored 500")
+    if not num(m["pe_after_kJ_mol"]) <= num(m["pe_before_kJ_mol"]):
+        sys.exit(f"FAIL: a minimization did not lower the energy: {m}")
+bad = [s for s in steps if not s.get("ok", False)]
+if bad:
+    sys.exit(f"FAIL: {len(bad)} step chunks failed, last: {bad[-1]}")
+print(f"test: instrumented ladder: 3 minimizations at 500 iterations "
+      f"(PE {mins[0]['pe_before_kJ_mol']:.3g} -> {mins[0]['pe_after_kJ_mol']:.3g} "
+      f"kJ/mol on the first), {len(steps)} step chunks, all finite",
+      file=sys.stderr)
+PY
+
+# --- 1brs killed mid-ladder: poll state.json until an MD stage is inflight
+# with steps done (the checkpoint/resume machinery is what this exercises, so
+# the kill is aimed at it directly rather than at a wall-clock guess), then
+# SIGTERM; the same command resumes.  A run that finished before the kill (or
+# whose stages all slipped between the 5 s polls) is resumed trivially.
+inflight() {
+    python3 -I - "$1" <<'PY'
+import json
+import sys
+
+try:
+    s = json.load(open(sys.argv[1]))
+except Exception:
+    sys.exit(1)
+sys.exit(0 if any(st["status"] == "inflight" and st["steps_done"] > 0
+                  for st in s["stages"].values()) else 1)
+PY
+}
+autohmd run "$T/prep1brs" "$T/hmd1brs" --only 0 --seed 1 --scale 0.001 \
+    --platform "$PLATFORM" > "$T/hmd1brs-killed.log" 2>&1 &
+KILL_PID=$!
+for i in $(seq 60); do
+    inflight "$T/hmd1brs/rep0/state.json" && break
+    sleep 5
+    kill -0 "$KILL_PID" 2> /dev/null || break  # it ended on its own
+done
+kill "$KILL_PID" 2> /dev/null || true
+wait "$KILL_PID" 2> /dev/null || true
 autohmd run "$T/prep1brs" "$T/hmd1brs" --only 0 --seed 1 --scale 0.001 --platform "$PLATFORM"
 
 # --- every documented output exists, parses, and holds what the skill says
