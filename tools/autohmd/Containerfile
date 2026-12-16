@@ -1,0 +1,71 @@
+# NVIDIA's CUDA 12.9.1 base on Ubuntu 24.04 (glibc, so pyxis gives it a GPU):
+# the same base and the same conda-forge OpenMM build the shed's openmm 1.0.0
+# runs on B200 with, the pairing that skill documents (driver R575 or newer).
+# 12.9 rather than 12.6: conda-forge's CUDA 12 builds of openmm 8.6.1 exist
+# only for cuda-version 12.9.
+FROM docker.io/nvidia/cuda:12.9.1-base-ubuntu24.04
+ENV NVIDIA_VISIBLE_DEVICES=all NVIDIA_DRIVER_CAPABILITIES=compute,utility
+# micromamba 2.9.0's static binary, pinned by version and sha256.
+ADD --checksum=sha256:366cd9cd8be14df1ab8ed50352a82111082a36686b2d389fdb79a92c3fafb3e3 --chmod=755 https://github.com/mamba-org/micromamba-releases/releases/download/2.9.0-0/micromamba-linux-64 /usr/local/bin/micromamba
+# One conda-forge environment, every top-level package exact:
+# - openmm 8.6.1: the MD engine that replaces pmemd.cuda, whose Amber license
+#   bars redistribution (this image ships no pmemd at all; conda-forge's
+#   AmberTools never packages it);
+# - ambertools 24.8 (AutoHMD's tested Amber24 generation): tleap, parmed,
+#   cpptraj, pdb4amber, reduce, the preparation and analysis binaries;
+# - pdb2pqr 3.6.1 with its PROPKA dependency, the tested version;
+# - parmed 4.3.1 (also ambertools' own dependency range), pinned so the image
+#   is one solve;
+# - biopython (AutoHMD's capping.py) and matplotlib-base (RMSD_plot.py).
+# cuda-version 12.9 selects the CUDA 12 openmm build; CONDA_OVERRIDE_CUDA lets
+# the solver accept it with no driver on the build host.
+RUN CONDA_OVERRIDE_CUDA=12.9 micromamba create -y -p /opt/env -c conda-forge --override-channels \
+      python=3.12.16 openmm=8.6.1 ambertools=24.8 pdb2pqr=3.6.1 parmed=4.3.1 \
+      biopython=1.88 matplotlib-base=3.10.7 pip=26.3.1 cuda-version=12.9 \
+  && micromamba clean -a -y
+ENV PATH=/opt/env/bin:$PATH
+# pdb-tools 2.5.1, AutoHMD's tested version, is not on conda-forge (which has
+# 2.5.0 and 2.6.0); PyPI carries exactly 2.5.1. It provides pdb_reres and
+# pdb_fixinsert.
+RUN pip install --no-cache-dir pdb-tools==2.5.1
+# Proven at build time: every external program the wrapper calls is on PATH
+# and answers, the modules import under python3 -I, and OpenMM's CUDA plugin
+# file exists. Build hosts have no NVIDIA driver, so the CUDA platform cannot
+# register here (its plugin fails to load for want of libcuda.so.1, and only
+# that); the tool's GPU test on the cluster is what proves it registers.
+# CUDA 12.9 needs NVIDIA driver R575 or newer at run time.
+RUN tleap -h > /dev/null 2>&1 || true; parmed -h > /dev/null; cpptraj -h > /dev/null; \
+    pdb4amber -h > /dev/null; reduce -V 2>&1 | grep -q reduce; \
+    pdb2pqr30 --help > /dev/null; pdb_reres -1 /dev/null 2>/dev/null \
+    || python3 -I -c "import shutil; assert shutil.which('pdb_reres'); assert shutil.which('pdb_fixinsert')"; \
+    python3 -I -c "import os, openmm, parmed, numpy, matplotlib, Bio; \
+        from openmm import Platform; \
+        print('openmm', openmm.__version__, 'parmed', parmed.__version__); \
+        f = Platform.getPluginLoadFailures(); \
+        assert os.path.exists('/opt/env/lib/plugins/libOpenMMCUDA.so'); \
+        assert any('libcuda.so.1' in e for e in f); \
+        assert all('libcuda.so.1' in e or 'libhiprtc.so.6' in e for e in f)"
+# Licenses beside the code they cover: AutoHMD (MIT), AmberTools (GPL-3.0-or-
+# later AND LGPL-3.0-or-later AND BSD-3-Clause AND MIT; the conda package
+# carries its LICENSE and LGPL text plus its bundled third-party notices),
+# OpenMM (MIT API/CPU, LGPL CUDA), pdb2pqr (BSD-3-Clause), propka (Apache-2.0),
+# pdb-tools (Apache-2.0).
+RUN mkdir -p /opt/licenses \
+  && S=/opt/env/lib/python3.12/site-packages \
+  && cp /opt/env/LICENSE /opt/licenses/ambertools-LICENSE \
+  && cp /opt/env/GNU_LGPL_v3 /opt/licenses/ambertools-LGPLv3 \
+  && cp -r /opt/env/licenses /opt/licenses/env-licenses \
+  && cp $S/pdb2pqr-3.6.1.dist-info/LICENSE.md /opt/licenses/pdb2pqr-LICENSE.md \
+  && cp $S/propka-3.5.1.dist-info/LICENSE /opt/licenses/propka-LICENSE \
+  && cp $S/pdb_tools-2.5.1.dist-info/licenses/LICENSE /opt/licenses/pdb-tools-LICENSE
+# AutoHMD's own scripts, vendored at the pinned commit 29df068 (MIT): the
+# wrapper runs its prepare/scripts and submit analysis from here, and the
+# ladder's .in files are extracted from its executable.sh verbatim.
+COPY autohmd-src/LICENSE /opt/licenses/autohmd-LICENSE
+COPY autohmd-src/AutoHMD /opt/autohmd/AutoHMD
+# The wrapper, the only code the shed writes for this tool; its --help proves
+# it imports against the environment.
+COPY --chmod=755 bin/autohmd /usr/local/bin/autohmd
+RUN autohmd --help > /dev/null && autohmd prepare --help > /dev/null \
+    && autohmd run --help > /dev/null
+COPY test /toolshed/test

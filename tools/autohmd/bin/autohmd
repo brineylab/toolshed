@@ -1,0 +1,999 @@
+#!/usr/bin/env -S python3 -I
+"""autohmd: AutoHMD's preparation pipeline and heated-MD ladder with the MD
+engine replaced by OpenMM.
+
+AutoHMD (github.com/SFBBGroup/AutoHMD, commit 29df068, MIT) drives AmberTools
+preparation and a pmemd.cuda ladder; pmemd.cuda is unredistributable, so this
+tool runs the identical protocol on OpenMM.  The preparation (`prepare`) is
+AutoHMD's prepare_autohMD.sh reproduced command for command, and the ladder
+(`run`) is driven by the exact .in files extracted from AutoHMD's
+executable.sh, parsed and executed stage by stage on OpenMM's CUDA platform;
+AutoHMD's own analysis scripts (cpptraj iRMSD, then the plot) finish each
+replica.  Everything that differs from pmemd.cuda is listed in the skill.
+"""
+
+import argparse
+import importlib.util
+import json
+import math
+import os
+import re
+import secrets
+import shutil
+import struct
+import subprocess
+import sys
+import time
+
+import numpy as np
+import openmm as mm
+import parmed as pmd
+from openmm import (Context, CMMotionRemover, CustomExternalForce,
+                    LangevinMiddleIntegrator, LocalEnergyMinimizer, Platform,
+                    Vec3, unit)
+from openmm.app import (AmberInpcrdFile, AmberPrmtopFile, DCDFile, HBonds,
+                        PME)
+
+VERSION = "1.0.0"
+AUTOHMD_SRC = "/opt/autohmd/AutoHMD"
+AUTOHMD_COMMIT = "29df06855d5e00e9852f4235c6f6a4d6c85b3949"
+PREP_SCRIPTS = f"{AUTOHMD_SRC}/prepare/scripts"
+SUBMIT_SCRIPTS = f"{AUTOHMD_SRC}/submit"
+
+# The ladder, in order: (stage name, .in file from executable.sh, trajectory
+# stem).  Only the four production stages write trajectories; equilibration
+# trajectories are never analyzed by AutoHMD and are skipped (see the skill).
+STAGES = [
+    ("water_min_1", "1_water_minimization.in", None),
+    ("min", "1_part2_system_minimization.in", None),
+    ("heat_2", "2_heat.in", None),
+    ("water_dens_3", "3_Water_density.in", None),
+    ("water_soft_4", "4_Water_densitY_soft.in", None),
+    ("min_5", "5_2nd_Minimization.in", None),
+    ("first_equ_6", "6_First_equil_10kcalmolA2.in", None),
+    ("second_equ_7", "7_Second_equilibration_1kcalmolA2.in", None),
+    ("third_equ_8", "8_Third_equilibration_01kcalmolA2.in", None),
+    ("unres_equ_9", "9_Unrestr_equilibration.in", None),
+    ("mdProd310", "mdHMR310.in", "mdProd310"),
+    ("mdProd330", "mdHMR330.in", "mdProd330"),
+    ("mdProd360", "mdHMR360.in", "mdProd360"),
+    ("mdProd390", "mdHMR390.in", "mdProd390"),
+]
+IN_FILES = {infile for _, infile, _ in STAGES}
+
+PREP_ARTIFACTS = ["HMR_solvated_system.prmtop", "solvated_system.rst7",
+                  "solvated_system.pdb", "nowat_system.prmtop",
+                  "nowat_system.rst7"]
+
+# AMBER's positional restraints (sander xconst) are E = wt*|dr|^2 with no
+# 1/2, in kcal/mol/A^2; kJ/mol/nm^2 = wt * 4.184 * 100.
+KCAL_A2_TO_KJ_NM2 = 418.4
+# AMBER's Berendsen barostat: water compressibility (bar^-1), applied here
+# every 25 integration steps (see the skill's deviations table).
+BETA_WATER = 44.6e-6
+BAROSTAT_INTERVAL = 25
+# Restart checkpoints go down at ntwr steps but never more often than every
+# 200: a smoke-scale run's ntwr of 3-5 would checkpoint more often than it
+# integrates.  ntwr is crash granularity only -- the physics cadences (ntwx,
+# ntpr, nscm and the barostat's 25) are never floored, and no full-scale
+# stage has an ntwr under 2500, so the real protocol is untouched.
+CHECKPOINT_FLOOR = 200
+RGAS_KJ = 0.008314462618  # kJ/(mol*K)
+
+
+def die(msg):
+    print(f"autohmd: error: {msg}", file=sys.stderr)
+    sys.exit(2)
+
+
+def run(cmd, **kw):
+    """subprocess.run with check=True and the environment's python paths."""
+    return subprocess.run(cmd, check=True, **kw)
+
+
+# ---------------------------------------------------------------------------
+# The .in files, straight out of AutoHMD's executable.sh
+
+HEREDOC_RE = re.compile(r"cat > (\S+) << 'EOF'\n(.*?)\nEOF\n", re.S)
+
+
+def extract_in_files():
+    """The 14 heredoc .in files of executable.sh, verbatim."""
+    text = open(f"{SUBMIT_SCRIPTS}/executable.sh").read()
+    out = {m.group(1): m.group(2) + "\n" for m in HEREDOC_RE.finditer(text)}
+    if set(out) != IN_FILES:
+        die(f"executable.sh yielded {len(out)} heredocs, expected {len(IN_FILES)}")
+    return out
+
+
+def _scale_int(v, scale):
+    return max(1, math.ceil(int(v) * scale))
+
+
+def scale_in_text(text, scale):
+    """Scale the ladder's lengths: nstlim, maxcyc, ntwr and the TEMP0 ramp's
+    istep2.  ntwx/ntpr/nscm stay put, so a smoke run still writes frames and
+    log rows.  At scale 1.0 the text is returned untouched."""
+    if scale == 1.0:
+        return text
+    text = re.sub(r"(nstlim\s*=\s*)(\d+)",
+                  lambda m: m.group(1) + str(_scale_int(m.group(2), scale)), text)
+    text = re.sub(r"(maxcyc\s*=\s*)(\d+)",
+                  lambda m: m.group(1) + str(_scale_int(m.group(2), scale)), text)
+    text = re.sub(r"(ntwr\s*=\s*)(\d+)",
+                  lambda m: m.group(1) + str(_scale_int(m.group(2), scale)), text)
+    text = re.sub(r"(type='TEMP0',\s*istep1=\d+,\s*istep2=)(\d+)",
+                  lambda m: m.group(1) + str(_scale_int(m.group(2), scale)), text)
+    return text
+
+
+def _in_value(text, key):
+    m = re.search(rf"\b{key}\s*=\s*('([^']*)'|[+-]?[\d.]+(?:[eE][+-]?\d+)?)", text)
+    if m is None:
+        return None
+    return m.group(2) if m.group(1).startswith("'") else m.group(1)
+
+
+def parse_in_file(text):
+    """The &cntrl keys the OpenMM driver needs, from one .in file's text."""
+    p = {}
+    for key in ("imin", "maxcyc", "nstlim", "irest", "ntr", "ntp", "ntb",
+                "ntpr", "ntwx", "ntwr", "nscm"):
+        v = _in_value(text, key)
+        p[key] = None if v is None else int(v)
+    for key in ("dt", "temp0", "tempi", "gamma_ln", "cut", "restraint_wt",
+                "pres0", "taup", "tol"):
+        v = _in_value(text, key)
+        p[key] = None if v is None else float(v)
+    p["restraintmask"] = _in_value(text, "restraintmask")
+    m = re.search(r"&wt\s+type='TEMP0',\s*istep1=(\d+),\s*istep2=(\d+),"
+                  r"\s*value1=([-\d.eE+]+),\s*value2=([-\d.eE+]+)", text)
+    p["ramp"] = (int(m.group(1)), int(m.group(2)), float(m.group(3)),
+                 float(m.group(4))) if m else None
+    return p
+
+
+# ---------------------------------------------------------------------------
+# DCD plumbing (OpenMM 8 has no NetCDFReporter; cpptraj reads DCD).
+
+def dcd_layout(path):
+    """(header_size, frame_size, natoms) of a DCD with a box per frame."""
+    with open(path, "rb") as f:
+        if struct.unpack("<i", f.read(4))[0] != 84 or f.read(4) != b"CORD":
+            die(f"{path} is not a DCD file")
+        f.seek(88)  # record 1's end-of-record marker (OpenMM writes 84)
+        if struct.unpack("<i", f.read(4))[0] != 84:
+            die(f"{path}: malformed DCD control block")
+        title_size = struct.unpack("<i", f.read(4))[0]
+        f.seek(title_size, 1)  # the title payload; its end marker follows
+        if struct.unpack("<i", f.read(4))[0] != title_size:
+            die(f"{path}: malformed DCD title block")
+        if struct.unpack("<i", f.read(4))[0] != 4:
+            die(f"{path}: malformed DCD atom block")
+        natoms = struct.unpack("<i", f.read(4))[0]
+        header_size = f.tell() + 4
+    frame_size = 56 + 3 * (8 + 4 * natoms)
+    return header_size, frame_size, natoms
+
+
+def dcd_frame_count(path):
+    """Frames on disk, floor()d: a torn trailing frame from a crash counts
+    for nothing but its bytes remain until truncate_dcd runs."""
+    header_size, frame_size, _ = dcd_layout(path)
+    extra = os.path.getsize(path) - header_size
+    return max(0, extra // frame_size)
+
+
+def truncate_dcd(path, nframes):
+    """Cut the file to exactly nframes frames and make the header's frame
+    count agree (OpenMM's DCDFile append mode never updates it)."""
+    header_size, frame_size, _ = dcd_layout(path)
+    with open(path, "r+b") as f:
+        f.truncate(header_size + nframes * frame_size)
+        f.seek(8)  # NSET, the first int after 'CORD'
+        f.write(struct.pack("<i", nframes))
+
+
+def atomic_write_bytes(path, data):
+    tmp = f"{path}.tmp"
+    with open(tmp, "wb") as f:
+        f.write(data)
+    os.replace(tmp, path)
+
+
+def atomic_write_npz(path, **arrays):
+    tmp = f"{path}.tmp"
+    np.savez(tmp, **arrays)
+    os.replace(f"{tmp}.npz" if not tmp.endswith(".npz") else tmp, path)
+
+
+def load_npz(path):
+    if os.path.exists(path):
+        with np.load(path) as z:
+            return {k: z[k] for k in z.files}
+    return None
+
+
+# ---------------------------------------------------------------------------
+# prepare: AutoHMD's prepare_autohMD.sh, command for command.
+
+def read_chains(pdb_path):
+    chains = []
+    seen = set()
+    with open(pdb_path) as f:
+        for line in f:
+            if line.startswith("ATOM") or line.startswith("HETATM"):
+                c = line[21:22]
+                if c and c not in seen:
+                    seen.add(c)
+                    chains.append(c)
+    return chains
+
+
+def resolve_roles(chains, ab_arg, ag_arg):
+    """Antibody chains get NME-only caps, antigen chains ACE+NME, exactly as
+    AutoHMD's capping defaults (H/L antibody, rest antigen)."""
+    ab = set(ab_arg.split(",")) if ab_arg else None
+    ag = set(ag_arg.split(",")) if ag_arg else None
+    if ab is not None and ag is not None:
+        if ab & ag:
+            die(f"chains {sorted(ab & ag)} are both antibody and antigen")
+        missing = set(chains) - ab - ag
+        if missing:
+            die(f"chains {sorted(missing)} are in neither role; the flags must cover every chain")
+    elif ab is not None:
+        ab, ag = ab, set(chains) - ab
+    elif ag is not None:
+        ag, ab = ag, set(chains) - ag
+    elif "H" in chains and "L" in chains:
+        ab, ag = {"H", "L"}, set(chains) - {"H", "L"}
+    else:
+        die("input has no H and L chains to default the roles on; pass "
+            "--antibody-chains and --antigen-chains")
+    return sorted(ab), sorted(ag)
+
+
+def find_pdb2pqr():
+    for name in ("pdb2pqr30", "pdb2pqr"):
+        if shutil.which(name):
+            return name
+    die("neither pdb2pqr30 nor pdb2pqr is on PATH")
+
+
+def load_vendored_module(path, name):
+    spec = importlib.util.spec_from_file_location(name, path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+CONFIG_TEMPLATE = """# Configuration for Heated Molecular Dynamics Preparation
+# Edit the values below as needed
+
+# Input PDB file name (without .pdb extension)
+INPUT_PDB="{stem}"
+
+# Protein force field (examples: ff19SB, ff14SB, fb15)
+FORCEFIELD="ff19SB"
+
+# Water model (examples: opc, tip3p, tip4pew, spce)
+WATER_MODEL="opc"
+
+# pH for protonation state calculation
+PH="7.4"
+
+# Solvation distance in Angstroms (default: 12.0)
+SOLVATION_DISTANCE="12.0"
+
+# Ion concentration in M (Molar) - typical physiological: 0.15
+ION_CONCENTRATION="0.15"
+"""
+
+TLEAP_INITIAL = """# tleap file automatically generated by step1_autohMD.sh
+# Settings: FF=ff19SB, Water=opc, pH=7.4
+
+source leaprc.protein.ff19SB
+source leaprc.water.opc
+
+pd = loadpdb leap_input.pdb
+check pd
+
+# Save system without water
+saveamberparm pd nowat_system.prmtop nowat_system.rst7
+
+# Check charge and neutralize system
+charge pd
+addions pd Na+ 0
+addions pd Cl- 0
+
+# Solvate with octahedral box
+solvateOct pd OPCBOX 12.0
+
+# Save solvated system
+saveamberparm pd solvated_system.prmtop solvated_system.rst7
+savePdb pd solvated_system.pdb
+
+quit
+"""
+
+PARMED_IN = """parm solvated_system.prmtop
+HMassRepartition
+outparm HMR_solvated_system.prmtop
+quit
+"""
+
+
+def cmd_prepare(a):
+    in_pdb = os.path.abspath(a.input)
+    stem = os.path.splitext(os.path.basename(in_pdb))[0]
+    if not os.path.isfile(in_pdb):
+        die(f"{in_pdb} does not exist")
+    if not re.fullmatch(r"[A-Za-z0-9._-]+", stem):
+        die(f"{stem!r} is not a safe file stem")
+    prepdir = os.path.abspath(a.prepdir)
+    os.makedirs(prepdir, exist_ok=True)
+    if os.path.exists(os.path.join(prepdir, "HMR_solvated_system.prmtop")):
+        die(f"{prepdir} is already prepared; move it away first")
+
+    chains = read_chains(in_pdb)
+    if not chains:
+        die(f"{in_pdb} has no ATOM records")
+    antibody, antigen = resolve_roles(chains, a.antibody_chains, a.antigen_chains)
+    print(f"chains: antibody (NME only) {antibody}, antigen (ACE+NME) {antigen}")
+
+    os.chdir(prepdir)  # AutoHMD's scripts are cwd-based; mirror them exactly
+    shutil.copy(in_pdb, f"{stem}.pdb")
+    with open("config_hMD.conf", "w") as f:
+        f.write(CONFIG_TEMPLATE.format(stem=stem))
+
+    print("[prepare] filtering malformed lines (awk length >= 26)")
+    with open("valid_fixed.pdb", "wb") as f:
+        run(["awk", "length($0) >= 26", f"{stem}.pdb"], stdout=f)
+
+    print("[prepare] inserting TER cards at numbering gaps")
+    run([sys.executable, "-I", f"{PREP_SCRIPTS}/fix_gaps_with_ter.py",
+         "valid_fixed.pdb", "valid_with_ter.pdb"])
+
+    print("[prepare] renumbering (pdb_reres -1) and fixing insertions (pdb_fixinsert)")
+    p1 = subprocess.Popen(["pdb_reres", "-1", "valid_with_ter.pdb"],
+                           stdout=subprocess.PIPE)
+    with open("renumbered.pdb", "wb") as f:
+        try:
+            run(["pdb_fixinsert"], stdin=p1.stdout, stdout=f)
+        finally:
+            p1.stdout.close()
+    if p1.wait() != 0:
+        die("pdb_reres failed")
+
+    print("[prepare] protonation states at pH 7.4 (pdb2pqr, PROPKA)")
+    run([find_pdb2pqr(), "--ff=AMBER", "renumbered.pdb",
+         "--titration-state-method=propka", "--with-ph", "7.4",
+         "--ffout=AMBER", "HIS_CYX_AMBER", "--pdb-output", "HIS_CYX.pdb"])
+
+    print("[prepare] standardizing (pdb4amber)")
+    run(["pdb4amber", "HIS_CYX.pdb", "-o", "HIS_CYX_pdb4amber.pdb"])
+
+    print("[prepare] fixing TER records after pdb4amber")
+    run([sys.executable, "-I", f"{PREP_SCRIPTS}/pdb4amber_ter_fix.py"])
+
+    print("[prepare] removing hydrogens (reduce -Trim)")
+    with open("leap_input.pdb", "wb") as f:
+        # exactly AutoHMD's redirection: stdout and stderr both to the file,
+        # and a failure is tolerated as long as the file comes out non-empty
+        r = subprocess.run(["reduce", "-Trim", "out_pdb4amber-addH.pdb"],
+                            stdout=f, stderr=subprocess.STDOUT)
+    if not os.path.exists("leap_input.pdb") or os.path.getsize("leap_input.pdb") == 0:
+        die("reduce produced no leap_input.pdb (exit " + str(r.returncode) + ")")
+
+    print("[prepare] capping termini (ACE+NME antigen, NME antibody)")
+    try:
+        capping = load_vendored_module(f"{PREP_SCRIPTS}/capping.py", "autohmd_capping")
+        capping.apply_capping("leap_input.pdb", "TEMP_capped.pdb",
+                              chains_ace_nme=antigen, chains_nme_only=antibody)
+        if os.path.exists("TEMP_capped.pdb"):
+            os.replace("TEMP_capped.pdb", "leap_input.pdb")
+        else:
+            print("autohmd: warning: capping produced nothing; continuing uncapped"
+                  " (AutoHMD's `|| true` behavior)", file=sys.stderr)
+    except Exception as e:  # AutoHMD tolerates capping failure; so do we
+        print(f"autohmd: warning: capping failed ({e}); continuing uncapped",
+              file=sys.stderr)
+    if os.path.getsize("leap_input.pdb") == 0:
+        die("leap_input.pdb is empty")
+
+    print("[prepare] initial tleap (solvate, neutralize)")
+    with open("tleap_initial.in", "w") as f:
+        f.write(TLEAP_INITIAL)
+    with open("tleap.log", "wb") as f:
+        run(["tleap", "-f", "tleap_initial.in"], stdout=f, stderr=subprocess.STDOUT)
+    if not os.path.exists("solvated_system.prmtop"):
+        die("initial tleap failed; see tleap.log")
+
+    print("[prepare] ion concentration (0.15 M)")
+    run([sys.executable, "-I", f"{PREP_SCRIPTS}/ion_concentration.py"])
+    if not os.path.exists("tleap.in"):
+        die("ion_concentration.py wrote no tleap.in")
+
+    print("[prepare] final tleap (with ions)")
+    with open("tleap_final.log", "wb") as f:
+        run(["tleap", "-f", "tleap.in"], stdout=f, stderr=subprocess.STDOUT)
+    if not (os.path.exists("solvated_system.prmtop")
+            and os.path.exists("solvated_system.rst7")):
+        die("final tleap failed; see tleap_final.log")
+
+    print("[prepare] hydrogen mass repartitioning (parmed)")
+    with open("parmed.in", "w") as f:
+        f.write(PARMED_IN)
+    with open("parmed.log", "wb") as f:
+        run(["parmed", "-i", "parmed.in"], stdout=f, stderr=subprocess.STDOUT)
+    if not os.path.exists("HMR_solvated_system.prmtop"):
+        die("parmed HMR failed; see parmed.log")
+
+    for name in PREP_ARTIFACTS:
+        if not os.path.isfile(name) or os.path.getsize(name) == 0:
+            die(f"expected {name} in {prepdir} after preparation")
+    nprot = sum(1 for line in open("nowat_system.rst7", errors="ignore"))
+    print(f"[prepare] done in {prepdir}: {', '.join(PREP_ARTIFACTS)}")
+    print(f"[prepare] nowat_system.rst7: {nprot} lines; run `autohmd run {prepdir} <outdir>`")
+
+
+# ---------------------------------------------------------------------------
+# run: the ladder on OpenMM
+
+def pick_platform(name):
+    names = [Platform.getPlatform(i).getName()
+             for i in range(Platform.getNumPlatforms())]
+    if name == "cuda":
+        if "CUDA" not in names:
+            die("the CUDA platform is not available")
+        return Platform.getPlatformByName("CUDA"), {"Precision": "mixed"}
+    if name == "cpu":
+        return Platform.getPlatformByName("CPU"), {}
+    if "CUDA" in names:
+        return Platform.getPlatformByName("CUDA"), {"Precision": "mixed"}
+    return Platform.getPlatformByName("CPU"), {}
+
+
+def box_to_nm(bv):
+    out = np.zeros((3, 3))
+    for i, v in enumerate(bv):
+        for j, k in enumerate(("x", "y", "z")):
+            val = getattr(v, k)
+            out[i, j] = val.value_in_unit(unit.nanometer) if unit.is_quantity(val) else val
+    return out
+
+
+def vecs_from_nm(box):
+    return Vec3(*box[0]), Vec3(*box[1]), Vec3(*box[2])
+
+
+def mol_coms(pos, mol):
+    """Per-atom molecule centers of mass, exactly AMBER's ew_pscale: a
+    mass-weighted COM from the raw (unwrapped) coordinates."""
+    w = mol["masses"][:, None] * pos
+    coms = np.stack(
+        [np.bincount(mol["index"], weights=w[:, i], minlength=mol["nmol"])
+         / mol["mass_per_mol"] for i in range(3)], axis=1)
+    return coms[mol["index"]]
+
+
+def berendsen(context, probe, p, pos, box, refs, ref_atoms, force, mol):
+    """AMBER's Berendsen barostat (barostat=1), host-side: every 25 steps
+    scale the box and every molecule's COM by mu, and the restraint
+    references with them (AMBER's pressure scaling moves rcrd too).  The
+    pressure is the probe barostat's molecular virial, AMBER's own measure
+    of it."""
+    P = probe.computeCurrentPressure(context).value_in_unit(unit.bar)
+    batch_ps = BAROSTAT_INTERVAL * p["dt"]
+    mu = (1.0 + BETA_WATER * (batch_ps / p["taup"]) * (P - p["pres0"])) ** (1.0 / 3.0)
+    if not (math.isfinite(mu) and 0.9 < mu < 1.1):
+        return pos, box, refs, False
+    com = mol_coms(pos, mol)
+    pos = pos + (mu - 1.0) * com
+    box = box * mu
+    if refs is not None:
+        refs = refs + (mu - 1.0) * com[ref_atoms]
+    context.setPeriodicBoxVectors(*vecs_from_nm(box))
+    context.setPositions(pos)
+    if force is not None:
+        for k, g in enumerate(ref_atoms):
+            force.setParticleParameters(k, int(g), refs[k].tolist())
+        force.updateParametersInContext(context)
+    return pos, box, refs, True
+
+
+def build_mol_data(context, masses):
+    index = np.zeros(masses.shape[0], dtype=np.int64)
+    nmol = 0
+    for molecule in context.getMolecules():
+        for g in molecule:
+            index[g] = nmol
+        nmol += 1
+    mass_per_mol = np.bincount(index, weights=masses, minlength=nmol)
+    return {"index": index, "nmol": nmol, "masses": masses,
+            "mass_per_mol": mass_per_mol}
+
+
+def volume_nm3(box):
+    return abs(float(np.linalg.det(box)))
+
+
+def run_stage(rep, idx, p, traj, bundle):
+    """One ladder stage: build the system, run it, checkpoint as it goes."""
+    name, _, _ = STAGES[idx]
+    st = bundle["state"]["stages"][name]
+    start = bundle["starts"][name]
+    stage_seed = bundle["stage_seeds"][idx]
+
+    system = bundle["prmtop"].createSystem(
+        nonbondedMethod=PME, nonbondedCutoff=8 * unit.angstrom,
+        constraints=HBonds, rigidWater=True, removeCMMotion=False)
+    if p["nscm"]:
+        system.addForce(CMMotionRemover(p["nscm"]))
+    force, ref_atoms = None, None
+    if p["ntr"] == 1 and p["restraintmask"]:
+        sel = np.array(pmd.amber.AmberMask(
+            bundle["structure"], p["restraintmask"]).Selection(), dtype=bool)
+        ref_atoms = np.flatnonzero(sel)
+        if ref_atoms.size == 0:
+            die(f"{name}: restraintmask {p['restraintmask']!r} selects nothing")
+        force = CustomExternalForce("k*((x-x0)^2+(y-y0)^2+(z-z0)^2)")
+        force.addGlobalParameter("k", p["restraint_wt"] * KCAL_A2_TO_KJ_NM2)
+        for pn in ("x0", "y0", "z0"):
+            force.addPerParticleParameter(pn)
+        for g in ref_atoms:  # reference: the stage's input coordinates
+            force.addParticle(int(g), start["positions"][g].tolist())
+        system.addForce(force)
+
+    # OpenMM's State carries no pressure, and the Berendsen coupling below
+    # needs one: an inert (frequency 0, so it never scales anything itself)
+    # MonteCarloBarostat computes it from the molecular virial on demand --
+    # setScaleMoleculesAsRigid(True) matches AMBER's molecular virial.
+    probe = None
+    if p["ntp"] == 1:
+        probe = mm.MonteCarloBarostat(p["pres0"] * unit.bar,
+                                      (p["temp0"] or 300) * unit.kelvin)
+        probe.setFrequency(0)
+        probe.setScaleMoleculesAsRigid(True)
+        system.addForce(probe)
+
+    # The three minimization stages (imin=1) carry no thermostat keys: AMBER
+    # never integrates them, and OpenMM still requires an integrator to build
+    # a Context, so they get placeholders that are never stepped.  (None *
+    # unit.kelvin is [] kelvin, which the SWIG layer rejects -- fail loudly
+    # here rather than construct that.)
+    if p["temp0"] is None or p["gamma_ln"] is None or p["dt"] is None:
+        if p["imin"] == 1:
+            integrator = LangevinMiddleIntegrator(300 * unit.kelvin,
+                                                  1 / unit.picosecond,
+                                                  0.001 * unit.picoseconds)
+        else:
+            die(f"{name}: an MD stage without temp0/gamma_ln/dt")
+    else:
+        integrator = LangevinMiddleIntegrator(p["temp0"] * unit.kelvin,
+                                               p["gamma_ln"] / unit.picosecond,
+                                               p["dt"] * unit.picoseconds)
+        integrator.setConstraintTolerance(p["tol"])
+    integrator.setRandomNumberSeed(stage_seed)
+    context = mm.Context(system, integrator, bundle["platform"], bundle["props"])
+    if bundle["mol"] is None:
+        bundle["mol"] = build_mol_data(context, bundle["masses"])
+    mol = bundle["mol"]
+
+    context.setPeriodicBoxVectors(*vecs_from_nm(start["box"]))
+    context.setPositions(start["positions"])
+
+    # resume: a checkpoint restores everything (positions, velocities, box,
+    # the integrator's random stream); restraint references are not in a
+    # checkpoint, so they are kept beside it at the same cadence
+    resume = False
+    chk_path = os.path.join(rep, "restart", f"{name}.inflight.chk")
+    refs_path = os.path.join(rep, "restart", f"{name}.inflight.refs.npz")
+    if st["status"] == "inflight" and os.path.exists(chk_path):
+        context.setCheckpoint(open(chk_path, "rb").read())
+        resume = True
+        if force is not None:
+            saved = load_npz(refs_path)
+            refs = saved["refs"] if saved is not None else start["positions"][ref_atoms].copy()
+        else:
+            refs = None
+    else:
+        st.update(status="inflight", steps_done=0, dcd_frames=0)
+        if p["irest"] == 1 and start["velocities"] is not None:
+            context.setVelocities(start["velocities"])
+        elif p["tempi"] and p["tempi"] > 0:
+            context.setVelocitiesToTemperature(p["tempi"] * unit.kelvin, stage_seed)
+        else:  # irest=0 from zero (2_heat's tempi=0.0) or after a minimization
+            context.setVelocities(np.zeros((system.getNumParticles(), 3)))
+        refs = start["positions"][ref_atoms].copy() if force is not None else None
+
+    t0 = time.perf_counter()
+    out_dir = os.path.join(rep, "out")
+    log_path = os.path.join(out_dir, f"{name}.csv")
+
+    if p["imin"] == 1:
+        # AMBER's minimizations: OpenMM's L-BFGS replaces sd+cg (see skill)
+        if not resume:
+            with open(log_path, "w") as f:
+                f.write("step,potential_kJ_mol\n")
+        LocalEnergyMinimizer.minimize(context, maxIterations=p["maxcyc"])
+        s = context.getState(getPositions=True, getEnergy=True)
+        with open(log_path, "a") as f:
+            f.write(f"{p['maxcyc']},{s.getPotentialEnergy().value_in_unit(unit.kilojoule_per_mole):.6g}\n")
+        st.update(status="done", steps_done=p["maxcyc"])
+        st["wall_s"] = st.get("wall_s", 0.0) + (time.perf_counter() - t0)
+        save_boundary(rep, name, s, system.getNumParticles())
+        cleanup_inflight(rep, name)
+        bundle["state"] = save_state(rep, bundle["state"])
+        print(f"[rep{bundle['r']}] {name}: minimized {p['maxcyc']} iterations "
+              f"in {st['wall_s']:.1f}s")
+        del context, integrator
+        return
+
+    # MD: step in chunks that land on every active cadence
+    dcd, dcd_file = None, None
+    if traj is not None:
+        dcd_path = os.path.join(rep, "trajectory", f"{traj}.dcd")
+        if resume and os.path.exists(dcd_path):
+            truncate_dcd(dcd_path, st["dcd_frames"])
+            have = st["dcd_frames"]
+        elif resume and st["dcd_frames"] > 0:
+            die(f"{name}: state.json records {st['dcd_frames']} frames but "
+                f"{dcd_path} is gone")
+        else:
+            have = 0
+            if os.path.exists(dcd_path):
+                os.unlink(dcd_path)
+        if have > 0:
+            dcd_file = open(dcd_path, "r+b")
+            dcd = DCDFile(dcd_file, bundle["topology"], p["dt"],
+                          firstStep=have * p["ntwx"], interval=p["ntwx"],
+                          append=True)
+        else:
+            dcd_file = open(dcd_path, "wb")
+            dcd = DCDFile(dcd_file, bundle["topology"], p["dt"],
+                          firstStep=0, interval=p["ntwx"])
+    if not resume:
+        with open(log_path, "w") as f:
+            f.write("step,time_ps,potential_kJ_mol,kinetic_kJ_mol,"
+                    "temperature_K,volume_nm3,density_g_cm3\n")
+
+    pos = None
+    n = system.getNumParticles()
+    dof = 3 * n - system.getNumConstraints() - 3
+    steps_done = st["steps_done"]
+    ntwr_eff = max(p["ntwr"], CHECKPOINT_FLOOR)
+    cadences = ([BAROSTAT_INTERVAL] if p["ntp"] == 1 else []) + \
+               ([p["ntwx"]] if traj is not None else []) + [p["ntpr"], ntwr_eff]
+    box = box_to_nm(context.getState().getPeriodicBoxVectors())
+    while steps_done < p["nstlim"]:
+        if p["ramp"] is not None:  # 2_heat's nmropt TEMP0 ramp
+            i1, i2, v1, v2 = p["ramp"]
+            integrator.setTemperature(
+                (v1 + (v2 - v1) * min(1.0, steps_done / i2)) * unit.kelvin)
+        chunk = min([25, p["nstlim"] - steps_done] +
+                    [c - (steps_done % c) for c in cadences])
+        integrator.step(chunk)
+        steps_done += chunk
+        st.update(steps_done=steps_done)
+        need_positions = p["ntp"] == 1 or traj is not None
+        need_energy = steps_done % p["ntpr"] == 0
+        s = context.getState(getPositions=need_positions,
+                             getEnergy=need_energy)
+        if traj is not None and steps_done % p["ntwx"] == 0:
+            dcd.writeModel(s.getPositions(),
+                           periodicBoxVectors=s.getPeriodicBoxVectors())
+            st["dcd_frames"] += 1
+        if need_energy:
+            ke = s.getKineticEnergy().value_in_unit(unit.kilojoule_per_mole)
+            pe = s.getPotentialEnergy().value_in_unit(unit.kilojoule_per_mole)
+            vol = volume_nm3(box_to_nm(s.getPeriodicBoxVectors()))
+            density = float(mol["masses"].sum()) / (vol * 1000.0 * 0.6022)
+            with open(log_path, "a") as f:
+                f.write(f"{steps_done},{steps_done * p['dt']:.4f},{pe:.6g},"
+                        f"{ke:.6g},{2 * ke / (dof * RGAS_KJ):.4f},"
+                        f"{vol:.4f},{density:.4f}\n")
+        if p["ntp"] == 1:
+            pos = s.getPositions(asNumpy=True).value_in_unit(unit.nanometer)
+            box = box_to_nm(s.getPeriodicBoxVectors())
+            pos, box, refs, _ = berendsen(context, probe, p, pos, box, refs,
+                                          ref_atoms, force, mol)
+        if steps_done % ntwr_eff == 0:
+            atomic_write_bytes(chk_path, context.createCheckpoint())
+            if refs is not None:
+                atomic_write_npz(refs_path, refs=refs)
+            st["wall_s"] = st.get("wall_s", 0.0)
+            bundle["state"] = save_state(rep, bundle["state"])
+
+    if dcd is not None:
+        dcd_file.close()
+        truncate_dcd(os.path.join(rep, "trajectory", f"{traj}.dcd"),
+                     st["dcd_frames"])
+    st.update(status="done")
+    st["wall_s"] = st.get("wall_s", 0.0) + (time.perf_counter() - t0)
+    s = context.getState(getPositions=True, getVelocities=True)
+    save_boundary(rep, name, s, n)
+    cleanup_inflight(rep, name)
+    bundle["state"] = save_state(rep, bundle["state"])
+    rate = p["nstlim"] / st["wall_s"] if st["wall_s"] > 0 else 0.0
+    print(f"[rep{bundle['r']}] {name}: {p['nstlim']} steps "
+          f"({p['nstlim'] * p['dt']:.3f} ps) in {st['wall_s']:.1f}s "
+          f"({rate:.0f} steps/s)")
+    del context, integrator
+
+
+def save_boundary(rep, name, state, natoms):
+    """The stage's end state, from which the next stage starts (irest=1
+    stages carry the velocities; AMBER's ntxo=2 restarts become one npz)."""
+    pos = state.getPositions(asNumpy=True).value_in_unit(unit.nanometer)
+    try:
+        vel = state.getVelocities(asNumpy=True).value_in_unit(
+            unit.nanometer / unit.picosecond)
+    except Exception:
+        vel = np.zeros((natoms, 3))
+    box = box_to_nm(state.getPeriodicBoxVectors())
+    atomic_write_npz(os.path.join(rep, "restart", f"{name}.boundary.npz"),
+                     positions=pos, velocities=vel, box=box)
+
+
+def cleanup_inflight(rep, name):
+    for suffix in ("inflight.chk", "inflight.refs.npz"):
+        path = os.path.join(rep, "restart", f"{name}.{suffix}")
+        if os.path.exists(path):
+            os.unlink(path)
+
+
+def save_state(rep, state):
+    path = os.path.join(rep, "state.json")
+    tmp = path + ".tmp"
+    with open(tmp, "w") as f:
+        json.dump(state, f, indent=1, sort_keys=True)
+    os.replace(tmp, path)
+    return state
+
+
+def do_analysis(rep):
+    """AutoHMD's own compactTraj_CalcRmsd.py + RMSD_plot.py, unmodified, run
+    from the replica directory (their paths are relative to it; the `rep`
+    symlink stands in for HTCondor's rep=rep$(Process) remap)."""
+    t0 = time.perf_counter()
+    cmd = [sys.executable, "-I",
+           f"{SUBMIT_SCRIPTS}/compactTraj_CalcRmsd.py", "solvated_system.pdb",
+           "--prmtop-in", "HMR_solvated_system.prmtop",
+           "--traj-in", "trajectory/mdProd310.dcd", "trajectory/mdProd330.dcd",
+           "trajectory/mdProd360.dcd", "trajectory/mdProd390.dcd",
+           "--prmtop-out", "analysis/rep0_noWat_hMD.prmtop",
+           "--traj-out", "analysis/rep0_noWat_hMD.nc",
+           "--reference", "nowat_system.rst7",
+           "--save", "analysis/cpptraj_full.in",
+           "--output", "analysis/iRMSD_r0.dat", "--run"]
+    # the script exits 0 even when cpptraj fails, so the outputs are checked
+    subprocess.run(cmd, cwd=rep, check=False)
+    dat = os.path.join(rep, "analysis", "iRMSD_r0.dat")
+    ok = False
+    if os.path.isfile(dat):
+        lines = [l for l in open(dat) if l.strip()]
+        ok = len(lines) >= 2
+    if not ok:
+        die(f"compactTraj_CalcRmsd.py left no iRMSD data in {rep}/analysis")
+    run([sys.executable, "-I", f"{SUBMIT_SCRIPTS}/RMSD_plot.py"], cwd=rep)
+    png = os.path.join(rep, "analysis", "iRMSD.png")
+    if not (os.path.isfile(png) and os.path.getsize(png) > 0):
+        die(f"RMSD_plot.py left no plot at {png}")
+    return time.perf_counter() - t0
+
+
+def delete_trajectories(rep):
+    """executable.sh's `rm ${ncdir}/*nc`, once the analysis is durably
+    recorded in state.json (so a kill mid-deletion stays resumable)."""
+    for f in os.listdir(os.path.join(rep, "trajectory")):
+        if f.endswith(".dcd"):
+            os.unlink(os.path.join(rep, "trajectory", f))
+
+
+def write_outputs(rep, r, state, params, a):
+    data = np.loadtxt(os.path.join(rep, "analysis", "iRMSD_r0.dat"),
+                     skiprows=1, ndmin=2)
+    irmsd = data[:, 1]
+    rows = [("all", len(irmsd), float(irmsd.mean()), float(irmsd.std()),
+             float(irmsd.max()))]
+    frame0 = 0
+    for name, _, traj in STAGES:
+        if traj is None:
+            continue
+        nf = state["stages"][name]["dcd_frames"]
+        seg = irmsd[frame0:frame0 + nf]
+        if len(seg):
+            rows.append((traj, len(seg), float(seg.mean()), float(seg.std()),
+                         float(seg.max())))
+        frame0 += nf
+    with open(os.path.join(rep, f"summary_r{r}.tsv"), "w") as f:
+        f.write("segment\tframes\tirmsd_mean_A\tirmsd_std_A\tirmsd_max_A\n")
+        for seg, n, m, s, mx in rows:
+            f.write(f"{seg}\t{n}\t{m:.4f}\t{s:.4f}\t{mx:.4f}\n")
+
+    total_wall = 0.0
+    total_ps = 0.0
+    with open(os.path.join(rep, "timing.tsv"), "w") as f:
+        f.write("stage\tkind\tsteps\twall_s\tsteps_per_s\tsimulated_ps\n")
+        for name, _, traj in STAGES:
+            st = state["stages"][name]
+            p = params[name]
+            kind = "min" if p["imin"] == 1 else "md"
+            steps = p["maxcyc"] if p["imin"] == 1 else p["nstlim"]
+            wall = st.get("wall_s", 0.0)
+            total_wall += wall
+            total_ps += steps * p["dt"] if p["imin"] != 1 else 0.0
+            rate = steps / wall if wall > 0 else 0.0
+            f.write(f"{name}\t{kind}\t{steps}\t{wall:.2f}\t{rate:.2f}\t"
+                    f"{steps * p['dt'] if p['imin'] != 1 else 0.0:.4f}\n")
+    sim_ns = total_ps / 1000.0
+    ns_day = sim_ns / (total_wall / 86400.0) if total_wall > 0 else 0.0
+    with open(os.path.join(rep, "PROVENANCE.txt"), "w") as f:
+        f.write(f"autohmd\t{VERSION}\n")
+        f.write(f"autohmd_source\tgithub.com/SFBBGroup/AutoHMD @ {AUTOHMD_COMMIT}\n")
+        f.write(f"openmm\t{mm.__version__}\n")
+        f.write(f"parmed\t{pmd.__version__}\n")
+        f.write(f"python\t{sys.version.split()[0]}\n")
+        f.write(f"platform\t{state.get('platform', '')}\n")
+        f.write(f"scale\t{a.scale}\n")
+        f.write(f"replica\t{r}\n")
+        f.write(f"seed_replica\t{state['seed_r']}\n")
+        f.write(f"seed_stages\treplica_seed*1000+stage_index\n")
+        f.write(f"total_wall_s\t{total_wall:.2f}\n")
+        f.write(f"gpu_seconds\t{total_wall:.2f}\n")
+        f.write(f"simulated_ns\t{sim_ns:.4f}\n")
+        f.write(f"ns_per_day\t{ns_day:.2f}\n")
+        f.write(f"analysis_wall_s\t{state.get('analysis_wall_s', 0.0):.2f}\n")
+        f.write("notes\t.in files are executable.sh's heredocs, scaled; "
+                "production DCDs deleted after analysis (as executable.sh does)\n")
+
+
+def run_replica(r, prepdir, outdir, a, heredocs):
+    rep = os.path.join(outdir, f"rep{r}")
+    for sub in ("out", "restart", "trajectory", "analysis"):
+        os.makedirs(os.path.join(rep, sub), exist_ok=True)
+    link = os.path.join(rep, "rep")
+    if not os.path.lexists(link):  # RMSD_plot.py reads rep/analysis/...
+        os.symlink(".", link)
+    for f in PREP_ARTIFACTS:
+        dst = os.path.join(rep, f)
+        if not os.path.exists(dst):
+            shutil.copy2(os.path.join(prepdir, f), dst)
+
+    state_path = os.path.join(rep, "state.json")
+    seed_r = a.seed + r if a.seed is not None else secrets.randbits(31)
+    if os.path.exists(state_path):
+        state = json.load(open(state_path))
+        if state["scale"] != a.scale:
+            die(f"rep{r} was run at scale {state['scale']}, not {a.scale}; "
+                "use that scale or a fresh output directory")
+        if a.seed is not None and state["seed_r"] != seed_r:
+            die(f"rep{r} was run with replica seed {state['seed_r']}, not "
+                f"{seed_r}; reuse it or use a fresh output directory")
+    else:
+        state = {"autohmd": VERSION, "autohmd_commit": AUTOHMD_COMMIT,
+                 "replica": r, "scale": a.scale, "seed_r": seed_r,
+                 "stages": {name: {"status": "pending", "steps_done": 0,
+                                   "dcd_frames": 0, "wall_s": 0.0}
+                            for name, _, _ in STAGES}}
+    for name, infile, _ in STAGES:
+        path = os.path.join(rep, infile)
+        if not os.path.exists(path):
+            with open(path, "w") as f:
+                f.write(scale_in_text(heredocs[infile], a.scale))
+    if all(s["status"] == "done" for s in state["stages"].values()) \
+            and state.get("analyzed") \
+            and os.path.exists(os.path.join(rep, f"summary_r{r}.tsv")):
+        print(f"[rep{r}] already complete; nothing to do")
+        return
+
+    prmtop = AmberPrmtopFile(os.path.join(rep, "HMR_solvated_system.prmtop"))
+    crd = AmberInpcrdFile(os.path.join(rep, "solvated_system.rst7"))
+    structure = pmd.load_file(os.path.join(rep, "HMR_solvated_system.prmtop"))
+    platform, props = pick_platform(a.platform)
+    state["platform"] = f"{platform.getName()} " + \
+        " ".join(f"{k}={v}" for k, v in props.items())
+    params = {name: parse_in_file(scale_in_text(heredocs[infile], a.scale))
+              for name, infile, _ in STAGES}
+    bundle = {"r": r, "state": state, "prmtop": prmtop,
+              "topology": prmtop.topology, "structure": structure,
+              "masses": np.array([at.mass for at in structure.atoms]),
+              "mol": None, "platform": platform, "props": props,
+              "stage_seeds": [(seed_r * 1000 + i) % 2147483647
+                              for i in range(len(STAGES))],
+              "starts": {}}
+    for idx, (name, infile, traj) in enumerate(STAGES):
+        if state["stages"][name]["status"] == "done":
+            continue
+        if idx == 0:
+            bundle["starts"][name] = {
+                "positions": crd.getPositions(asNumpy=True).value_in_unit(
+                    unit.nanometer),
+                "velocities": None,
+                "box": box_to_nm(crd.boxVectors)}
+        else:
+            prev = STAGES[idx - 1][0]
+            z = load_npz(os.path.join(rep, "restart", f"{prev}.boundary.npz"))
+            if z is None:
+                die(f"rep{r}: {name} needs {prev}'s boundary state, "
+                    "which is missing")
+            bundle["starts"][name] = z
+        run_stage(rep, idx, params[name], traj, bundle)
+        # the next stage reads its own start from the boundary npz; dropping
+        # the finished stage's start keeps ~14 sets of (pos, vel) from piling
+        # up on large solvated systems
+        del bundle["starts"][name]
+    if not state.get("analyzed"):
+        state["analysis_wall_s"] = do_analysis(rep)
+        state["analyzed"] = True
+        save_state(rep, state)
+        delete_trajectories(rep)
+    write_outputs(rep, r, state, params, a)
+    print(f"[rep{r}] complete: {rep}/summary_r{r}.tsv")
+
+
+def cmd_run(a):
+    heredocs = extract_in_files()
+    outdir = os.path.abspath(a.outdir)
+    if a.dry_run:
+        os.makedirs(outdir, exist_ok=True)
+        for _, infile, _ in STAGES:
+            with open(os.path.join(outdir, infile), "w") as f:
+                f.write(scale_in_text(heredocs[infile], a.scale))
+        print(f"[dry-run] wrote {len(STAGES)} .in files at scale {a.scale} "
+              f"into {outdir}")
+        return
+    if not (0.0 < a.scale <= 1.0):
+        die("--scale must be in (0, 1]; 1.0 is AutoHMD's full ladder")
+    prepdir = os.path.abspath(a.prepdir)
+    for f in PREP_ARTIFACTS:
+        if not os.path.isfile(os.path.join(prepdir, f)):
+            die(f"{prepdir} is missing {f}; run `autohmd prepare` first")
+    os.makedirs(outdir, exist_ok=True)
+    reps = [a.only] if a.only is not None else list(range(a.replicas))
+    for r in reps:
+        run_replica(r, prepdir, outdir, a, heredocs)
+
+
+def main():
+    ap = argparse.ArgumentParser(
+        prog="autohmd",
+        description="AutoHMD's antibody-antigen preparation and heated-MD "
+                    "ladder (OpenMM engine). See the tool's SKILL.md.")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+
+    p = sub.add_parser("prepare", help="prepare a complex PDB: protonation, "
+                                        "capping, tleap ff19SB+OPC, 0.15 M ions, HMR")
+    p.add_argument("input", help="input PDB, two or more chains")
+    p.add_argument("prepdir", help="output directory for the prepared system")
+    p.add_argument("--antibody-chains",
+                   help="comma-separated chains capped NME-only (default: H,L "
+                        "when both are present, else required)")
+    p.add_argument("--antigen-chains",
+                   help="comma-separated chains capped ACE+NME (default: the rest)")
+    p.set_defaults(func=cmd_prepare)
+
+    p = sub.add_parser("run", help="run the heated-MD ladder and iRMSD analysis")
+    p.add_argument("prepdir", help="directory `prepare` wrote")
+    p.add_argument("outdir", help="output directory (rep0/, rep1/, rep2/)")
+    p.add_argument("--replicas", type=int, default=3,
+                   help="number of replicas (default 3, AutoHMD's queue)")
+    p.add_argument("--only", type=int,
+                   help="run only replica N (0-based)")
+    p.add_argument("--seed", type=int,
+                   help="replica N uses seed+N; stage seeds derive from it")
+    p.add_argument("--scale", type=float, default=1.0,
+                   help="scale the ladder's lengths (nstlim, maxcyc, ntwr, the "
+                        "TEMP0 ramp); 1.0 is AutoHMD's full protocol")
+    p.add_argument("--platform", choices=["auto", "cuda", "cpu"], default="auto")
+    p.add_argument("--dry-run", action="store_true",
+                   help="write the ladder's .in files only, no GPU work")
+    p.set_defaults(func=cmd_run)
+
+    a = ap.parse_args()
+    a.func(a)
+
+
+if __name__ == "__main__":
+    main()
