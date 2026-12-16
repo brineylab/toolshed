@@ -61,19 +61,9 @@ The `.in` files' comments say "5 ns"; the nstlim values above are what the files
 
 ## Compute
 
-One GPU. The image is 2.9 GB. CUDA 12.9, driver R575 or newer.
+One GPU per replica. CUDA 12.9, so an NVIDIA driver R575 or newer.
 
-Measured on one NVIDIA B200 (driver 580) by the tool's own test (its record is `results/autohmd/1.0.0.txt`), on AutoHMD's own example `8ath_1_100w.pdb` (392 residues: Fv of 118 + 106, antigen of 168; 248,961 atoms solvated) and on barnase-barstar `1brs_AD.pdb` (195 residues, 2 chains, 103,260 atoms solvated):
-
-| job | system | B200 |
-| --- | --- | --- |
-| full ladder, scale 1.0 (24M steps, 76.5 ns) | 248,961 atoms | measured ns/day below |
-| full ladder, scale 1.0 | 103,260 atoms | measured ns/day below |
-| `prepare` | 392 residues | ~4 min |
-| `prepare` | 175 residues | ~2 min |
-| analysis (cpptraj + plot, 5,600 frames) | 392 residues | ~2 min |
-
-(The B200 rates from the test record fill this table; the local CPU figure, for scale, is ~1 ns/day on 88 cores for the 249k-atom system.)
+The full ladder is 24,000,000 steps, 76.5 ns of simulation: 6.5 ns of equilibration at dt 1 fs, then 70 ns of heated production at dt 4 fs (hydrogen masses repartitioned). Every replica's `PROVENANCE.txt` records its measured `ns_per_day` and `gpu_seconds`, and the tool's own test record, `results/autohmd/1.0.0.txt`, holds what the test measured on one NVIDIA B200 at both fixture sizes — AutoHMD's own example `8ath_1_100w.pdb` (392 residues: Fv of 118 + 106, antigen of 168; 248,961 atoms solvated) and barnase-barstar `1brs_AD.pdb` (195 residues, two chains; 103,260 atoms solvated) — including the per-stage steps/s its log prints. Size a full-scale run from those rates: 76.5 ns divided by the measured rate, hours per replica on a B200 at these sizes. Preparation is CPU-only and takes minutes at these sizes; the cpptraj iRMSD analysis and the plot add a few minutes over the ladder's frames.
 
 ## Running it
 
