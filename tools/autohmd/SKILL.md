@@ -2,11 +2,11 @@
 name: autohmd
 description: "Heated Molecular Dynamics (HMD) validation of protein-complex binding poses, AutoHMD's protocol (Souza et al., Bioinformatics 2026, btag757) with the MD engine replaced by OpenMM: `autohmd prepare` runs AutoHMD's exact preparation (pdb2pqr 3.6.1/PROPKA at pH 7.4, pdb-tools, capping, tleap ff19SB + OPC, 12 A octahedral box, 0.15 M ions, hydrogen mass repartitioning) and `autohmd run` its staged ladder (two minimizations, 0-to-310 K heating, water-density equilibration, the 10/1/0.1 kcal/mol/A^2 restrained ladder, then production at 310 K 30 ns, 330 K 12.5 ns, 360 K 12.5 ns, 390 K 15 ns), ending in AutoHMD's own cpptraj iRMSD analysis and plot. Reach for it to test whether a predicted antibody-antigen pose (or any protein-protein pose) is native-like: near-native poses keep their interface under heating, wrong ones dissociate. Not for small molecules, nucleic acids or ligands."
 metadata:
-  version: 1.0.0
+  version: 1.0.1
 ---
 # autohmd
 
-Image: `ghcr.io/brineylab/toolshed/autohmd:1.0.0`
+Image: `ghcr.io/brineylab/toolshed/autohmd:1.0.1`
 
 AutoHMD (github.com/SFBBGroup/AutoHMD, commit `29df06855d5e00e9852f4235c6f6a4d6c85b3949`, MIT), vendored whole at `/opt/autohmd/AutoHMD`, drives AmberTools preparation and a pmemd.cuda MD ladder through HTCondor. pmemd.cuda's Amber license bars redistribution, so **this image runs the identical protocol on OpenMM 8.6.1 (CUDA, mixed precision) instead** and ships no pmemd at all; every deviation that follows from that substitution is listed under *Gotchas*. The two verbs are the shed's wrapper, `autohmd`: `prepare` reproduces AutoHMD's `prepare_autohMD.sh` command for command, and `run` executes the 14-stage ladder parsed live from the `.in` heredocs of AutoHMD's own `submit/executable.sh` — the stage order, dt, nstlim, restraint masks, temperatures, Langevin friction and Berendsen barostat settings are read from those files, never restated in the wrapper. AutoHMD's own `compactTraj_CalcRmsd.py` and `RMSD_plot.py` finish each replica.
 
@@ -63,7 +63,7 @@ The `.in` files' comments say "5 ns"; the nstlim values above are what the files
 
 One GPU per replica. CUDA 12.9, so an NVIDIA driver R575 or newer.
 
-The full ladder is 24,000,000 steps, 76.5 ns of simulation: 6.5 ns of equilibration at dt 1 fs, then 70 ns of heated production at dt 4 fs (hydrogen masses repartitioned). Every replica's `PROVENANCE.txt` records its measured `ns_per_day` and `gpu_seconds`, and the tool's own test record, `results/autohmd/1.0.0.txt`, holds what the test measured on one NVIDIA B200 at both fixture sizes — AutoHMD's own example `8ath_1_100w.pdb` (392 residues: Fv of 118 + 106, antigen of 168; 248,961 atoms solvated) and barnase-barstar `1brs_AD.pdb` (195 residues, two chains; 103,260 atoms solvated) — including the per-stage steps/s its log prints. Size a full-scale run from those rates: 76.5 ns divided by the measured rate, hours per replica on a B200 at these sizes. Preparation is CPU-only and takes minutes at these sizes; the cpptraj iRMSD analysis and the plot add a few minutes over the ladder's frames.
+The full ladder is 24,000,000 steps, 76.5 ns of simulation: 6.5 ns of equilibration at dt 1 fs, then 70 ns of heated production at dt 4 fs (hydrogen masses repartitioned). Every replica's `PROVENANCE.txt` records its measured `ns_per_day` and `gpu_seconds`, and the tool's own test record, `results/autohmd/1.0.1.txt`, holds what the test measured on one NVIDIA B200 at both fixture sizes — AutoHMD's own example `8ath_1_100w.pdb` (392 residues: Fv of 118 + 106, antigen of 168; 248,961 atoms solvated) and barnase-barstar `1brs_AD.pdb` (195 residues, two chains; 103,260 atoms solvated) — including the per-stage steps/s its log prints. Size a full-scale run from those rates: 76.5 ns divided by the measured rate, hours per replica on a B200 at these sizes. Preparation is CPU-only and takes minutes at these sizes; the cpptraj iRMSD analysis and the plot add a few minutes over the ladder's frames.
 
 ## Running it
 
@@ -71,15 +71,15 @@ On a laptop, from the directory holding the complex:
 
 ```bash
 podman run --rm --device nvidia.com/gpu=all -v "$PWD":/work -w /work \
-  ghcr.io/brineylab/toolshed/autohmd:1.0.0 autohmd prepare 8ath_1_100w.pdb prep/
+  ghcr.io/brineylab/toolshed/autohmd:1.0.1 autohmd prepare 8ath_1_100w.pdb prep/
 podman run --rm --device nvidia.com/gpu=all -v "$PWD":/work -w /work \
-  ghcr.io/brineylab/toolshed/autohmd:1.0.0 autohmd run prep/ hmd/ --seed 1
+  ghcr.io/brineylab/toolshed/autohmd:1.0.1 autohmd run prep/ hmd/ --seed 1
 ```
 
 On a Slurm cluster with pyxis. The full ladder is hours (see Compute); the same line resumes a preempted run from its checkpoint:
 
 ```bash
-srun --gres=gpu:1 --time=12:00:00 --container-image=ghcr.io#brineylab/toolshed/autohmd:1.0.0 \
+srun --gres=gpu:1 --time=12:00:00 --container-image=ghcr.io#brineylab/toolshed/autohmd:1.0.1 \
   --container-mounts="$PWD":/work --container-workdir=/work \
   autohmd run prep/ hmd/ --seed 1
 ```
@@ -96,7 +96,7 @@ srun --gres=gpu:1 --time=12:00:00 --container-image=ghcr.io#brineylab/toolshed/a
 - **iRMSD is against the input pose, not a native structure** — AutoHMD's criterion is stability under heating, so it needs no reference. The interface is defined in the initial structure (any atom within 8 Å of the partner) and its CA atoms are best-fit; the mean-iRMSD cutoff the paper derives (2.52 Å, high-quality-vs-incorrect, 90% accuracy) and the std-iRMSD cutoff at the acceptable-versus-incorrect boundary (1.14 Å) are applied by you, downstream, not by this tool.
 - `RMSD_plot.py` hardcodes 5,600 frames over 70 ns; at `--scale` below 1 the PNG's time axis is stretched (the dat file is frame-indexed and correct). Its vertical lines sit at 30/42.5/55 ns, the stage boundaries.
 - The partners are told apart by their caps: fragments starting with ACE are antigen, the two NME-only fragments are antibody. `prepare`'s role flags exist to keep that true for non-antibody inputs; an uncapped input (capping failed, warned) makes AutoHMD's analysis see no antigen and fail — rerun `prepare`, do not push on.
-- `1brs_AD.pdb`, the test's second fixture, crosses the path 8ath cannot: a two-chain complex with no `H`/`L` chains, which needs the role flags. 8ath itself is the size the tool takes seriously (248,961 atoms); the test runs both at `--scale 0.001`, the smallest scale that still writes a frame from every production temperature. 8ath's leg runs through the wrapper's own `cmd_run()` via `test/instrumented_arm.py`, which patches OpenMM to log every minimization (iterations, PE, max|force|) and every step chunk (target T, PE, KE) into `hmd8ath/instrumented.json` — the energy trace a divergence would need; the hooks are diagnostics only and cannot fail the ladder. The test kills 1brs's ladder mid-MD (polling `state.json` for an inflight stage, then SIGTERM) to exercise the resume (checkpoint restore, torn-DCD truncation) before finishing it; it also checks the extracted `.in` files byte-match the pinned fixtures, that a scaled run's maxcyc stays at the 500 floor, and that a rerun of a finished replica changes nothing.
+- `1brs_AD.pdb`, the test's second fixture, crosses the path 8ath cannot: a two-chain complex with no `H`/`L` chains, which needs the role flags. 8ath itself is the size the tool takes seriously (248,961 atoms); the test runs both at `--scale 0.001`, the smallest scale that still writes a frame from every production temperature. 8ath's leg runs through the wrapper's own `cmd_run()` via `test/diagnose_heat.py`, which patches OpenMM to log every minimization (iterations, PE, max|force|) and every step chunk (target T, PE, KE) into `hmd8ath/diagnose_heat.json` — the energy trace a divergence needs — and, before `heat_2` first steps, probes the state that stage opens with: the boundary handoff from stage `min`, what the restraint masks really select, heat_2's potential energy split into physical and restraint contributions (plus no-restraint, no-CMM-remover, bare and CPU-platform variants), and stage 1's restraint energy. Both of this tool's first two smoke runs died in `heat_2` with NaN coordinates and a first-chunk PE of +71e6 kJ/mol, so the test refuses to pass while that static jump reproduces. The hooks are diagnostics only and cannot fail the ladder. The test kills 1brs's ladder mid-MD (polling `state.json` for an inflight stage, then SIGTERM) to exercise the resume (checkpoint restore, torn-DCD truncation) before finishing it; it also checks the extracted `.in` files byte-match the pinned fixtures, that a scaled run's maxcyc stays at the 500 floor, and that a rerun of a finished replica changes nothing.
 - The ladder runs at two timesteps by AutoHMD's own files: dt 1 fs through equilibration, dt 4 fs (hydrogen mass repartitioned) in production. The 4 fs claim in the paper covers production only.
 - One replica is one process on one GPU; replicas are separate directories, so any number can share a node's GPUs. Nothing in the wrapper parallelizes within a replica.
 - Preparation is CPU-only and needs no GPU (`--platform cpu` for the ladder on a CPU-only host is ~1 ns/day at this size — a full ladder on CPU is not practical).

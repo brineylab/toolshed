@@ -12,9 +12,12 @@
 # prepare stops on an already-prepared directory and caps the termini
 # (AutoHMD's analysis reads the caps); prepare on both fixtures (8ath by the
 # H/L default, 1brs by the flags); the 14-stage ladder on 8ath straight
-# through, driven through the wrapper's own cmd_run() by instrumented_arm.py
-# (which records every minimization and every step chunk's energies, so a
-# divergence leaves a trace in hmd8ath/instrumented.json), and on 1brs
+# through, driven through the wrapper's own cmd_run() by diagnose_heat.py
+# (which probes the state heat_2 opens with -- both smoke attempts died
+# there, NaN coordinates and a first-chunk PE of +71e6 kJ/mol -- and
+# records every minimization and every step chunk's energies into
+# hmd8ath/diagnose_heat.json, so a divergence leaves a trace and a
+# reproduced static PE jump fails the test), and on 1brs
 # killed mid-ladder then resumed, both at --scale 0.001 (the smallest scale
 # that still writes a frame from every production temperature), one replica,
 # seed 1, CUDA with a CPU fallback; that every documented output exists and
@@ -74,17 +77,17 @@ if autohmd prepare 8ath_1_100w.pdb "$T/prep8ath" 2> "$T/again.err"; then
     fail "prepare accepted an already-prepared directory"
 fi
 
-# --- the ladder: 8ath straight through, instrumented (the same cmd_run()
-# the CLI uses, plus an energy trace: what a NaN would need and the first
-# attempt could not give)
-python3 -I instrumented_arm.py "$T/prep8ath" "$T/hmd8ath" --platform "$PLATFORM"
-python3 -I - "$T/hmd8ath/instrumented.json" <<'PY'
+# --- the ladder: 8ath straight through, diagnosed (the same cmd_run() the
+# CLI uses, plus the heat_2 probe and an energy trace: what a NaN needs and
+# the first two attempts could not give)
+python3 -I diagnose_heat.py "$T/prep8ath" "$T/hmd8ath" --platform "$PLATFORM"
+python3 -I - "$T/hmd8ath/diagnose_heat.json" <<'PY'
 import json
 import sys
 
 trace = json.load(open(sys.argv[1]))
 mins, steps = trace["minimizations"], trace["steps"]
-if not mins and not steps:
+if not trace["hooks_attached"]:
     print("test: WARNING: the ladder ran uninstrumented (no hooks attached); "
           "the .in-file checks above still cover the maxcyc floor",
           file=sys.stderr)
@@ -106,10 +109,22 @@ for m in mins:
 bad = [s for s in steps if not s.get("ok", False)]
 if bad:
     sys.exit(f"FAIL: {len(bad)} step chunks failed, last: {bad[-1]}")
-print(f"test: instrumented ladder: 3 minimizations at 500 iterations "
-      f"(PE {mins[0]['pe_before_kJ_mol']:.3g} -> {mins[0]['pe_after_kJ_mol']:.3g} "
-      f"kJ/mol on the first), {len(steps)} step chunks, all finite",
-      file=sys.stderr)
+probe = trace.get("probe") or {}
+if probe.get("verdict") == "static-jump":
+    sys.exit(f"FAIL: the probe reproduced heat_2's static PE jump: "
+             f"{probe.get('verdict_detail')}")
+print(f"test: diagnosed ladder: 3 minimizations at 500 iterations "
+      f"(PE {mins[0]['pe_before_kJ_mol']:.3g} -> "
+      f"{mins[0]['pe_after_kJ_mol']:.3g} kJ/mol on the first), "
+      f"{len(steps)} step chunks, all finite", file=sys.stderr)
+if probe.get("verdict") == "static-clean":
+    phy = probe.get("physics") or {}
+    if "pe_full_total_kJ_mol" in phy:
+        print(f"test: heat_2 opens at PE "
+              f"{phy['pe_full_total_kJ_mol']:.6g} kJ/mol "
+              f"(delta vs stage min's end "
+              f"{probe['delta_full_minus_stage_min_end_kJ_mol']:+.3g})",
+              file=sys.stderr)
 PY
 
 # --- 1brs killed mid-ladder: poll state.json until an MD stage is inflight
