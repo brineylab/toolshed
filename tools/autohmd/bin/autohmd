@@ -34,7 +34,7 @@ from openmm import (Context, CMMotionRemover, CustomExternalForce,
 from openmm.app import (AmberInpcrdFile, AmberPrmtopFile, DCDFile, HBonds,
                         PME)
 
-VERSION = "1.0.2"
+VERSION = "1.0.3"
 AUTOHMD_SRC = "/opt/autohmd/AutoHMD"
 AUTOHMD_COMMIT = "29df06855d5e00e9852f4235c6f6a4d6c85b3949"
 PREP_SCRIPTS = f"{AUTOHMD_SRC}/prepare/scripts"
@@ -613,7 +613,7 @@ def run_stage(rep, idx, p, traj, bundle):
     chk_path = os.path.join(rep, "restart", f"{name}.inflight.chk")
     refs_path = os.path.join(rep, "restart", f"{name}.inflight.refs.npz")
     if st["status"] == "inflight" and os.path.exists(chk_path):
-        context.setCheckpoint(open(chk_path, "rb").read())
+        context.loadCheckpoint(open(chk_path, "rb").read())
         resume = True
         if force is not None:
             saved = load_npz(refs_path)

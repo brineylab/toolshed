@@ -2,11 +2,11 @@
 name: autohmd
 description: "Heated Molecular Dynamics (HMD) validation of protein-complex binding poses, AutoHMD's protocol (Souza et al., Bioinformatics 2026, btag757) with the MD engine replaced by OpenMM: `autohmd prepare` runs AutoHMD's exact preparation (pdb2pqr 3.6.1/PROPKA at pH 7.4, pdb-tools, capping, tleap ff19SB + OPC, 12 A octahedral box, 0.15 M ions, hydrogen mass repartitioning) and `autohmd run` its staged ladder (two minimizations, 0-to-310 K heating, water-density equilibration, the 10/1/0.1 kcal/mol/A^2 restrained ladder, then production at 310 K 30 ns, 330 K 12.5 ns, 360 K 12.5 ns, 390 K 15 ns), ending in AutoHMD's own cpptraj iRMSD analysis and plot. Reach for it to test whether a predicted antibody-antigen pose (or any protein-protein pose) is native-like: near-native poses keep their interface under heating, wrong ones dissociate. Not for small molecules, nucleic acids or ligands."
 metadata:
-  version: 1.0.2
+  version: 1.0.3
 ---
 # autohmd
 
-Image: `ghcr.io/brineylab/toolshed/autohmd:1.0.2`
+Image: `ghcr.io/brineylab/toolshed/autohmd:1.0.3`
 
 AutoHMD (github.com/SFBBGroup/AutoHMD, commit `29df06855d5e00e9852f4235c6f6a4d6c85b3949`, MIT), vendored whole at `/opt/autohmd/AutoHMD`, drives AmberTools preparation and a pmemd.cuda MD ladder through HTCondor. pmemd.cuda's Amber license bars redistribution, so **this image runs the identical protocol on OpenMM 8.6.1 (CUDA, mixed precision) instead** and ships no pmemd at all; every deviation that follows from that substitution is listed under *Gotchas*. The two verbs are the shed's wrapper, `autohmd`: `prepare` reproduces AutoHMD's `prepare_autohMD.sh` command for command, and `run` executes the 14-stage ladder parsed live from the `.in` heredocs of AutoHMD's own `submit/executable.sh` — the stage order, dt, nstlim, restraint masks, temperatures, Langevin friction and Berendsen barostat settings are read from those files, never restated in the wrapper. AutoHMD's own `compactTraj_CalcRmsd.py` and `RMSD_plot.py` finish each replica.
 
@@ -63,7 +63,7 @@ The `.in` files' comments say "5 ns"; the nstlim values above are what the files
 
 One GPU per replica. CUDA 12.9, so an NVIDIA driver R575 or newer.
 
-The full ladder is 24,000,000 steps, 76.5 ns of simulation: 6.5 ns of equilibration at dt 1 fs, then 70 ns of heated production at dt 4 fs (hydrogen masses repartitioned). Every replica's `PROVENANCE.txt` records its measured `ns_per_day` and `gpu_seconds`, and the tool's own test record, `results/autohmd/1.0.2.txt`, holds what the test measured on one NVIDIA B200 at both fixture sizes — AutoHMD's own example `8ath_1_100w.pdb` (392 residues: Fv of 118 + 106, antigen of 168; 248,961 atoms solvated) and barnase-barstar `1brs_AD.pdb` (195 residues, two chains; 103,260 atoms solvated) — including the per-stage steps/s its log prints. Size a full-scale run from those rates: 76.5 ns divided by the measured rate, hours per replica on a B200 at these sizes. Preparation is CPU-only and takes minutes at these sizes; the cpptraj iRMSD analysis and the plot add a few minutes over the ladder's frames.
+The full ladder is 24,000,000 steps, 76.5 ns of simulation: 6.5 ns of equilibration at dt 1 fs, then 70 ns of heated production at dt 4 fs (hydrogen masses repartitioned). Every replica's `PROVENANCE.txt` records its measured `ns_per_day` and `gpu_seconds`, and the tool's own test record, `results/autohmd/1.0.3.txt`, holds what the test measured on one NVIDIA B200 at both fixture sizes — AutoHMD's own example `8ath_1_100w.pdb` (392 residues: Fv of 118 + 106, antigen of 168; 248,961 atoms solvated) and barnase-barstar `1brs_AD.pdb` (195 residues, two chains; 103,260 atoms solvated) — including the per-stage steps/s its log prints. Size a full-scale run from those rates: 76.5 ns divided by the measured rate, hours per replica on a B200 at these sizes. Preparation is CPU-only and takes minutes at these sizes; the cpptraj iRMSD analysis and the plot add a few minutes over the ladder's frames.
 
 ## Running it
 
@@ -71,15 +71,15 @@ On a laptop, from the directory holding the complex:
 
 ```bash
 podman run --rm --device nvidia.com/gpu=all -v "$PWD":/work -w /work \
-  ghcr.io/brineylab/toolshed/autohmd:1.0.2 autohmd prepare 8ath_1_100w.pdb prep/
+  ghcr.io/brineylab/toolshed/autohmd:1.0.3 autohmd prepare 8ath_1_100w.pdb prep/
 podman run --rm --device nvidia.com/gpu=all -v "$PWD":/work -w /work \
-  ghcr.io/brineylab/toolshed/autohmd:1.0.2 autohmd run prep/ hmd/ --seed 1
+  ghcr.io/brineylab/toolshed/autohmd:1.0.3 autohmd run prep/ hmd/ --seed 1
 ```
 
 On a Slurm cluster with pyxis. The full ladder is hours (see Compute); the same line resumes a preempted run from its checkpoint:
 
 ```bash
-srun --gres=gpu:1 --time=12:00:00 --container-image=ghcr.io#brineylab/toolshed/autohmd:1.0.2 \
+srun --gres=gpu:1 --time=12:00:00 --container-image=ghcr.io#brineylab/toolshed/autohmd:1.0.3 \
   --container-mounts="$PWD":/work --container-workdir=/work \
   autohmd run prep/ hmd/ --seed 1
 ```
