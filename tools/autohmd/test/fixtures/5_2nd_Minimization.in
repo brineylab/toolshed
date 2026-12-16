@@ -1,0 +1,8 @@
+&cntrl
+ imin = 1,
+ maxcyc = 10000,
+ ncyc = 0,
+ ntr=1,
+ restraintmask='@N,CA,C,O',
+ restraint_wt=10.0,
+&end

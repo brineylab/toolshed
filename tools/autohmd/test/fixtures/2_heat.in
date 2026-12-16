@@ -1,0 +1,35 @@
+Heating at V constant
+ &cntrl
+ cut=8.0,
+ ntt=3,
+ gamma_ln=1.0,
+ ntc=2,
+ ntf=2,
+ tol=0.00001
+
+ imin=0,
+ ig=-1,
+ ntx=1,
+ ntxo=2,
+ irest=0,
+ tempi=0.0,
+ temp0=310.0,
+ dt=0.001,
+ nstlim=500000,
+
+ ntb=1,
+ ntp=0,
+
+ ntpr=500,
+ ntwx=500,
+ ntwr=2500,
+ nscm=1000,
+
+ nmropt=1,
+ ntr=1,restraintmask='!:WAT&!@H=',
+ restraint_wt=100.0,
+/
+ &wt type='REST', istep1=0, istep2=0, value1=1.0, value2=1.0 /
+ &wt type='TEMP0', istep1=0, istep2=500000, value1=0.0, value2=310.0 /
+ &wt type='END',
+/

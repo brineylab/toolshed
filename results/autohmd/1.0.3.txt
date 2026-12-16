@@ -1,0 +1,2340 @@
+---
+tool: autohmd
+version: 1.0.3
+image: ghcr.io/brineylab/toolshed/autohmd@sha256:32125d58f3e4450822f3f53c464b74504ecca344d7a48589ae5f4baf9f89f102
+digest: sha256:32125d58f3e4450822f3f53c464b74504ecca344d7a48589ae5f4baf9f89f102
+runner: sbatch --partition=flyloft --gres=gpu:1 --time=00:30:00
+host: sunk.6af0ac-eu-south-03b-briney-b200.coreweave.app
+started: 2026-12-16T01:57:45Z
+exit: 0
+---
+Job 26031: SUNK job dashboard: https://cks-grafana.coreweave.com/d/slurm-job-metrics/slurm-job-metrics?var-slurm_cluster=slurm&var-job_id=26031
+pyxis: importing docker image: ghcr.io#brineylab/toolshed/autohmd@sha256:32125d58f3e4450822f3f53c464b74504ecca344d7a48589ae5f4baf9f89f102
+pyxis: imported docker image: ghcr.io#brineylab/toolshed/autohmd@sha256:32125d58f3e4450822f3f53c464b74504ecca344d7a48589ae5f4baf9f89f102
+node: slurm-b200-204-171
+GPU 0: NVIDIA B200 (UUID: GPU-3e96b60c-79f4-e00d-115b-e798f68a9b9b)
+[dry-run] wrote 14 .in files at scale 1.0 into /tmp/autohmd.bDkxnW/full
+[dry-run] wrote 14 .in files at scale 0.001 into /tmp/autohmd.bDkxnW/smoke
+Processing: valid_fixed.pdb
+Threshold for gap: >1
+--------------------------------------------------
+Gap detected in chain L: residue 94 -> 96
+
+File processed: valid_with_ter.pdb
+Total gaps found: 1
+INFO:PDB2PQR v3.6.1: biomolecular structure conversion software.
+INFO:Please cite:  Jurrus E, et al.  Improvements to the APBS biomolecular solvation software suite.  Protein Sci 27 112-128 (2018).
+INFO:Please cite:  Dolinsky TJ, et al.  PDB2PQR: expanding and upgrading automated preparation of biomolecular structures for molecular simulations. Nucleic Acids Res 35 W522-W525 (2007).
+INFO:Checking and transforming input arguments.
+INFO:Loading topology files.
+INFO:Loading molecule: renumbered.pdb
+INFO:Setting up molecule.
+INFO:Created biomolecule object with 392 residues and 3733 atoms.
+INFO:Setting termini states for biomolecule chains.
+INFO:Loading forcefield.
+INFO:Loading hydrogen topology definitions.
+WARNING:Missing atom N in residue MET B 226
+WARNING:Missing atom OXT in residue ARG B 393
+WARNING:Missing atom OXT in residue SER H 118
+WARNING:Missing atom N in residue ASP L 119
+WARNING:Missing atom OXT in residue LYS L 225
+WARNING:Missing atom N in residue MET B 226
+WARNING:Missing atom OXT in residue ARG B 393
+WARNING:Missing atom OXT in residue SER H 118
+WARNING:Missing atom N in residue ASP L 119
+WARNING:Missing atom OXT in residue LYS L 225
+INFO:Attempting to repair 5 missing atoms in biomolecule.
+WARNING:Missing atom N in residue MET B 226
+WARNING:Missing atom OXT in residue ARG B 393
+WARNING:Missing atom OXT in residue SER H 118
+WARNING:Missing atom N in residue ASP L 119
+WARNING:Missing atom OXT in residue LYS L 225
+INFO:Added atom N to residue MET B 226 at coordinates -27.912, 11.541, 10.073
+INFO:Added atom OXT to residue ARG B 393 at coordinates -37.995, -15.142, 5.935
+INFO:Added atom OXT to residue SER H 118 at coordinates 43.256, -4.826, -9.861
+INFO:Added atom N to residue ASP L 119 at coordinates 8.555, -2.305, -13.264
+INFO:Added atom OXT to residue LYS L 225 at coordinates 25.988, 28.524, 5.000
+INFO:Updating disulfide bridges.
+INFO:Debumping biomolecule.
+WARNING:WARNING: Unable to debump ASP L 119
+INFO:Assigning titration states with PROPKA.
+INFO:
+propka3.5.1                                                                                  2026-12-16
+
+-------------------------------------------------------------------------------
+--                                                                           --
+--  PROPKA: A PROTEIN PKA PREDICTOR                                          --
+--                                                                           --
+--  VERSION 1.0,  04/25/2004,  IOWA CITY                                     --
+--  BY HUI LI                                                                --
+--                                                                           --
+--  VERSION 2.0,  11/05/2007, IOWA CITY/COPENHAGEN                           --
+--  BY DELPHINE C. BAS AND DAVID M. ROGERS                                   --
+--                                                                           --
+--  VERSION 3.0,  01/06/2011, COPENHAGEN                                     --
+--  BY MATS H.M. OLSSON AND CHRESTEN R. SONDERGARD                           --
+--                                                                           --
+--  VERSION 3.1,  07/01/2011, COPENHAGEN                                     --
+--  BY CHRESTEN R. SONDERGARD AND MATS H.M. OLSSON                           --
+--                                                                           --
+--  VERSION 3.2,  06/17/2020, PLANET EARTH                                   --
+--  SEE ABOVE FOR AUTHORS                                                    --
+--                                                                           --
+-------------------------------------------------------------------------------
+
+
+-------------------------------------------------------------------------------
+References:
+
+Very Fast Empirical Prediction and Rationalization of Protein pKa Values.
+Hui Li, Andrew D. Robertson and Jan H. Jensen. PROTEINS: Structure, Function,
+and Bioinformatics. 61:704-721 (2005)
+
+Very Fast Prediction and Rationalization of pKa Values for Protein-Ligand
+Complexes.  Delphine C. Bas, David M. Rogers and Jan H. Jensen.  PROTEINS:
+Structure, Function, and Bioinformatics 73:765-783 (2008)
+
+PROPKA3: Consistent Treatment of Internal and Surface Residues in Empirical
+pKa predictions.  Mats H.M. Olsson, Chresten R. Sondergard, Michal Rostkowski,
+and Jan H. Jensen.  Journal of Chemical Theory and Computation, 7(2):525-537
+(2011)
+
+Improved Treatment of Ligands and Coupling Effects in Empirical Calculation
+and Rationalization of pKa Values.  Chresten R. Sondergaard, Mats H.M. Olsson,
+Michal Rostkowski, and Jan H. Jensen.  Journal of Chemical Theory and
+Computation, (2011)
+-------------------------------------------------------------------------------
+
+
+
+INFO:Coupling map:
+Covalent coupling map for Conformation container 1A with 3588 atoms and 1002 groups
+            ASP 119 L | N+  119 L | 
+ASP 119 L             |     X     | 
+N+  119 L       X     |           | 
+INFO:Calculating pKas for Conformation container 1A with 3588 atoms and 1002 groups
+INFO:Removing penalised groups!!!
+INFO:pKa determinants:
+
+---------  -----   ------   ---------------------    --------------    --------------    --------------
+                            DESOLVATION  EFFECTS       SIDECHAIN          BACKBONE        COULOMBIC
+ RESIDUE    pKa    BURIED     REGULAR      RE        HYDROGEN BOND     HYDROGEN BOND      INTERACTION
+---------  -----   ------   ---------   ---------    --------------    --------------    --------------
+
+ASP 253 B   3.59    10 %    0.35  308   0.02    0    0.00 XXX   0 X   -0.53 ASP 253 B   -0.05 LYS 335 B
+ASP 253 B                                            0.00 XXX   0 X    0.00 XXX   0 X    0.01 GLU 333 B
+
+ASP 264 B   4.22    10 %    0.52  309   0.07    0    0.00 XXX   0 X   -0.03 LEU 265 B   -0.14 HIS 369 B
+
+ASP 268 B   3.71     0 %    0.39  264   0.00    0    0.00 XXX   0 X   -0.48 ASP 268 B    0.00 XXX   0 X
+
+ASP 285 B   4.06     0 %    0.28  264   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X   -0.01 LYS 280 B
+ASP 285 B                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.01 ARG 304 B
+
+ASP 322 B   1.89    83 %    3.20  514   0.26    0   -1.60 HIS 296 B   -0.01 ARG 294 B   -0.19 LYS 332 B
+ASP 322 B                                            0.00 XXX   0 X   -0.71 HIS 324 B   -0.28 HIS 324 B
+ASP 322 B                                            0.00 XXX   0 X   -0.71 LEU 325 B   -0.96 ARG 294 B
+ASP 322 B                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.92 HIS 296 B
+
+ASP 342 B   4.20    47 %    1.43  413   0.12    0   -0.82 THR 357 B   -0.02 ASP 342 B   -0.15 ARG 344 B
+ASP 342 B                                           -0.12 TYR 351 B    0.00 XXX   0 X   -0.04 HIS 360 B
+
+ASP 346 B   2.00     5 %    0.63  295   0.01    0   -0.85 THR 387 B   -0.16 ASP 346 B   -0.22 LYS 349 B
+ASP 346 B                                           -0.81 ARG 308 B    0.00 XXX   0 X   -0.40 ARG 308 B
+
+ASP 348 B   3.98     0 %    0.23  263   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X   -0.03 ARG 304 B
+ASP 348 B                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.02 LYS 349 B
+
+ASP 370 B   3.11     3 %    0.37  289   0.00    0   -0.68 ARG 352 B    0.00 XXX   0 X   -0.01 HIS 369 B
+ASP 370 B                                            0.00 XXX   0 X    0.00 XXX   0 X    0.03 ASP 392 B
+ASP 370 B                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.41 ARG 352 B
+
+ASP 392 B   1.32     0 %    0.81  273   0.00    0   -0.79 SER 355 B   -0.45 VAL 354 B   -0.13 ARG 352 B
+ASP 392 B                                           -0.74 ARG 388 B   -0.82 SER 355 B   -0.05 ARG 393 B
+ASP 392 B                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.30 ARG 388 B
+
+GLU 281 B   3.98     0 %    0.09   66   0.00    0   -0.61 ASN 282 B    0.00 XXX   0 X    0.00 XXX   0 X
+
+GLU 333 B   2.82     7 %    0.43  302   0.00    0   -0.85 SER 331 B    0.00 XXX   0 X   -0.42 LYS 335 B
+GLU 333 B                                           -0.85 LYS 335 B    0.00 XXX   0 X    0.00 XXX   0 X
+
+GLU 338 B   4.09     5 %    0.44  296   0.01    0   -0.85 SER 315 B    0.00 XXX   0 X    0.00 XXX   0 X
+
+GLU 386 B   4.10     8 %    0.60  303   0.01    0   -0.42 LYS 350 B    0.00 XXX   0 X   -0.00 LYS 349 B
+GLU 386 B                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.20 ARG 352 B
+GLU 386 B                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.11 ARG 388 B
+GLU 386 B                                            0.00 XXX   0 X    0.00 XXX   0 X    0.01 ASP 370 B
+GLU 386 B                                            0.00 XXX   0 X    0.00 XXX   0 X    0.06 ASP 392 B
+GLU 386 B                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.34 LYS 350 B
+
+GLU 390 B   4.83     0 %    0.18  228   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X   -0.05 ARG 308 B
+GLU 390 B                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.02 ARG 344 B
+GLU 390 B                                            0.00 XXX   0 X    0.00 XXX   0 X    0.04 ASP 342 B
+GLU 390 B                                            0.00 XXX   0 X    0.00 XXX   0 X    0.18 C-  393 B
+
+C-  393 B   3.35     0 %    0.22  156   0.00    0    0.00 XXX   0 X   -0.00 ARG 393 B   -0.14 ARG 388 B
+C-  393 B                                            0.00 XXX   0 X    0.00 XXX   0 X    0.07 ASP 392 B
+
+HIS 296 B   6.29    90 %   -2.96  533   0.00    0    1.60 ASP 322 B    0.00 XXX   0 X   -0.14 ARG 294 B
+HIS 296 B                                            0.00 XXX   0 X    0.00 XXX   0 X    0.37 ASP 148 L
+HIS 296 B                                            0.00 XXX   0 X    0.00 XXX   0 X    0.92 ASP 322 B
+
+HIS 324 B   6.20    22 %   -0.38  342   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X   -0.30 ARG 294 B
+HIS 324 B                                            0.00 XXX   0 X    0.00 XXX   0 X    0.28 ASP 322 B
+HIS 324 B                                            0.00 XXX   0 X    0.00 XXX   0 X    0.10 ASP 102 H
+
+HIS 360 B   6.26     0 %   -0.28  270   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X    0.04 ASP 342 B
+
+HIS 369 B   6.27     8 %   -0.43  304   0.00    0    0.00 XXX   0 X    0.04 SER 355 B    0.14 ASP 264 B
+HIS 369 B                                            0.00 XXX   0 X    0.00 XXX   0 X    0.01 ASP 370 B
+
+CYS 239 B  99.99     0 %    0.00    0   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X    0.00 XXX   0 X
+
+CYS 278 B  99.99     0 %    0.00    0   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X    0.00 XXX   0 X
+
+CYS 353 B  99.99     0 %    0.00    0   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X    0.00 XXX   0 X
+
+CYS 389 B  99.99     0 %    0.00    0   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X    0.00 XXX   0 X
+
+TYR 252 B  11.78    44 %    1.78  405   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X    0.00 XXX   0 X
+
+TYR 309 B  12.67    78 %    3.07  500   0.00    0    0.00 XXX   0 X   -0.54 ALA 375 B   -0.02 ARG 308 B
+TYR 309 B                                            0.00 XXX   0 X    0.00 XXX   0 X    0.05 ASP 346 B
+TYR 309 B                                            0.00 XXX   0 X    0.00 XXX   0 X    0.03 ASP 348 B
+TYR 309 B                                            0.00 XXX   0 X    0.00 XXX   0 X    0.07 TYR 376 B
+
+TYR 318 B  11.76    57 %    1.69  441   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X    0.07 ASP 253 B
+
+TYR 351 B  12.83    57 %    2.29  441   0.00    0   -0.12 THR 357 B    0.00 XXX   0 X   -0.05 ARG 344 B
+TYR 351 B                                           -0.15 GLN 391 B    0.00 XXX   0 X   -0.00 ARG 352 B
+TYR 351 B                                            0.12 ASP 342 B    0.00 XXX   0 X    0.06 GLU 390 B
+TYR 351 B                                            0.00 XXX   0 X    0.00 XXX   0 X    0.12 ASP 392 B
+TYR 351 B                                            0.00 XXX   0 X    0.00 XXX   0 X    0.56 ASP 342 B
+
+TYR 376 B  11.94    44 %    1.85  404   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X    0.25 ASP 285 B
+TYR 376 B                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.16 ARG 304 B
+
+LYS 232 B  10.21     0 %   -0.29  245   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X    0.00 XXX   0 X
+
+LYS 255 B   8.96    84 %   -3.24  516   0.00    0    0.85 ASP  57 H    0.00 XXX   0 X    0.85 ASP  57 H
+
+LYS 259 B  10.34     0 %   -0.35  282   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X    0.18 TYR  52 H
+
+LYS 280 B  10.17     0 %   -0.34  223   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X    0.01 ASP 285 B
+
+LYS 332 B   6.41   100 %   -4.09  564   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X   -0.02 ARG 294 B
+LYS 332 B                                            0.00 XXX   0 X    0.00 XXX   0 X    0.19 ASP 322 B
+LYS 332 B                                            0.00 XXX   0 X    0.00 XXX   0 X    0.03 ASP 210 L
+LYS 332 B                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.19 LYS 255 B
+
+LYS 335 B  11.04    12 %   -0.78  315   0.00    0    0.85 GLU 333 B    0.00 XXX   0 X    0.05 ASP 253 B
+LYS 335 B                                            0.00 XXX   0 X    0.00 XXX   0 X    0.42 GLU 333 B
+
+LYS 349 B  10.47     0 %   -0.21  226   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X   -0.02 ARG 308 B
+LYS 349 B                                            0.00 XXX   0 X    0.00 XXX   0 X    0.22 ASP 346 B
+LYS 349 B                                            0.00 XXX   0 X    0.00 XXX   0 X    0.02 ASP 348 B
+LYS 349 B                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.05 ARG 384 B
+LYS 349 B                                            0.00 XXX   0 X    0.00 XXX   0 X    0.00 GLU 386 B
+
+LYS 350 B  10.56     6 %   -0.62  299   0.00    0    0.42 GLU 386 B    0.00 XXX   0 X   -0.08 ARG 352 B
+LYS 350 B                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.00 ARG 384 B
+LYS 350 B                                            0.00 XXX   0 X    0.00 XXX   0 X    0.34 GLU 386 B
+
+ARG 275 B  11.74    26 %   -0.76  354   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X    0.00 XXX   0 X
+
+ARG 294 B  14.72    70 %   -1.76  477   0.00    0    0.82 ASP 102 H    0.00 XXX   0 X    0.07 ASP 148 L
+ARG 294 B                                            0.00 XXX   0 X    0.00 XXX   0 X    0.47 TYR 150 L
+ARG 294 B                                            0.00 XXX   0 X    0.00 XXX   0 X    0.32 ASP 168 L
+ARG 294 B                                            0.00 XXX   0 X    0.00 XXX   0 X    0.46 TYR 209 L
+ARG 294 B                                            0.00 XXX   0 X    0.00 XXX   0 X    0.96 ASP 322 B
+ARG 294 B                                            0.00 XXX   0 X    0.00 XXX   0 X    0.88 ASP 102 H
+
+ARG 304 B  12.40     0 %   -0.29  263   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X    0.01 ASP 285 B
+ARG 304 B                                            0.00 XXX   0 X    0.00 XXX   0 X    0.03 ASP 348 B
+ARG 304 B                                            0.00 XXX   0 X    0.00 XXX   0 X    0.16 TYR 376 B
+
+ARG 308 B  13.31     6 %   -0.46  299   0.00    0    0.81 ASP 346 B    0.00 XXX   0 X    0.02 TYR 309 B
+ARG 308 B                                            0.00 XXX   0 X    0.00 XXX   0 X    0.05 GLU 390 B
+ARG 308 B                                            0.00 XXX   0 X    0.00 XXX   0 X    0.40 ASP 346 B
+
+ARG 344 B  12.06    18 %   -0.56  332   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X    0.15 ASP 342 B
+ARG 344 B                                            0.00 XXX   0 X    0.00 XXX   0 X    0.05 TYR 351 B
+ARG 344 B                                            0.00 XXX   0 X    0.00 XXX   0 X    0.02 GLU 390 B
+ARG 344 B                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.09 ARG 308 B
+
+ARG 352 B  13.21    13 %   -0.67  318   0.00    0    0.68 ASP 370 B    0.00 XXX   0 X    0.00 TYR 351 B
+ARG 352 B                                            0.00 XXX   0 X    0.00 XXX   0 X    0.20 GLU 386 B
+ARG 352 B                                            0.00 XXX   0 X    0.00 XXX   0 X    0.13 ASP 392 B
+ARG 352 B                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.04 ARG 388 B
+ARG 352 B                                            0.00 XXX   0 X    0.00 XXX   0 X    0.41 ASP 370 B
+
+ARG 384 B  12.45     0 %   -0.05   91   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X    0.00 XXX   0 X
+
+ARG 388 B  13.50     0 %   -0.29  202   0.00    0    0.74 ASP 392 B    0.00 XXX   0 X    0.11 GLU 386 B
+ARG 388 B                                            0.00 XXX   0 X    0.00 XXX   0 X    0.14 C-  393 B
+ARG 388 B                                            0.00 XXX   0 X    0.00 XXX   0 X    0.30 ASP 392 B
+
+ARG 393 B  12.38     0 %   -0.11  100   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X    0.05 ASP 392 B
+ARG 393 B                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.06 ARG 388 B
+
+N+  226 B   7.66     0 %   -0.25  217   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X   -0.09 LYS 232 B
+
+ASP  57 H   3.59    51 %    1.43  425   0.07    0   -0.85 LYS 255 B    0.00 XXX   0 X   -0.85 LYS 255 B
+
+ASP  73 H   1.75     0 %    0.60  218   0.00    0   -0.54 SER  75 H   -0.03 THR  74 H   -0.02 LYS  23 H
+ASP  73 H                                           -0.45 THR  76 H   -0.78 SER  75 H    0.00 XXX   0 X
+ASP  73 H                                            0.00 XXX   0 X   -0.82 THR  76 H    0.00 XXX   0 X
+
+ASP  90 H   2.51    39 %    1.59  390   0.38    0   -0.31 LYS  38 H   -0.81 ARG  87 H   -0.03 LYS  63 H
+ASP  90 H                                           -0.85 LYS  67 H    0.00 XXX   0 X   -0.21 ARG  87 H
+ASP  90 H                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.51 LYS  38 H
+ASP  90 H                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.54 LYS  67 H
+
+ASP 102 H   3.33    84 %    2.52  517   0.00    0   -0.82 ARG 294 B   -0.15 VAL 103 H    0.20 ASP 322 B
+ASP 102 H                                            0.00 XXX   0 X   -0.84 ALA 104 H   -0.10 HIS 324 B
+ASP 102 H                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.40 HIS 167 L
+ASP 102 H                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.88 ARG 294 B
+
+GLU  10 H   3.82     7 %    0.53  300   0.02    0   -0.85 LYS  12 H    0.00 XXX   0 X   -0.39 LYS  12 H
+
+GLU  46 H   4.69    58 %    2.02  443   0.14    0   -0.06 LYS  38 H    0.00 XXX   0 X   -0.03 ARG  87 H
+GLU  46 H                                           -0.85 LYS  63 H    0.00 XXX   0 X    0.08 ASP  90 H
+GLU  46 H                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.53 LYS  38 H
+GLU  46 H                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.58 LYS  63 H
+
+GLU  82 H   3.57     0 %    0.30  259   0.00    0   -0.85 LYS  19 H    0.00 XXX   0 X   -0.38 LYS  19 H
+
+GLU  89 H   3.25     0 %    0.41  212   0.00    0   -0.58 ARG  87 H   -0.01 SER  88 H   -0.06 LYS  38 H
+GLU  89 H                                            0.00 XXX   0 X   -0.71 GLU  89 H   -0.04 LYS  67 H
+GLU  89 H                                            0.00 XXX   0 X    0.00 XXX   0 X    0.11 ASP  90 H
+GLU  89 H                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.38 ARG  87 H
+
+C-  118 H   2.58     0 %    0.23  120   0.00    0   -0.85 LYS  13 H    0.00 XXX   0 X    0.00 XXX   0 X
+
+HIS  35 H   2.92   100 %   -3.77  677   0.00    0    0.00 XXX   0 X    0.09 ALA  99 H   -0.35 LYS 255 B
+HIS  35 H                                            0.00 XXX   0 X    0.45 ASN 100 H    0.00 XXX   0 X
+
+CYS  22 H  99.99     0 %    0.00    0   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X    0.00 XXX   0 X
+
+CYS  96 H  99.99     0 %    0.00    0   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X    0.00 XXX   0 X
+
+TYR  27 H  12.79    74 %    3.01  489   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X   -0.29 ARG  98 H
+TYR  27 H                                            0.00 XXX   0 X    0.00 XXX   0 X    0.06 TYR  32 H
+
+TYR  32 H  10.07    32 %    0.82  371   0.00    0   -0.18 ARG  98 H    0.00 XXX   0 X   -0.57 ARG  98 H
+TYR  32 H                                            0.00 XXX   0 X    0.00 XXX   0 X    0.00 ASP 102 H
+
+TYR  52 H  10.13    28 %    1.30  359   0.00    0   -0.85 SER 256 B    0.00 XXX   0 X   -0.18 LYS 259 B
+TYR  52 H                                           -0.13 ASN 328 B    0.00 XXX   0 X    0.00 XXX   0 X
+
+TYR  60 H  10.55    38 %    1.38  387   0.00    0    0.00 XXX   0 X   -0.85 LEU  70 H    0.02 ASP  57 H
+TYR  60 H                                            0.00 XXX   0 X    0.00 XXX   0 X    0.01 GLU  82 H
+TYR  60 H                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.01 LYS  19 H
+
+TYR  80 H   9.51     0 %    0.38  265   0.00    0   -0.62 THR  76 H    0.00 XXX   0 X    0.18 ASP  73 H
+TYR  80 H                                           -0.35 THR  78 H    0.00 XXX   0 X   -0.05 LYS  19 H
+TYR  80 H                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.03 LYS  23 H
+
+TYR  94 H  13.63    78 %    2.95  500   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X    0.19 GLU  46 H
+TYR  94 H                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.00 ARG  87 H
+TYR  94 H                                            0.00 XXX   0 X    0.00 XXX   0 X    0.49 ASP  90 H
+
+TYR  95 H  11.92    46 %    1.63  411   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X    0.29 ASP 156 L
+
+TYR 107 H  10.54    13 %    0.59  317   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X   -0.06 ARG  98 H
+
+LYS  12 H  11.29     0 %   -0.45  274   0.00    0    0.85 GLU  10 H    0.00 XXX   0 X    0.39 GLU  10 H
+
+LYS  13 H  11.16     0 %   -0.19  114   0.00    0    0.85 C-  118 H    0.00 XXX   0 X    0.00 XXX   0 X
+
+LYS  19 H  11.36     1 %   -0.42  283   0.00    0    0.85 GLU  82 H    0.00 XXX   0 X    0.01 TYR  60 H
+LYS  19 H                                            0.00 XXX   0 X    0.00 XXX   0 X    0.05 TYR  80 H
+LYS  19 H                                            0.00 XXX   0 X    0.00 XXX   0 X    0.38 GLU  82 H
+
+LYS  23 H  10.12     0 %   -0.43  272   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X    0.02 ASP  73 H
+LYS  23 H                                            0.00 XXX   0 X    0.00 XXX   0 X    0.03 TYR  80 H
+
+LYS  38 H   9.51    57 %   -1.92  442   0.00    0    0.06 GLU  46 H    0.00 XXX   0 X   -0.11 ARG  87 H
+LYS  38 H                                            0.31 ASP  90 H    0.00 XXX   0 X    0.06 GLU  89 H
+LYS  38 H                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.23 LYS  63 H
+LYS  38 H                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.19 LYS  67 H
+LYS  38 H                                            0.00 XXX   0 X    0.00 XXX   0 X    0.53 GLU  46 H
+LYS  38 H                                            0.00 XXX   0 X    0.00 XXX   0 X    0.51 ASP  90 H
+
+LYS  39 H   9.86    47 %   -2.16  414   0.00    0    0.85 ASP 156 L    0.00 XXX   0 X   -0.01 LYS 160 L
+LYS  39 H                                            0.00 XXX   0 X    0.00 XXX   0 X    0.69 ASP 156 L
+
+LYS  63 H  10.91    25 %   -0.98  351   0.00    0    0.85 GLU  46 H    0.00 XXX   0 X   -0.07 ARG  87 H
+LYS  63 H                                            0.00 XXX   0 X    0.00 XXX   0 X    0.03 ASP  90 H
+LYS  63 H                                            0.00 XXX   0 X    0.00 XXX   0 X    0.58 GLU  46 H
+
+LYS  67 H  10.17    34 %   -1.62  376   0.00    0    0.85 ASP  90 H    0.00 XXX   0 X   -0.14 ARG  87 H
+LYS  67 H                                            0.00 XXX   0 X    0.00 XXX   0 X    0.04 GLU  89 H
+LYS  67 H                                            0.00 XXX   0 X    0.00 XXX   0 X    0.54 ASP  90 H
+
+ARG  87 H  13.46     0 %   -0.25  248   0.00    0    0.58 GLU  89 H    0.00 XXX   0 X    0.03 GLU  46 H
+ARG  87 H                                            0.00 XXX   0 X    0.00 XXX   0 X    0.21 ASP  90 H
+ARG  87 H                                            0.00 XXX   0 X    0.00 XXX   0 X    0.00 TYR  94 H
+ARG  87 H                                            0.00 XXX   0 X    0.00 XXX   0 X    0.38 GLU  89 H
+
+ARG  98 H  11.79    49 %   -1.80  419   0.00    0    0.18 TYR  32 H    0.00 XXX   0 X    0.29 TYR  27 H
+ARG  98 H                                            0.00 XXX   0 X    0.00 XXX   0 X    0.57 TYR  32 H
+ARG  98 H                                            0.00 XXX   0 X    0.00 XXX   0 X    0.06 TYR 107 H
+
+N+    1 H   7.75     0 %   -0.23  153   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X   -0.02 ARG  98 H
+
+ASP 135 L   2.29     0 %    0.32  204   0.00    0   -0.85 SER 132 L   -0.83 SER 132 L   -0.16 LYS 225 L
+
+ASP 146 L   3.82    35 %    1.01  379   0.00    0    0.00 XXX   0 X   -0.20 ILE 147 L   -0.03 ARG 149 L
+ASP 146 L                                            0.00 XXX   0 X   -0.73 ASP 148 L   -0.03 ARG 187 L
+
+ASP 148 L   5.35    77 %    2.52  498   0.58    0   -0.84 ASN 319 B    0.00 XXX   0 X   -0.07 ARG 294 B
+ASP 148 L                                           -0.66 TYR 150 L    0.00 XXX   0 X   -0.06 ARG 149 L
+ASP 148 L                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.37 HIS 296 B
+ASP 148 L                                            0.00 XXX   0 X    0.00 XXX   0 X    0.16 ASP 322 B
+ASP 148 L                                            0.00 XXX   0 X    0.00 XXX   0 X    0.21 ASP 146 L
+ASP 148 L                                            0.00 XXX   0 X    0.00 XXX   0 X    0.07 ASP 168 L
+
+ASP 156 L   5.24    61 %    2.33  452   0.65    0   -0.85 LYS  39 H    0.00 XXX   0 X   -0.69 LYS  39 H
+
+ASP 168 L   4.56    51 %    1.06  424   0.69    0   -0.45 THR 171 L    0.00 XXX   0 X   -0.32 ARG 294 B
+ASP 168 L                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.27 ARG 149 L
+ASP 168 L                                            0.00 XXX   0 X    0.00 XXX   0 X    0.06 ASP 322 B
+ASP 168 L                                            0.00 XXX   0 X    0.00 XXX   0 X    0.17 ASP 102 H
+ASP 168 L                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.18 HIS 167 L
+
+ASP 188 L   2.94     0 %    0.49  262   0.00    0   -0.85 LYS 142 L    0.00 XXX   0 X   -0.12 ARG 187 L
+ASP 188 L                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.38 LYS 142 L
+
+ASP 200 L   4.18    48 %    2.39  416   0.29    0   -0.14 GLN 155 L   -0.16 GLU 197 L   -0.15 LYS 157 L
+ASP 200 L                                           -1.51 ARG 179 L    0.00 XXX   0 X   -0.12 ARG 163 L
+ASP 200 L                                            0.00 XXX   0 X    0.00 XXX   0 X    0.29 GLU 199 L
+ASP 200 L                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.51 ARG 179 L
+
+ASP 210 L   5.81    72 %    2.24  484   0.60    0   -0.83 ASN 319 B    0.00 XXX   0 X   -0.03 LYS 332 B
+ASP 210 L                                           -0.43 SER 321 B    0.00 XXX   0 X    0.02 GLU 333 B
+ASP 210 L                                           -0.08 GLN 145 L    0.00 XXX   0 X    0.14 ASP 146 L
+ASP 210 L                                            0.00 XXX   0 X    0.00 XXX   0 X    0.38 ASP 148 L
+
+GLU 197 L   4.89     0 %    0.35  219   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X   -0.19 ARG 179 L
+GLU 197 L                                            0.00 XXX   0 X    0.00 XXX   0 X    0.14 GLU 199 L
+GLU 197 L                                            0.00 XXX   0 X    0.00 XXX   0 X    0.10 ASP 200 L
+
+GLU 199 L   2.87     0 %    0.44  268   0.00    0   -0.85 ARG 179 L   -0.61 GLU 199 L   -0.14 LYS 157 L
+GLU 199 L                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.06 ARG 163 L
+GLU 199 L                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.40 ARG 179 L
+
+GLU 223 L   4.82     0 %    0.37  188   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X   -0.00 LYS 221 L
+GLU 223 L                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.17 LYS 225 L
+GLU 223 L                                            0.00 XXX   0 X    0.00 XXX   0 X    0.13 C-  225 L
+
+C-  225 L   3.42     0 %    0.25  164   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X   -0.06 LYS 225 L
+C-  225 L                                            0.00 XXX   0 X    0.00 XXX   0 X    0.03 ASP 135 L
+
+HIS 167 L   5.98    58 %   -1.73  445   0.00    0    0.73 GLN 173 L    0.00 XXX   0 X   -0.09 ARG 294 B
+HIS 167 L                                            0.00 XXX   0 X    0.00 XXX   0 X    0.40 ASP 102 H
+HIS 167 L                                            0.00 XXX   0 X    0.00 XXX   0 X    0.18 ASP 168 L
+
+CYS 141 L  99.99     0 %    0.00    0   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X    0.00 XXX   0 X
+
+CYS 206 L  99.99     0 %    0.00    0   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X    0.00 XXX   0 X
+
+TYR 150 L  16.69    88 %    3.70  529   0.00    0   -0.06 ASN 319 B    0.00 XXX   0 X   -0.47 ARG 294 B
+TYR 150 L                                            0.66 ASP 148 L    0.00 XXX   0 X    0.13 ASP 102 H
+TYR 150 L                                            0.00 XXX   0 X    0.00 XXX   0 X    0.13 ASP 168 L
+TYR 150 L                                            0.00 XXX   0 X    0.00 XXX   0 X    0.38 ASP 210 L
+TYR 150 L                                            0.00 XXX   0 X    0.00 XXX   0 X    0.01 TYR 189 L
+TYR 150 L                                            0.00 XXX   0 X    0.00 XXX   0 X    0.23 TYR 209 L
+TYR 150 L                                            0.00 XXX   0 X    0.00 XXX   0 X    0.81 ASP 322 B
+TYR 150 L                                            0.00 XXX   0 X    0.00 XXX   0 X    1.18 ASP 148 L
+
+TYR 154 L  13.34   100 %    3.51  618   0.00    0   -0.34 TRP 108 H    0.00 XXX   0 X    0.17 ASP 102 H
+
+TYR 189 L  12.49    58 %    2.59  444   0.00    0    0.00 XXX   0 X   -0.40 ARG 149 L    0.46 ASP 146 L
+TYR 189 L                                            0.00 XXX   0 X   -0.21 GLY 186 L    0.18 ASP 148 L
+TYR 189 L                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.26 ARG 149 L
+TYR 189 L                                            0.00 XXX   0 X    0.00 XXX   0 X    0.03 ASP 168 L
+TYR 189 L                                            0.00 XXX   0 X    0.00 XXX   0 X    0.03 ASP 188 L
+TYR 189 L                                            0.00 XXX   0 X    0.00 XXX   0 X    0.07 ASP 210 L
+
+TYR 204 L  13.11    81 %    3.35  507   0.00    0   -0.83 GLN 155 L    0.00 XXX   0 X   -0.13 ARG 163 L
+TYR 204 L                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.17 ARG 179 L
+TYR 204 L                                            0.00 XXX   0 X    0.00 XXX   0 X    0.08 GLU 199 L
+TYR 204 L                                            0.00 XXX   0 X    0.00 XXX   0 X    0.81 ASP 200 L
+
+TYR 205 L  11.85    61 %    1.52  451   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X    0.33 ASP 156 L
+
+TYR 209 L  14.30   100 %    3.51  566   0.00    0    0.00 XXX   0 X   -0.72 ASP 168 L   -0.46 ARG 294 B
+TYR 209 L                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.04 ARG 149 L
+TYR 209 L                                            0.00 XXX   0 X    0.00 XXX   0 X    0.26 TYR 154 L
+TYR 209 L                                            0.00 XXX   0 X    0.00 XXX   0 X    0.03 TYR 189 L
+TYR 209 L                                            0.00 XXX   0 X    0.00 XXX   0 X    1.19 ASP 102 H
+TYR 209 L                                            0.00 XXX   0 X    0.00 XXX   0 X    0.52 ASP 168 L
+
+LYS 142 L  11.20     0 %   -0.37  215   0.00    0    0.85 ASP 188 L    0.00 XXX   0 X   -0.15 ARG 187 L
+LYS 142 L                                            0.00 XXX   0 X    0.00 XXX   0 X    0.38 ASP 188 L
+
+LYS 157 L   9.77    16 %   -0.78  325   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X   -0.12 ARG 163 L
+LYS 157 L                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.05 ARG 179 L
+LYS 157 L                                            0.00 XXX   0 X    0.00 XXX   0 X    0.14 GLU 199 L
+LYS 157 L                                            0.00 XXX   0 X    0.00 XXX   0 X    0.15 ASP 200 L
+LYS 157 L                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.07 LYS 160 L
+
+LYS 160 L  10.38     0 %   -0.12  190   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X    0.00 XXX   0 X
+
+LYS 221 L  10.38     0 %   -0.13  240   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X    0.00 GLU 223 L
+
+LYS 225 L  10.55     0 %   -0.34  182   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X    0.16 ASP 135 L
+LYS 225 L                                            0.00 XXX   0 X    0.00 XXX   0 X    0.17 GLU 223 L
+LYS 225 L                                            0.00 XXX   0 X    0.00 XXX   0 X    0.06 C-  225 L
+
+ARG 136 L  12.28     0 %   -0.22  212   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X    0.00 XXX   0 X
+
+ARG 149 L  12.31    32 %   -0.84  372   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X    0.03 ASP 146 L
+ARG 149 L                                            0.00 XXX   0 X    0.00 XXX   0 X    0.06 ASP 148 L
+ARG 149 L                                            0.00 XXX   0 X    0.00 XXX   0 X    0.27 ASP 168 L
+ARG 149 L                                            0.00 XXX   0 X    0.00 XXX   0 X    0.26 TYR 189 L
+ARG 149 L                                            0.00 XXX   0 X    0.00 XXX   0 X    0.04 TYR 209 L
+
+ARG 163 L  11.81    31 %   -0.92  369   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X    0.06 GLU 199 L
+ARG 163 L                                            0.00 XXX   0 X    0.00 XXX   0 X    0.12 ASP 200 L
+ARG 163 L                                            0.00 XXX   0 X    0.00 XXX   0 X    0.13 TYR 204 L
+ARG 163 L                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.09 ARG 179 L
+
+ARG 179 L  15.15    15 %   -0.99  322   0.00    0    0.85 GLU 199 L    0.00 XXX   0 X    0.19 GLU 197 L
+ARG 179 L                                            1.51 ASP 200 L    0.00 XXX   0 X    0.17 TYR 204 L
+ARG 179 L                                            0.00 XXX   0 X    0.00 XXX   0 X    0.40 GLU 199 L
+ARG 179 L                                            0.00 XXX   0 X    0.00 XXX   0 X    0.51 ASP 200 L
+
+ARG 187 L  12.34     0 %   -0.31  208   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X    0.03 ASP 146 L
+ARG 187 L                                            0.00 XXX   0 X    0.00 XXX   0 X    0.12 ASP 188 L
+
+N+  119 L   7.56    12 %   -0.44  316   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X    0.00 XXX   0 X
+
+
+INFO:pKa summary:
+--------------------------------------------------------------------------------------------------------
+SUMMARY OF THIS PREDICTION
+       Group      pKa  model-pKa   ligand atom-type
+   ASP 253 B     3.59       3.80                      
+   ASP 264 B     4.22       3.80                      
+   ASP 268 B     3.71       3.80                      
+   ASP 285 B     4.06       3.80                      
+   ASP 322 B     1.89       3.80                      
+   ASP 342 B     4.20       3.80                      
+   ASP 346 B     2.00       3.80                      
+   ASP 348 B     3.98       3.80                      
+   ASP 370 B     3.11       3.80                      
+   ASP 392 B     1.32       3.80                      
+   ASP  57 H     3.59       3.80                      
+   ASP  73 H     1.75       3.80                      
+   ASP  90 H     2.51       3.80                      
+   ASP 102 H     3.33       3.80                      
+   ASP 135 L     2.29       3.80                      
+   ASP 146 L     3.82       3.80                      
+   ASP 148 L     5.35       3.80                      
+   ASP 156 L     5.24       3.80                      
+   ASP 168 L     4.56       3.80                      
+   ASP 188 L     2.94       3.80                      
+   ASP 200 L     4.18       3.80                      
+   ASP 210 L     5.81       3.80                      
+   GLU 281 B     3.98       4.50                      
+   GLU 333 B     2.82       4.50                      
+   GLU 338 B     4.09       4.50                      
+   GLU 386 B     4.10       4.50                      
+   GLU 390 B     4.83       4.50                      
+   GLU  10 H     3.82       4.50                      
+   GLU  46 H     4.69       4.50                      
+   GLU  82 H     3.57       4.50                      
+   GLU  89 H     3.25       4.50                      
+   GLU 197 L     4.89       4.50                      
+   GLU 199 L     2.87       4.50                      
+   GLU 223 L     4.82       4.50                      
+   C-  393 B     3.35       3.20                      
+   C-  118 H     2.58       3.20                      
+   C-  225 L     3.42       3.20                      
+   HIS 296 B     6.29       6.50                      
+   HIS 324 B     6.20       6.50                      
+   HIS 360 B     6.26       6.50                      
+   HIS 369 B     6.27       6.50                      
+   HIS  35 H     2.92       6.50                      
+   HIS 167 L     5.98       6.50                      
+   CYS 239 B    99.99       9.00                      
+   CYS 278 B    99.99       9.00                      
+   CYS 353 B    99.99       9.00                      
+   CYS 389 B    99.99       9.00                      
+   CYS  22 H    99.99       9.00                      
+   CYS  96 H    99.99       9.00                      
+   CYS 141 L    99.99       9.00                      
+   CYS 206 L    99.99       9.00                      
+   TYR 252 B    11.78      10.00                      
+   TYR 309 B    12.67      10.00                      
+   TYR 318 B    11.76      10.00                      
+   TYR 351 B    12.83      10.00                      
+   TYR 376 B    11.94      10.00                      
+   TYR  27 H    12.79      10.00                      
+   TYR  32 H    10.07      10.00                      
+   TYR  52 H    10.13      10.00                      
+   TYR  60 H    10.55      10.00                      
+   TYR  80 H     9.51      10.00                      
+   TYR  94 H    13.63      10.00                      
+   TYR  95 H    11.92      10.00                      
+   TYR 107 H    10.54      10.00                      
+   TYR 150 L    16.69      10.00                      
+   TYR 154 L    13.34      10.00                      
+   TYR 189 L    12.49      10.00                      
+   TYR 204 L    13.11      10.00                      
+   TYR 205 L    11.85      10.00                      
+   TYR 209 L    14.30      10.00                      
+   LYS 232 B    10.21      10.50                      
+   LYS 255 B     8.96      10.50                      
+   LYS 259 B    10.34      10.50                      
+   LYS 280 B    10.17      10.50                      
+   LYS 332 B     6.41      10.50                      
+   LYS 335 B    11.04      10.50                      
+   LYS 349 B    10.47      10.50                      
+   LYS 350 B    10.56      10.50                      
+   LYS  12 H    11.29      10.50                      
+   LYS  13 H    11.16      10.50                      
+   LYS  19 H    11.36      10.50                      
+   LYS  23 H    10.12      10.50                      
+   LYS  38 H     9.51      10.50                      
+   LYS  39 H     9.86      10.50                      
+   LYS  63 H    10.91      10.50                      
+   LYS  67 H    10.17      10.50                      
+   LYS 142 L    11.20      10.50                      
+   LYS 157 L     9.77      10.50                      
+   LYS 160 L    10.38      10.50                      
+   LYS 221 L    10.38      10.50                      
+   LYS 225 L    10.55      10.50                      
+   ARG 275 B    11.74      12.50                      
+   ARG 294 B    14.72      12.50                      
+   ARG 304 B    12.40      12.50                      
+   ARG 308 B    13.31      12.50                      
+   ARG 344 B    12.06      12.50                      
+   ARG 352 B    13.21      12.50                      
+   ARG 384 B    12.45      12.50                      
+   ARG 388 B    13.50      12.50                      
+   ARG 393 B    12.38      12.50                      
+   ARG  87 H    13.46      12.50                      
+   ARG  98 H    11.79      12.50                      
+   ARG 136 L    12.28      12.50                      
+   ARG 149 L    12.31      12.50                      
+   ARG 163 L    11.81      12.50                      
+   ARG 179 L    15.15      12.50                      
+   ARG 187 L    12.34      12.50                      
+   N+  226 B     7.66       8.00                      
+   N+    1 H     7.75       8.00                      
+   N+  119 L     7.56       8.00                      
+
+INFO:PROPKA information:
+--------------------------------------------------------------------------------------------------------
+Free energy of   folding (kcal/mol) as a function of pH (using neutral reference)
+  0.00     35.08
+  1.00     34.60
+  2.00     31.84
+  3.00     24.20
+  4.00     15.63
+  5.00     13.55
+  6.00     13.06
+  7.00     10.86
+  8.00      8.54
+  9.00      6.78
+ 10.00      8.58
+ 11.00     21.33
+ 12.00     37.34
+ 13.00     49.48
+ 14.00     58.26
+
+The pH of optimum stability is  9.3 for which the free energy is    6.6 kcal/mol at 298K
+Could not determine pH values where the free energy is within 80 % of minimum
+Could not determine the pH-range where the free energy is negative
+
+
+Protein charge of folded and unfolded state as a function of pH
+    pH  unfolded  folded
+  0.00     45.99   45.89
+  0.10     45.99   45.87
+  0.20     45.99   45.83
+  0.30     45.99   45.79
+  0.40     45.99   45.74
+  0.50     45.98   45.68
+  0.60     45.98   45.60
+  0.70     45.97   45.51
+  0.80     45.96   45.40
+  0.90     45.95   45.27
+  1.00     45.94   45.12
+  1.10     45.93   44.94
+  1.20     45.91   44.72
+  1.30     45.88   44.48
+  1.40     45.85   44.21
+  1.50     45.81   43.90
+  1.60     45.77   43.55
+  1.70     45.71   43.16
+  1.80     45.63   42.74
+  1.90     45.54   42.27
+  2.00     45.43   41.77
+  2.10     45.28   41.22
+  2.20     45.10   40.63
+  2.30     44.88   39.99
+  2.40     44.61   39.31
+  2.50     44.28   38.58
+  2.60     43.88   37.80
+  2.70     43.40   36.96
+  2.80     42.82   36.08
+  2.90     42.13   35.14
+  3.00     41.32   34.15
+  3.10     40.38   33.12
+  3.20     39.31   32.03
+  3.30     38.09   30.91
+  3.40     36.72   29.75
+  3.50     35.23   28.55
+  3.60     33.61   27.33
+  3.70     31.89   26.09
+  3.80     30.09   24.84
+  3.90     28.26   23.59
+  4.00     26.41   22.35
+  4.10     24.57   21.13
+  4.20     22.79   19.95
+  4.30     21.07   18.79
+  4.40     19.44   17.69
+  4.50     17.91   16.63
+  4.60     16.50   15.63
+  4.70     15.21   14.68
+  4.80     14.05   13.78
+  4.90     13.02   12.94
+  5.00     12.11   12.14
+  5.10     11.31   11.39
+  5.20     10.61   10.68
+  5.30     10.01   10.00
+  5.40      9.47    9.36
+  5.50      9.00    8.74
+  5.60      8.57    8.14
+  5.70      8.17    7.56
+  5.80      7.79    6.98
+  5.90      7.42    6.42
+  6.00      7.04    5.87
+  6.10      6.66    5.33
+  6.20      6.27    4.80
+  6.30      5.88    4.30
+  6.40      5.47    3.81
+  6.50      5.07    3.35
+  6.60      4.66    2.92
+  6.70      4.27    2.52
+  6.80      3.89    2.15
+  6.90      3.53    1.80
+  7.00      3.20    1.47
+  7.10      2.88    1.17
+  7.20      2.58    0.87
+  7.30      2.30    0.59
+  7.40      2.03    0.32
+  7.50      1.76    0.05
+  7.60      1.50   -0.22
+  7.70      1.24   -0.47
+  7.80      0.97   -0.72
+  7.90      0.71   -0.97
+  8.00      0.43   -1.20
+  8.10      0.16   -1.43
+  8.20     -0.12   -1.66
+  8.30     -0.41   -1.88
+  8.40     -0.70   -2.11
+  8.50     -1.01   -2.35
+  8.60     -1.34   -2.59
+  8.70     -1.70   -2.86
+  8.80     -2.10   -3.15
+  8.90     -2.56   -3.48
+  9.00     -3.08   -3.84
+  9.10     -3.70   -4.25
+  9.20     -4.42   -4.71
+  9.30     -5.26   -5.23
+  9.40     -6.25   -5.80
+  9.50     -7.39   -6.45
+  9.60     -8.70   -7.16
+  9.70    -10.18   -7.95
+  9.80    -11.83   -8.81
+  9.90    -13.63   -9.74
+ 10.00    -15.56  -10.73
+ 10.10    -17.61  -11.78
+ 10.20    -19.72  -12.88
+ 10.30    -21.87  -14.01
+ 10.40    -24.00  -15.17
+ 10.50    -26.08  -16.35
+ 10.60    -28.08  -17.52
+ 10.70    -29.96  -18.70
+ 10.80    -31.70  -19.87
+ 10.90    -33.28  -21.03
+ 11.00    -34.71  -22.18
+ 11.10    -36.00  -23.33
+ 11.20    -37.14  -24.48
+ 11.30    -38.17  -25.62
+ 11.40    -39.10  -26.78
+ 11.50    -39.96  -27.95
+ 11.60    -40.78  -29.12
+ 11.70    -41.57  -30.32
+ 11.80    -42.36  -31.52
+ 11.90    -43.17  -32.74
+ 12.00    -44.01  -33.95
+ 12.10    -44.89  -35.17
+ 12.20    -45.81  -36.38
+ 12.30    -46.77  -37.57
+ 12.40    -47.75  -38.74
+ 12.50    -48.73  -39.88
+ 12.60    -49.70  -40.99
+ 12.70    -50.64  -42.06
+ 12.80    -51.52  -43.09
+ 12.90    -52.34  -44.08
+ 13.00    -53.07  -45.02
+ 13.10    -53.72  -45.92
+ 13.20    -54.28  -46.77
+ 13.30    -54.77  -47.57
+ 13.40    -55.18  -48.32
+ 13.50    -55.52  -49.02
+ 13.60    -55.80  -49.68
+ 13.70    -56.03  -50.28
+ 13.80    -56.22  -50.83
+ 13.90    -56.38  -51.33
+ 14.00    -56.50  -51.79
+The pI is  7.52 (folded) and  8.16 (unfolded)
+
+--------------------------------------------------------------------------------------------------------
+INFO:Applying pKa values at a pH of 7.40:
+INFO:Adding hydrogens to biomolecule.
+INFO:Debumping biomolecule (again).
+WARNING:WARNING: Unable to debump ASP L 119
+INFO:Optimizing hydrogen bonds
+INFO:Applying force field to biomolecule states.
+INFO:Applying custom naming scheme (amber).
+INFO:Regenerating headers.
+INFO:Regenerating PDB lines.
+WARNING:Ignoring 539 header lines in output.
+WARNING:Ignoring 539 header lines in output.
+
+==================================================
+Summary of pdb4amber for: HIS_CYX.pdb
+===================================================
+
+----------Chains
+The following (original) chains have been found:
+B
+H
+L
+
+---------- Alternate Locations (Original Residues!))
+
+The following residues had alternate locations:
+None
+-----------Non-standard-resnames
+LYN
+
+---------- Gaps (Renumbered Residues!)
+gap of 3.603330 A between SER 106 and GLU 108
+
+---------- Missing heavy atom(s)
+
+None
+Processed: HIS_CYX_pdb4amber.pdb
+Output written to: out_pdb4amber-addH.pdb
+Number of Na+ ions: 85
+Number of Cl- ions: 86
+Molarity of Na+: 0.148 M
+Molarity of Cl-: 0.150 M
+Total molarity: 0.298 M
+
+File tleap.in successfully generated!
+
+Content of tleap.in:
+source leaprc.protein.ff19SB
+source leaprc.water.opc
+pd = loadpdb leap_input.pdb
+check pd
+saveamberparm pd nowat_system.prmtop nowat_system.rst7
+charge pd
+addions pd Na+ 85
+addions pd Cl- 86
+solvateOct pd OPCBOX 12.0
+saveamberparm pd solvated_system.prmtop solvated_system.rst7
+savePdb pd solvated_system.pdb
+quit
+
+chains: antibody (NME only) ['H', 'L'], antigen (ACE+NME) ['B']
+[prepare] filtering malformed lines (awk length >= 26)
+[prepare] inserting TER cards at numbering gaps
+[prepare] renumbering (pdb_reres -1) and fixing insertions (pdb_fixinsert)
+[prepare] protonation states at pH 7.4 (pdb2pqr, PROPKA)
+[prepare] standardizing (pdb4amber)
+[prepare] fixing TER records after pdb4amber
+[prepare] removing hydrogens (reduce -Trim)
+[prepare] capping termini (ACE+NME antigen, NME antibody)
+TER detected: Chain B, Residue 168
+TER detected: Chain H, Residue 286
+TER detected: Chain L, Residue 392
+
+=== FRAGMENTS DETECTED ===
+Chain B: 1 fragment(s)
+  Fragment 1: residues 1-168
+Chain H: 1 fragment(s)
+  Fragment 1: residues 169-286
+Chain L: 1 fragment(s)
+  Fragment 1: residues 287-392
+
+=== CAPPING CONFIGURATION ===
+Chains ACE+NME (all terminals): ['B']
+Chains NME only (C-terminal): ['H', 'L']
+
+=== APPLYING CAPPING ===
+  Chain B, Fragment 1 (1-168):
+    N-term: ACE (res 1) - order: CH3, C, O
+    C-term: NME (res 168)
+  Chain H, Fragment 1 (169-286):
+    C-term: NME (res 286)
+  Chain L, Fragment 1 (287-392):
+    C-term: NME (res 392)
+
+✓ File saved: TEMP_capped.pdb
+✓ TER cards preserved: 3
+[prepare] initial tleap (solvate, neutralize)
+[prepare] ion concentration (0.15 M)
+[prepare] final tleap (with ions)
+[prepare] hydrogen mass repartitioning (parmed)
+[prepare] done in /tmp/autohmd.bDkxnW/prep8ath: HMR_solvated_system.prmtop, solvated_system.rst7, solvated_system.pdb, nowat_system.prmtop, nowat_system.rst7
+[prepare] nowat_system.rst7: 2953 lines; run `autohmd run /tmp/autohmd.bDkxnW/prep8ath <outdir>`
+Processing: valid_fixed.pdb
+Threshold for gap: >1
+--------------------------------------------------
+Gap detected in chain D: residue 63 -> 66
+
+File processed: valid_with_ter.pdb
+Total gaps found: 1
+INFO:PDB2PQR v3.6.1: biomolecular structure conversion software.
+INFO:Please cite:  Jurrus E, et al.  Improvements to the APBS biomolecular solvation software suite.  Protein Sci 27 112-128 (2018).
+INFO:Please cite:  Dolinsky TJ, et al.  PDB2PQR: expanding and upgrading automated preparation of biomolecular structures for molecular simulations. Nucleic Acids Res 35 W522-W525 (2007).
+INFO:Checking and transforming input arguments.
+INFO:Loading topology files.
+INFO:Loading molecule: renumbered.pdb
+INFO:Setting up molecule.
+INFO:Created biomolecule object with 195 residues and 1557 atoms.
+WARNING:Multiple occupancies found: CB in SER D 122.
+WARNING:Multiple occupancies found: OG in SER D 122.
+WARNING:Multiple occupancies found in SER D 122. At least one of the instances is being ignored.
+INFO:Setting termini states for biomolecule chains.
+WARNING:Gap in backbone detected between THR D 171 and GLY D 173!
+INFO:Loading forcefield.
+INFO:Loading hydrogen topology definitions.
+WARNING:Missing atom OE1 in residue GLN D 166
+WARNING:Missing atom NE2 in residue GLN D 166
+WARNING:Missing atom NZ in residue LYS D 168
+WARNING:Missing atom CG in residue GLN D 169
+WARNING:Missing atom CD in residue GLN D 169
+WARNING:Missing atom OE1 in residue GLN D 169
+WARNING:Missing atom NE2 in residue GLN D 169
+WARNING:Missing atom OXT in residue SER D 196
+WARNING:Missing atom OE1 in residue GLN D 166
+WARNING:Missing atom NE2 in residue GLN D 166
+WARNING:Missing atom NZ in residue LYS D 168
+WARNING:Missing atom CG in residue GLN D 169
+WARNING:Missing atom CD in residue GLN D 169
+WARNING:Missing atom OE1 in residue GLN D 169
+WARNING:Missing atom NE2 in residue GLN D 169
+WARNING:Missing atom OXT in residue SER D 196
+INFO:Attempting to repair 8 missing atoms in biomolecule.
+WARNING:Missing atom OE1 in residue GLN D 166
+WARNING:Missing atom NE2 in residue GLN D 166
+WARNING:Missing atom NZ in residue LYS D 168
+WARNING:Missing atom CG in residue GLN D 169
+WARNING:Missing atom CD in residue GLN D 169
+WARNING:Missing atom OE1 in residue GLN D 169
+WARNING:Missing atom NE2 in residue GLN D 169
+WARNING:Missing atom OXT in residue SER D 196
+INFO:Added atom OE1 to residue GLN D 166 at coordinates 45.817, 23.324, -9.329
+INFO:Added atom NE2 to residue GLN D 166 at coordinates 47.116, 23.800, -11.105
+INFO:Added atom NZ to residue LYS D 168 at coordinates 38.054, 33.130, -14.152
+INFO:Added atom CG to residue GLN D 169 at coordinates 39.790, 25.017, -13.315
+INFO:Added atom CD to residue GLN D 169 at coordinates 40.975, 24.164, -13.654
+INFO:Added atom OE1 to residue GLN D 169 at coordinates 41.130, 23.030, -13.188
+INFO:Added atom NE2 to residue GLN D 169 at coordinates 41.869, 24.718, -14.482
+INFO:Added atom OXT to residue SER D 196 at coordinates 49.429, 32.086, -8.843
+INFO:Updating disulfide bridges.
+INFO:Debumping biomolecule.
+INFO:Assigning titration states with PROPKA.
+INFO:
+propka3.5.1                                                                                  2026-12-16
+
+-------------------------------------------------------------------------------
+--                                                                           --
+--  PROPKA: A PROTEIN PKA PREDICTOR                                          --
+--                                                                           --
+--  VERSION 1.0,  04/25/2004,  IOWA CITY                                     --
+--  BY HUI LI                                                                --
+--                                                                           --
+--  VERSION 2.0,  11/05/2007, IOWA CITY/COPENHAGEN                           --
+--  BY DELPHINE C. BAS AND DAVID M. ROGERS                                   --
+--                                                                           --
+--  VERSION 3.0,  01/06/2011, COPENHAGEN                                     --
+--  BY MATS H.M. OLSSON AND CHRESTEN R. SONDERGARD                           --
+--                                                                           --
+--  VERSION 3.1,  07/01/2011, COPENHAGEN                                     --
+--  BY CHRESTEN R. SONDERGARD AND MATS H.M. OLSSON                           --
+--                                                                           --
+--  VERSION 3.2,  06/17/2020, PLANET EARTH                                   --
+--  SEE ABOVE FOR AUTHORS                                                    --
+--                                                                           --
+-------------------------------------------------------------------------------
+
+
+-------------------------------------------------------------------------------
+References:
+
+Very Fast Empirical Prediction and Rationalization of Protein pKa Values.
+Hui Li, Andrew D. Robertson and Jan H. Jensen. PROTEINS: Structure, Function,
+and Bioinformatics. 61:704-721 (2005)
+
+Very Fast Prediction and Rationalization of pKa Values for Protein-Ligand
+Complexes.  Delphine C. Bas, David M. Rogers and Jan H. Jensen.  PROTEINS:
+Structure, Function, and Bioinformatics 73:765-783 (2008)
+
+PROPKA3: Consistent Treatment of Internal and Surface Residues in Empirical
+pKa predictions.  Mats H.M. Olsson, Chresten R. Sondergard, Michal Rostkowski,
+and Jan H. Jensen.  Journal of Chemical Theory and Computation, 7(2):525-537
+(2011)
+
+Improved Treatment of Ligands and Coupling Effects in Empirical Calculation
+and Rationalization of pKa Values.  Chresten R. Sondergaard, Mats H.M. Olsson,
+Michal Rostkowski, and Jan H. Jensen.  Journal of Chemical Theory and
+Computation, (2011)
+-------------------------------------------------------------------------------
+
+
+
+WARNING:Missing atoms or failed protonation for GLY 173 D (BBN) -- please check the structure
+WARNING:Group (BBN) for  1389-   N   173-GLY (D) [  32.331   30.721   -8.228] N
+WARNING:Expected 2 interaction atoms for acids, found:
+WARNING:                 0-  H1   173-GLY (D) [  32.198   29.987   -8.909] H
+WARNING:                 0-  H2   173-GLY (D) [  33.118   31.293   -8.499] H
+WARNING:              1389-   N   173-GLY (D) [  32.331   30.721   -8.228] N
+WARNING:Expected 2 interaction atoms for bases, found:
+WARNING:                 0-  H1   173-GLY (D) [  32.198   29.987   -8.909] H
+WARNING:                 0-  H2   173-GLY (D) [  33.118   31.293   -8.499] H
+WARNING:              1389-   N   173-GLY (D) [  32.331   30.721   -8.228] N
+INFO:Coupling map:
+
+INFO:Calculating pKas for Conformation container 1A with 1851 atoms and 497 groups
+INFO:pKa determinants:
+
+---------  -----   ------   ---------------------    --------------    --------------    --------------
+                            DESOLVATION  EFFECTS       SIDECHAIN          BACKBONE        COULOMBIC
+ RESIDUE    pKa    BURIED     REGULAR      RE        HYDROGEN BOND     HYDROGEN BOND      INTERACTION
+---------  -----   ------   ---------   ---------    --------------    --------------    --------------
+
+ASP   6 A   3.18     0 %    0.25  247   0.00    0   -0.70 ARG 108 A    0.00 XXX   0 X   -0.09 LYS  96 A
+ASP   6 A                                            0.00 XXX   0 X    0.00 XXX   0 X    0.18 ASP  10 A
+ASP   6 A                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.27 ARG 108 A
+
+ASP  10 A   2.99     0 %    0.36  260   0.00    0   -0.84 ARG 108 A    0.00 XXX   0 X   -0.33 ARG 108 A
+
+ASP  20 A   3.69     0 %    0.20  213   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X   -0.21 LYS  17 A
+ASP  20 A                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.10 LYS  47 A
+
+ASP  42 A   4.07     0 %    0.30  198   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X   -0.02 LYS  37 A
+
+ASP  52 A   4.20    67 %    1.97  469   0.05    0    0.00 XXX   0 X   -0.68 LYS  25 A   -0.09 ARG  70 A
+ASP  52 A                                            0.00 XXX   0 X   -0.04 ASP  52 A   -0.16 ARG  81 A
+ASP  52 A                                            0.00 XXX   0 X    0.00 XXX   0 X    0.11 GLU  27 A
+ASP  52 A                                            0.00 XXX   0 X    0.00 XXX   0 X    0.10 ASP  73 A
+ASP  52 A                                            0.00 XXX   0 X    0.00 XXX   0 X    0.03 ASP 147 D
+ASP  52 A                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.89 LYS  25 A
+
+ASP  73 A   3.31   100 %    3.57  621   0.94    0   -1.41 ARG  81 A    0.00 XXX   0 X   -0.36 LYS  25 A
+ASP  73 A                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.11 HIS 100 A
+ASP  73 A                                            0.00 XXX   0 X    0.00 XXX   0 X   -2.03 ARG  81 A
+ASP  73 A                                            0.00 XXX   0 X    0.00 XXX   0 X   -2.03 ARG  85 A
+ASP  73 A                                            0.00 XXX   0 X    0.00 XXX   0 X    0.94 ASP 147 D
+
+ASP  84 A   4.34    38 %    1.17  387   0.36    0   -0.82 ASN  75 A    0.00 XXX   0 X   -0.19 ARG  85 A
+ASP  84 A                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.06 LYS  96 A
+ASP  84 A                                            0.00 XXX   0 X    0.00 XXX   0 X    0.05 ASP  73 A
+ASP  84 A                                            0.00 XXX   0 X    0.00 XXX   0 X    0.02 ASP  99 A
+
+ASP  91 A   1.28     0 %    0.64  264   0.00    0   -0.85 SER  89 A   -0.45 ASP  91 A   -0.09 LYS  64 A
+ASP  91 A                                           -1.35 ARG  67 A    0.00 XXX   0 X   -0.04 LYS 106 A
+ASP  91 A                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.38 ARG  67 A
+
+ASP  99 A   2.17    22 %    1.17  343   0.14    0   -0.62 THR  97 A   -0.12 ASP  99 A   -0.11 LYS  60 A
+ASP  99 A                                           -0.85 THR 103 A   -0.34 GLN 102 A   -0.05 HIS 100 A
+ASP  99 A                                            0.00 XXX   0 X   -0.83 THR 103 A    0.00 XXX   0 X
+
+GLU  27 A   4.01     0 %    0.40  276   0.00    0   -0.15 THR  24 A   -0.71 THR  24 A   -0.03 LYS  47 A
+
+GLU  58 A   4.10    31 %    0.89  367   0.00    0    0.00 XXX   0 X   -0.84 LEU 142 D   -0.30 LYS  60 A
+GLU  58 A                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.14 HIS 125 D
+
+GLU  71 A   6.83*  100 %    3.34  646   0.23    0   -0.85 TYR 101 A    0.00 XXX   0 X   -0.07 ARG  57 A
+GLU  71 A                                            0.00 XXX   0 X    0.00 XXX   0 X    0.44 ASP  52 A
+GLU  71 A                                            0.00 XXX   0 X    0.00 XXX   0 X    0.36 ASP 143 D
+GLU  71 A                                            0.00 XXX   0 X    0.00 XXX   0 X   -1.38 LYS  25 A
+GLU  71 A                                            0.00 XXX   0 X    0.00 XXX   0 X    0.61 ASP  73 A
+GLU  71 A                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.69 ARG  81 A
+GLU  71 A                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.87 ARG  85 A
+GLU  71 A                                            0.00 XXX   0 X    0.00 XXX   0 X    1.21 ASP 147 D
+
+C-  108 A   1.56     6 %    0.63  297   0.00    0   -0.85 LYS 106 A   -0.79 ILE  94 A   -0.09 ARG 108 A
+C-  108 A                                            0.00 XXX   0 X   -0.17 ARG 108 A    0.02 ASP  91 A
+C-  108 A                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.39 LYS 106 A
+
+HIS  16 A   6.06     0 %   -0.49  229   0.00    0    0.00 XXX   0 X    0.05 GLN  13 A    0.00 XXX   0 X
+
+HIS 100 A   4.84    92 %   -3.30  540   0.00    0    1.60 ASP 147 D    0.00 XXX   0 X   -0.42 ARG  81 A
+HIS 100 A                                            0.00 XXX   0 X    0.00 XXX   0 X   -1.08 ARG  85 A
+HIS 100 A                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.00 LYS 129 D
+HIS 100 A                                            0.00 XXX   0 X    0.00 XXX   0 X    0.11 ASP  73 A
+HIS 100 A                                            0.00 XXX   0 X    0.00 XXX   0 X    0.05 ASP  99 A
+HIS 100 A                                            0.00 XXX   0 X    0.00 XXX   0 X    1.38 ASP 147 D
+
+TYR  11 A  10.54     0 %    0.43  236   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X    0.28 ASP  20 A
+TYR  11 A                                            0.00 XXX   0 X    0.00 XXX   0 X    0.14 TYR  15 A
+TYR  11 A                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.31 LYS  17 A
+
+TYR  15 A  10.14     0 %    0.17  152   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X   -0.04 LYS  17 A
+
+TYR  22 A  13.42    80 %    2.91  505   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X    0.46 ASP  73 A
+TYR  22 A                                            0.00 XXX   0 X    0.00 XXX   0 X    0.06 TYR  88 A
+
+TYR  76 A  11.85    38 %    1.74  389   0.00    0    0.00 XXX   0 X   -0.02 ALA  41 A    0.08 ASP  42 A
+TYR  76 A                                            0.00 XXX   0 X   -0.01 GLY  79 A    0.14 ASP  73 A
+TYR  76 A                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.08 ARG  81 A
+
+TYR  88 A  12.23    76 %    2.37  495   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X    0.10 ASP  52 A
+TYR  88 A                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.30 ARG  70 A
+TYR  88 A                                            0.00 XXX   0 X    0.00 XXX   0 X    0.06 GLU  71 A
+
+TYR  95 A  10.43     7 %    0.65  301   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X   -0.07 ARG  67 A
+TYR  95 A                                            0.00 XXX   0 X    0.00 XXX   0 X    0.01 ASP  91 A
+TYR  95 A                                            0.00 XXX   0 X    0.00 XXX   0 X    0.11 C-  108 A
+TYR  95 A                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.26 LYS 106 A
+
+TYR 101 A  17.29   100 %    4.21  628   0.00    0   -0.06 ARG  81 A    0.00 XXX   0 X    0.05 ASP  52 A
+TYR 101 A                                           -0.62 ARG  85 A    0.00 XXX   0 X   -0.98 ARG  81 A
+TYR 101 A                                            0.85 GLU  71 A    0.00 XXX   0 X   -1.85 ARG  85 A
+TYR 101 A                                            0.25 ASP 147 D    0.00 XXX   0 X    0.41 ASP 143 D
+TYR 101 A                                            0.00 XXX   0 X    0.00 XXX   0 X    0.24 TYR 137 D
+TYR 101 A                                            0.00 XXX   0 X    0.00 XXX   0 X    2.03 GLU  71 A
+TYR 101 A                                            0.00 XXX   0 X    0.00 XXX   0 X    0.73 ASP  73 A
+TYR 101 A                                            0.00 XXX   0 X    0.00 XXX   0 X    2.03 ASP 147 D
+
+LYS  17 A  10.87     0 %   -0.19  173   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X    0.21 ASP  20 A
+LYS  17 A                                            0.00 XXX   0 X    0.00 XXX   0 X    0.31 TYR  11 A
+LYS  17 A                                            0.00 XXX   0 X    0.00 XXX   0 X    0.04 TYR  15 A
+
+LYS  25 A  10.27   100 %   -2.80  582   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X   -0.12 ARG  57 A
+LYS  25 A                                            0.00 XXX   0 X    0.00 XXX   0 X    0.36 ASP  73 A
+LYS  25 A                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.93 ARG  81 A
+LYS  25 A                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.30 ARG  85 A
+LYS  25 A                                            0.00 XXX   0 X    0.00 XXX   0 X    0.20 GLU 187 D
+LYS  25 A                                            0.00 XXX   0 X    0.00 XXX   0 X    0.89 ASP  52 A
+LYS  25 A                                            0.00 XXX   0 X    0.00 XXX   0 X    1.38 GLU  71 A
+LYS  25 A                                            0.00 XXX   0 X    0.00 XXX   0 X    1.08 ASP 147 D
+
+LYS  37 A  10.31     0 %   -0.28  230   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X    0.02 ASP  42 A
+LYS  37 A                                            0.00 XXX   0 X    0.00 XXX   0 X    0.07 GLU 154 D
+
+LYS  47 A  10.31     0 %   -0.32  275   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X    0.10 ASP  20 A
+LYS  47 A                                            0.00 XXX   0 X    0.00 XXX   0 X    0.03 GLU  27 A
+
+LYS  60 A  10.04    26 %   -1.09  355   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X    0.30 GLU  58 A
+LYS  60 A                                            0.00 XXX   0 X    0.00 XXX   0 X    0.11 ASP  99 A
+LYS  60 A                                            0.00 XXX   0 X    0.00 XXX   0 X    0.22 ASP 143 D
+
+LYS  64 A  10.36     0 %   -0.08  110   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X   -0.15 ARG  67 A
+LYS  64 A                                            0.00 XXX   0 X    0.00 XXX   0 X    0.09 ASP  91 A
+
+LYS  96 A  10.31     0 %   -0.33  280   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X    0.09 ASP   6 A
+LYS  96 A                                            0.00 XXX   0 X    0.00 XXX   0 X    0.06 ASP  84 A
+LYS  96 A                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.01 ARG 108 A
+
+LYS 106 A  11.52     0 %   -0.46  272   0.00    0    0.85 C-  108 A    0.00 XXX   0 X   -0.05 ARG  67 A
+LYS 106 A                                            0.00 XXX   0 X    0.00 XXX   0 X    0.04 ASP  91 A
+LYS 106 A                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.00 ARG 108 A
+LYS 106 A                                            0.00 XXX   0 X    0.00 XXX   0 X    0.26 TYR  95 A
+LYS 106 A                                            0.00 XXX   0 X    0.00 XXX   0 X    0.39 C-  108 A
+
+ARG  57 A  12.25    53 %   -1.82  429   0.00    0    0.59 GLU 183 D    0.00 XXX   0 X    0.07 GLU  71 A
+ARG  57 A                                            0.00 XXX   0 X    0.00 XXX   0 X    0.27 ASP 143 D
+ARG  57 A                                            0.00 XXX   0 X    0.00 XXX   0 X    0.11 GLU 187 D
+ARG  57 A                                            0.00 XXX   0 X    0.00 XXX   0 X    0.53 GLU 183 D
+
+ARG  67 A  13.72     0 %   -0.59  256   0.00    0    1.35 ASP  91 A    0.00 XXX   0 X    0.07 TYR  95 A
+ARG  67 A                                            0.00 XXX   0 X    0.00 XXX   0 X    0.38 ASP  91 A
+
+ARG  70 A  12.36    18 %   -0.53  333   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X    0.09 ASP  52 A
+ARG  70 A                                            0.00 XXX   0 X    0.00 XXX   0 X    0.30 TYR  88 A
+
+ARG  81 A  16.44   100 %   -3.07  623   0.00    0    0.06 TYR 101 A    0.00 XXX   0 X    0.16 ASP  52 A
+ARG  81 A                                            1.41 ASP  73 A    0.00 XXX   0 X    0.08 TYR  76 A
+ARG  81 A                                            0.79 ASP 147 D    0.00 XXX   0 X    0.98 TYR 101 A
+ARG  81 A                                            0.00 XXX   0 X    0.00 XXX   0 X    0.76 TYR 137 D
+ARG  81 A                                            0.00 XXX   0 X    0.00 XXX   0 X   -1.98 ARG  85 A
+ARG  81 A                                            0.00 XXX   0 X    0.00 XXX   0 X    0.69 GLU  71 A
+ARG  81 A                                            0.00 XXX   0 X    0.00 XXX   0 X    2.03 ASP  73 A
+ARG  81 A                                            0.00 XXX   0 X    0.00 XXX   0 X    2.03 ASP 147 D
+
+ARG  85 A  18.52   100 %   -3.47  600   0.00    0    0.62 TYR 101 A    0.00 XXX   0 X    0.19 ASP  84 A
+ARG  85 A                                            0.22 TYR 137 D    0.00 XXX   0 X    1.85 TYR 101 A
+ARG  85 A                                            0.76 ASP 147 D    0.00 XXX   0 X    0.91 TYR 137 D
+ARG  85 A                                            0.00 XXX   0 X    0.00 XXX   0 X    0.87 GLU  71 A
+ARG  85 A                                            0.00 XXX   0 X    0.00 XXX   0 X    2.03 ASP  73 A
+ARG  85 A                                            0.00 XXX   0 X    0.00 XXX   0 X    2.03 ASP 147 D
+
+ARG 108 A  14.18     6 %   -0.55  297   0.00    0    0.70 ASP   6 A    0.00 XXX   0 X    0.09 C-  108 A
+ARG 108 A                                            0.84 ASP  10 A    0.00 XXX   0 X    0.27 ASP   6 A
+ARG 108 A                                            0.00 XXX   0 X    0.00 XXX   0 X    0.33 ASP  10 A
+
+N+    1 A   7.78     0 %   -0.22  229   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X   -0.00 LYS  47 A
+
+ASP 123 D   3.33     0 %    0.42  257   0.00    0    0.00 XXX   0 X   -0.77 ARG 119 D   -0.05 ARG 119 D
+ASP 123 D                                            0.00 XXX   0 X   -0.07 SER 120 D    0.00 XXX   0 X
+
+ASP 143 D   5.45    76 %    3.07  494   0.01    0    0.00 XXX   0 X   -0.75 ARG  57 A   -0.27 ARG  57 A
+ASP 143 D                                            0.00 XXX   0 X   -0.46 GLU  58 A   -0.22 LYS  60 A
+ASP 143 D                                            0.00 XXX   0 X    0.00 XXX   0 X    0.27 GLU  58 A
+
+ASP 147 D  -1.86*  100 %    3.72  656   0.54    0   -0.79 ARG  81 A    0.00 XXX   0 X   -1.08 LYS  25 A
+ASP 147 D                                           -0.76 ARG  85 A    0.00 XXX   0 X   -2.03 ARG  81 A
+ASP 147 D                                           -1.60 HIS 100 A    0.00 XXX   0 X   -2.03 ARG  85 A
+ASP 147 D                                           -0.25 TYR 101 A    0.00 XXX   0 X   -1.38 HIS 100 A
+
+ASP 190 D   3.94     0 %    0.30  219   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X   -0.01 N+  109 D
+ASP 190 D                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.16 LYS 185 D
+
+GLU 116 D   4.26     0 %    0.49  239   0.00    0    0.00 XXX   0 X   -0.68 GLU 116 D   -0.07 ARG 162 D
+GLU 116 D                                            0.00 XXX   0 X    0.00 XXX   0 X    0.02 C-  196 D
+
+GLU 131 D   4.10    13 %    0.54  318   0.14    0    0.00 XXX   0 X   -0.83 VAL 112 D   -0.10 LYS 109 D
+GLU 131 D                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.03 LYS 110 D
+GLU 131 D                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.11 LYS 130 D
+GLU 131 D                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.02 ARG 162 D
+
+GLU 136 D   3.98     0 %    0.23  212   0.00    0   -0.36 LYS 129 D    0.00 XXX   0 X   -0.00 LYS 130 D
+GLU 136 D                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.38 LYS 129 D
+
+GLU 140 D   4.04    15 %    0.66  323   0.08    0   -0.81 GLN 126 D    0.00 XXX   0 X   -0.21 LYS 129 D
+GLU 140 D                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.20 HIS 125 D
+GLU 140 D                                            0.00 XXX   0 X    0.00 XXX   0 X    0.02 GLU 136 D
+
+GLU 154 D   4.30     0 %    0.26  262   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X   -0.07 LYS  37 A
+GLU 154 D                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.22 N+  109 D
+GLU 154 D                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.17 LYS 109 D
+
+GLU 160 D   3.65     0 %    0.39  228   0.00    0   -0.04 LYS 110 D    0.00 XXX   0 X   -0.27 LYS 110 D
+GLU 160 D                                           -0.06 SER 196 D    0.00 XXX   0 X    0.05 C-  196 D
+GLU 160 D                                           -0.54 ARG 162 D    0.00 XXX   0 X   -0.38 ARG 162 D
+
+GLU 165 D   4.28     0 %    0.33  210   0.00    0   -0.19 LYS 168 D    0.00 XXX   0 X    0.03 C-  196 D
+GLU 165 D                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.38 LYS 168 D
+
+GLU 175 D   4.61     0 %    0.39  272   0.00    0   -0.04 LYS 168 D    0.00 XXX   0 X   -0.27 LYS 168 D
+GLU 175 D                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.06 ARG 182 D
+GLU 175 D                                            0.00 XXX   0 X    0.00 XXX   0 X    0.09 GLU 165 D
+
+GLU 183 D   4.09    15 %    0.64  324   0.07    0   -0.59 ARG  57 A    0.00 XXX   0 X   -0.00 ARG 182 D
+GLU 183 D                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.53 ARG  57 A
+
+GLU 187 D   5.26    27 %    0.69  357   0.16    0    0.00 XXX   0 X    0.00 XXX   0 X   -0.20 LYS  25 A
+GLU 187 D                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.11 ARG  57 A
+GLU 187 D                                            0.00 XXX   0 X    0.00 XXX   0 X    0.12 ASP  52 A
+GLU 187 D                                            0.00 XXX   0 X    0.00 XXX   0 X    0.10 GLU 183 D
+
+C-  196 D   2.96     0 %    0.42  245   0.00    0    0.00 XXX   0 X   -0.45 GLN 163 D   -0.04 ARG 162 D
+C-  196 D                                            0.00 XXX   0 X   -0.17 PHE 164 D    0.00 XXX   0 X
+
+HIS 125 D   4.76    70 %   -2.08  478   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X    0.14 GLU  58 A
+HIS 125 D                                            0.00 XXX   0 X    0.00 XXX   0 X    0.20 GLU 140 D
+
+TYR 137 D  12.41    73 %    2.99  486   0.00    0   -0.22 ARG  85 A    0.00 XXX   0 X    0.37 ASP  73 A
+TYR 137 D                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.76 ARG  81 A
+TYR 137 D                                            0.00 XXX   0 X    0.00 XXX   0 X    0.03 ASP  84 A
+TYR 137 D                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.91 ARG  85 A
+TYR 137 D                                            0.00 XXX   0 X    0.00 XXX   0 X    0.90 ASP 147 D
+
+TYR 138 D  13.79    93 %    3.58  541   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X    0.04 GLU  58 A
+TYR 138 D                                            0.00 XXX   0 X    0.00 XXX   0 X    0.16 GLU 140 D
+
+TYR 155 D  12.81    74 %    2.79  489   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X    0.02 ASP 190 D
+
+LYS 109 D  10.22     9 %   -0.46  306   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X    0.10 GLU 131 D
+LYS 109 D                                            0.00 XXX   0 X    0.00 XXX   0 X    0.17 GLU 154 D
+LYS 109 D                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.09 LYS 130 D
+
+LYS 110 D  10.48     0 %   -0.24  220   0.00    0    0.04 GLU 160 D    0.00 XXX   0 X    0.03 GLU 131 D
+LYS 110 D                                            0.00 XXX   0 X    0.00 XXX   0 X    0.27 GLU 160 D
+LYS 110 D                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.11 ARG 162 D
+
+LYS 129 D  10.94     1 %   -0.51  285   0.00    0    0.36 GLU 136 D    0.00 XXX   0 X    0.21 GLU 140 D
+LYS 129 D                                            0.00 XXX   0 X    0.00 XXX   0 X    0.38 GLU 136 D
+
+LYS 130 D  10.51     0 %   -0.10  181   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X    0.11 GLU 131 D
+LYS 130 D                                            0.00 XXX   0 X    0.00 XXX   0 X    0.00 GLU 136 D
+
+LYS 168 D  11.10     0 %   -0.28  199   0.00    0    0.04 GLU 175 D    0.00 XXX   0 X    0.27 GLU 175 D
+LYS 168 D                                            0.19 GLU 165 D    0.00 XXX   0 X    0.38 GLU 165 D
+
+LYS 185 D  10.36     0 %   -0.29  230   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X    0.16 ASP 190 D
+
+ARG 119 D  12.43     0 %   -0.12  150   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X    0.05 ASP 123 D
+
+ARG 162 D  13.22     0 %   -0.33  214   0.00    0    0.54 GLU 160 D    0.00 XXX   0 X    0.07 GLU 116 D
+ARG 162 D                                            0.00 XXX   0 X    0.00 XXX   0 X    0.02 GLU 131 D
+ARG 162 D                                            0.00 XXX   0 X    0.00 XXX   0 X    0.04 C-  196 D
+ARG 162 D                                            0.00 XXX   0 X    0.00 XXX   0 X    0.38 GLU 160 D
+
+ARG 182 D  12.41     0 %   -0.16  230   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X    0.06 GLU 175 D
+ARG 182 D                                            0.00 XXX   0 X    0.00 XXX   0 X    0.00 GLU 183 D
+
+N+  109 D   7.75     0 %   -0.31  244   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X   -0.15 LYS 109 D
+N+  109 D                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.03 LYS 110 D
+N+  109 D                                            0.00 XXX   0 X    0.00 XXX   0 X    0.22 GLU 154 D
+N+  109 D                                            0.00 XXX   0 X    0.00 XXX   0 X    0.01 ASP 190 D
+
+Coupled residues (marked *) were detected.Please rerun PropKa with the --display-coupled-residues 
+or -d option for detailed information.
+
+INFO:pKa summary:
+--------------------------------------------------------------------------------------------------------
+SUMMARY OF THIS PREDICTION
+       Group      pKa  model-pKa   ligand atom-type
+   ASP   6 A     3.18       3.80                      
+   ASP  10 A     2.99       3.80                      
+   ASP  20 A     3.69       3.80                      
+   ASP  42 A     4.07       3.80                      
+   ASP  52 A     4.20       3.80                      
+   ASP  73 A     3.31       3.80                      
+   ASP  84 A     4.34       3.80                      
+   ASP  91 A     1.28       3.80                      
+   ASP  99 A     2.17       3.80                      
+   ASP 123 D     3.33       3.80                      
+   ASP 143 D     5.45       3.80                      
+   ASP 147 D    -1.86       3.80                      
+   ASP 190 D     3.94       3.80                      
+   GLU  27 A     4.01       4.50                      
+   GLU  58 A     4.10       4.50                      
+   GLU  71 A     6.83       4.50                      
+   GLU 116 D     4.26       4.50                      
+   GLU 131 D     4.10       4.50                      
+   GLU 136 D     3.98       4.50                      
+   GLU 140 D     4.04       4.50                      
+   GLU 154 D     4.30       4.50                      
+   GLU 160 D     3.65       4.50                      
+   GLU 165 D     4.28       4.50                      
+   GLU 175 D     4.61       4.50                      
+   GLU 183 D     4.09       4.50                      
+   GLU 187 D     5.26       4.50                      
+   C-  108 A     1.56       3.20                      
+   C-  196 D     2.96       3.20                      
+   HIS  16 A     6.06       6.50                      
+   HIS 100 A     4.84       6.50                      
+   HIS 125 D     4.76       6.50                      
+   TYR  11 A    10.54      10.00                      
+   TYR  15 A    10.14      10.00                      
+   TYR  22 A    13.42      10.00                      
+   TYR  76 A    11.85      10.00                      
+   TYR  88 A    12.23      10.00                      
+   TYR  95 A    10.43      10.00                      
+   TYR 101 A    17.29      10.00                      
+   TYR 137 D    12.41      10.00                      
+   TYR 138 D    13.79      10.00                      
+   TYR 155 D    12.81      10.00                      
+   LYS  17 A    10.87      10.50                      
+   LYS  25 A    10.27      10.50                      
+   LYS  37 A    10.31      10.50                      
+   LYS  47 A    10.31      10.50                      
+   LYS  60 A    10.04      10.50                      
+   LYS  64 A    10.36      10.50                      
+   LYS  96 A    10.31      10.50                      
+   LYS 106 A    11.52      10.50                      
+   LYS 109 D    10.22      10.50                      
+   LYS 110 D    10.48      10.50                      
+   LYS 129 D    10.94      10.50                      
+   LYS 130 D    10.51      10.50                      
+   LYS 168 D    11.10      10.50                      
+   LYS 185 D    10.36      10.50                      
+   ARG  57 A    12.25      12.50                      
+   ARG  67 A    13.72      12.50                      
+   ARG  70 A    12.36      12.50                      
+   ARG  81 A    16.44      12.50                      
+   ARG  85 A    18.52      12.50                      
+   ARG 108 A    14.18      12.50                      
+   ARG 119 D    12.43      12.50                      
+   ARG 162 D    13.22      12.50                      
+   ARG 182 D    12.41      12.50                      
+   N+    1 A     7.78       8.00                      
+   N+  109 D     7.75       8.00                      
+
+INFO:PROPKA information:
+--------------------------------------------------------------------------------------------------------
+Free energy of   folding (kcal/mol) as a function of pH (using neutral reference)
+  0.00     23.09
+  1.00     21.35
+  2.00     18.19
+  3.00     13.04
+  4.00      7.76
+  5.00      5.40
+  6.00      4.60
+  7.00      3.94
+  8.00      3.60
+  9.00      3.74
+ 10.00      6.38
+ 11.00     14.27
+ 12.00     23.89
+ 13.00     32.81
+ 14.00     40.47
+
+The pH of optimum stability is  8.4 for which the free energy is    3.5 kcal/mol at 298K
+Could not determine pH values where the free energy is within 80 % of minimum
+Could not determine the pH-range where the free energy is negative
+
+
+Protein charge of folded and unfolded state as a function of pH
+    pH  unfolded  folded
+  0.00     28.00   26.93
+  0.10     28.00   26.90
+  0.20     27.99   26.87
+  0.30     27.99   26.84
+  0.40     27.99   26.80
+  0.50     27.99   26.75
+  0.60     27.99   26.69
+  0.70     27.98   26.62
+  0.80     27.98   26.53
+  0.90     27.97   26.44
+  1.00     27.96   26.33
+  1.10     27.95   26.21
+  1.20     27.94   26.07
+  1.30     27.93   25.92
+  1.40     27.91   25.75
+  1.50     27.88   25.58
+  1.60     27.85   25.39
+  1.70     27.82   25.19
+  1.80     27.77   24.98
+  1.90     27.71   24.77
+  2.00     27.64   24.53
+  2.10     27.55   24.29
+  2.20     27.43   24.02
+  2.30     27.30   23.74
+  2.40     27.13   23.43
+  2.50     26.92   23.09
+  2.60     26.66   22.71
+  2.70     26.36   22.29
+  2.80     25.99   21.83
+  2.90     25.56   21.33
+  3.00     25.05   20.77
+  3.10     24.45   20.15
+  3.20     23.77   19.48
+  3.30     22.99   18.75
+  3.40     22.11   17.97
+  3.50     21.14   17.12
+  3.60     20.08   16.23
+  3.70     18.94   15.28
+  3.80     17.73   14.28
+  3.90     16.47   13.25
+  4.00     15.17   12.20
+  4.10     13.85   11.14
+  4.20     12.53   10.07
+  4.30     11.22    9.03
+  4.40      9.95    8.02
+  4.50      8.73    7.05
+  4.60      7.57    6.14
+  4.70      6.50    5.29
+  4.80      5.51    4.50
+  4.90      4.62    3.77
+  5.00      3.83    3.11
+  5.10      3.14    2.51
+  5.20      2.53    1.96
+  5.30      2.01    1.47
+  5.40      1.56    1.02
+  5.50      1.17    0.62
+  5.60      0.82    0.26
+  5.70      0.52   -0.07
+  5.80      0.24   -0.38
+  5.90     -0.02   -0.65
+  6.00     -0.26   -0.90
+  6.10     -0.50   -1.13
+  6.20     -0.73   -1.34
+  6.30     -0.96   -1.54
+  6.40     -1.19   -1.73
+  6.50     -1.41   -1.91
+  6.60     -1.63   -2.08
+  6.70     -1.84   -2.24
+  6.80     -2.05   -2.40
+  6.90     -2.24   -2.56
+  7.00     -2.43   -2.72
+  7.10     -2.60   -2.87
+  7.20     -2.77   -3.02
+  7.30     -2.93   -3.18
+  7.40     -3.08   -3.33
+  7.50     -3.24   -3.49
+  7.60     -3.39   -3.65
+  7.70     -3.55   -3.80
+  7.80     -3.71   -3.96
+  7.90     -3.88   -4.11
+  8.00     -4.05   -4.25
+  8.10     -4.22   -4.39
+  8.20     -4.39   -4.52
+  8.30     -4.57   -4.64
+  8.40     -4.75   -4.76
+  8.50     -4.93   -4.88
+  8.60     -5.13   -4.99
+  8.70     -5.34   -5.11
+  8.80     -5.58   -5.24
+  8.90     -5.85   -5.37
+  9.00     -6.15   -5.53
+  9.10     -6.50   -5.71
+  9.20     -6.92   -5.93
+  9.30     -7.40   -6.18
+  9.40     -7.96   -6.47
+  9.50     -8.62   -6.82
+  9.60     -9.37   -7.23
+  9.70    -10.23   -7.71
+  9.80    -11.18   -8.25
+  9.90    -12.23   -8.87
+ 10.00    -13.37   -9.56
+ 10.10    -14.58  -10.31
+ 10.20    -15.84  -11.12
+ 10.30    -17.12  -11.96
+ 10.40    -18.41  -12.84
+ 10.50    -19.68  -13.72
+ 10.60    -20.90  -14.60
+ 10.70    -22.06  -15.46
+ 10.80    -23.13  -16.30
+ 10.90    -24.11  -17.09
+ 11.00    -25.00  -17.85
+ 11.10    -25.80  -18.57
+ 11.20    -26.51  -19.24
+ 11.30    -27.14  -19.89
+ 11.40    -27.71  -20.50
+ 11.50    -28.24  -21.09
+ 11.60    -28.73  -21.67
+ 11.70    -29.20  -22.23
+ 11.80    -29.67  -22.79
+ 11.90    -30.15  -23.36
+ 12.00    -30.63  -23.92
+ 12.10    -31.14  -24.49
+ 12.20    -31.67  -25.07
+ 12.30    -32.21  -25.64
+ 12.40    -32.77  -26.21
+ 12.50    -33.33  -26.78
+ 12.60    -33.88  -27.33
+ 12.70    -34.41  -27.87
+ 12.80    -34.91  -28.38
+ 12.90    -35.37  -28.88
+ 13.00    -35.78  -29.36
+ 13.10    -36.15  -29.82
+ 13.20    -36.47  -30.26
+ 13.30    -36.74  -30.68
+ 13.40    -36.97  -31.08
+ 13.50    -37.16  -31.47
+ 13.60    -37.32  -31.84
+ 13.70    -37.46  -32.19
+ 13.80    -37.56  -32.52
+ 13.90    -37.65  -32.83
+ 14.00    -37.72  -33.12
+The pI is  5.68 (folded) and  5.89 (unfolded)
+
+--------------------------------------------------------------------------------------------------------
+INFO:Applying pKa values at a pH of 7.40:
+INFO:Adding hydrogens to biomolecule.
+INFO:Debumping biomolecule (again).
+INFO:Optimizing hydrogen bonds
+INFO:Applying force field to biomolecule states.
+INFO:Applying custom naming scheme (amber).
+INFO:Regenerating headers.
+INFO:Regenerating PDB lines.
+WARNING:Ignoring 540 header lines in output.
+WARNING:Ignoring 540 header lines in output.
+
+==================================================
+Summary of pdb4amber for: HIS_CYX.pdb
+===================================================
+
+----------Chains
+The following (original) chains have been found:
+A
+D
+
+---------- Alternate Locations (Original Residues!))
+
+The following residues had alternate locations:
+None
+-----------Non-standard-resnames
+
+
+---------- Gaps (Renumbered Residues!)
+gap of 4.835126 A between THR 171 and GLY 172
+
+---------- Missing heavy atom(s)
+
+None
+Processed: HIS_CYX_pdb4amber.pdb
+Output written to: out_pdb4amber-addH.pdb
+Number of Na+ ions: 38
+Number of Cl- ions: 34
+Molarity of Na+: 0.157 M
+Molarity of Cl-: 0.140 M
+Total molarity: 0.297 M
+
+File tleap.in successfully generated!
+
+Content of tleap.in:
+source leaprc.protein.ff19SB
+source leaprc.water.opc
+pd = loadpdb leap_input.pdb
+check pd
+saveamberparm pd nowat_system.prmtop nowat_system.rst7
+charge pd
+addions pd Na+ 38
+addions pd Cl- 34
+solvateOct pd OPCBOX 12.0
+saveamberparm pd solvated_system.prmtop solvated_system.rst7
+savePdb pd solvated_system.pdb
+quit
+
+chains: antibody (NME only) ['A'], antigen (ACE+NME) ['D']
+[prepare] filtering malformed lines (awk length >= 26)
+[prepare] inserting TER cards at numbering gaps
+[prepare] renumbering (pdb_reres -1) and fixing insertions (pdb_fixinsert)
+[prepare] protonation states at pH 7.4 (pdb2pqr, PROPKA)
+[prepare] standardizing (pdb4amber)
+[prepare] fixing TER records after pdb4amber
+[prepare] removing hydrogens (reduce -Trim)
+[prepare] capping termini (ACE+NME antigen, NME antibody)
+TER detected: Chain A, Residue 108
+TER detected: Chain D, Residue 195
+
+=== FRAGMENTS DETECTED ===
+Chain A: 1 fragment(s)
+  Fragment 1: residues 1-108
+Chain D: 1 fragment(s)
+  Fragment 1: residues 109-195
+
+=== CAPPING CONFIGURATION ===
+Chains ACE+NME (all terminals): ['D']
+Chains NME only (C-terminal): ['A']
+
+=== APPLYING CAPPING ===
+  Chain A, Fragment 1 (1-108):
+    C-term: NME (res 108)
+  Chain D, Fragment 1 (109-195):
+    N-term: ACE (res 109) - order: CH3, C, O
+    C-term: NME (res 195)
+
+✓ File saved: TEMP_capped.pdb
+✓ TER cards preserved: 2
+[prepare] initial tleap (solvate, neutralize)
+[prepare] ion concentration (0.15 M)
+[prepare] final tleap (with ions)
+[prepare] hydrogen mass repartitioning (parmed)
+[prepare] done in /tmp/autohmd.bDkxnW/prep1brs: HMR_solvated_system.prmtop, solvated_system.rst7, solvated_system.pdb, nowat_system.prmtop, nowat_system.rst7
+[prepare] nowat_system.rst7: 1532 lines; run `autohmd run /tmp/autohmd.bDkxnW/prep1brs <outdir>`
+[diag] minimize: {'maxIterations': 500, 'pe_before_kJ_mol': -2732950.2536136955, 'ke_before_kJ_mol': 0.0, 'pe_after_kJ_mol': -3443723.0176614225, 'max_abs_force_kJ_mol_nm': 5110.519311377779, 'wall_s': 6.19}
+[diag] captured water_min_1's boundary: pe=-3443723.0171103776 kJ/mol, natoms=248961
+[rep0] water_min_1: minimized 500 iterations in 6.2s
+[diag] minimize: {'maxIterations': 500, 'pe_before_kJ_mol': -3444884.0733522847, 'ke_before_kJ_mol': 0.0, 'pe_after_kJ_mol': -3612041.8644981906, 'max_abs_force_kJ_mol_nm': 3551.926917705452, 'wall_s': 4.76}
+[diag] captured min's boundary: pe=-3612041.864222847 kJ/mol, natoms=248961
+[rep0] min: minimized 500 iterations in 4.8s
+[diag] heat_2 params: {'imin': 0, 'maxcyc': None, 'nstlim': 500, 'irest': 0, 'ntr': 1, 'ntp': 0, 'ntb': 1, 'ntpr': 500, 'ntwx': 500, 'ntwr': 3, 'nscm': 1000, 'dt': 0.001, 'temp0': 310.0, 'tempi': 0.0, 'gamma_ln': 1.0, 'cut': 8.0, 'restraint_wt': 100.0, 'pres0': None, 'taup': None, 'tol': 1e-05, 'restraintmask': '!:WAT&!@H=', 'ramp': (0, 500, 0.0, 310.0)}
+[diag] natoms(structure)=248961
+[diag] handoff: {"npz_shape": [248961, 3], "npz_dtype": "float64", "npz_finite": true, "box_volume_nm3": 2052.6758230158407, "pos_range_nm": [-1.4256820261944334, 15.392309703760187], "atoms_outside_primary_box": 149538, "stage_min_end_pe_kJ_mol": -3612041.864222847, "ctx_shape": [248961, 3], "ctx_dtype": "float64", "max_abs_dpos_nm": 0.0, "max_abs_dbox": 0.0}
+[diag] mask heat_2: {"mask": "!:WAT&!@H=", "len_selection": 248961, "n_selected": 3171, "selected_residues_top": [["SER", 270], ["THR", 259], ["TYR", 228], ["LEU", 192], ["VAL", 189], ["ASP", 184], ["LYS", 171], ["PHE", 165]], "n_selected_water_atoms": 0, "first_last_selected": [1, 6072]}
+[diag] mask stage1: {"mask": "!:WAT", "len_selection": 248961, "n_selected": 6073, "selected_residues_top": [["THR", 518], ["SER", 495], ["LEU", 456], ["VAL", 432], ["LYS", 418], ["TYR", 399], ["ARG", 360], ["ILE", 323]], "n_selected_water_atoms": 0, "first_last_selected": [0, 6072]}
+[diag] physics(full, CUDA): {"pe_full_total_kJ_mol": -3612041.8746915683, "pe_full_phys_kJ_mol": -3612041.8748244196, "pe_full_rest_kJ_mol": 7.610651664435863e-08, "readback_max_abs_dpos_nm": 1.3160610912166248e-06, "readback_finite": true, "restraint_k_kJ_mol_nm2": 41840.0, "restraint_n_particles": 3171, "restraint_ref_max_abs_dr_nm": 0.0}
+[diag] physics(no_restraint): -3.61204e+06 kJ/mol
+[diag] physics(no_cmr): -3.61204e+06 kJ/mol
+[diag] physics(bare): -3.61204e+06 kJ/mol
+[diag] physics(bare at captured): -3.61204e+06 kJ/mol
+[diag] physics(full, CPU): -3.61205e+06 kJ/mol
+[diag] stage1 rebuild at water_min_1 boundary: {"pe_total_kJ_mol": -3443723.006681502, "pe_phys_kJ_mol": -3444884.0648989156, "pe_rest_kJ_mol": 1161.0588044557371, "trace_predicted_pe_phys": -3517654.192272626, "trace_predicted_pe_rest": 519022.7640462667}
+[diag] VERDICT: static-clean -- heat_2 opens at a sane PE (-3.61204e+06 kJ/mol); letting the real stage run with the step hook
+[diag] step: {'call': 0, 'chunk': 25, 'T_K': 0.0, 'pe_before_kJ_mol': -3612041.8747170493, 'ke_before_kJ_mol': 0.0, 'first_chunk': {'box_nm': [[13.866943430000001, 0.0, 0.0], [-4.62231410370491, 13.073879776772879, 0.0], [-4.62231410370491, -6.536939097215101, 11.322312469491887]], 'pos_finite': True, 'pos_min': -1.4256821406448168, 'pos_max': 15.392309818210574, 'max_abs_dpos_vs_boundary_nm': 1.3160610912166248e-06, 'forces': ['HarmonicBondForce', 'HarmonicAngleForce', 'PeriodicTorsionForce', 'CMAPTorsionForce', 'NonbondedForce', 'CMMotionRemover', 'CustomExternalForce']}}
+[diag] captured heat_2's boundary: pe=None kJ/mol, natoms=248961
+[rep0] heat_2: 500 steps (0.500 ps) in 0.7s (691 steps/s)
+[diag] captured water_dens_3's boundary: pe=None kJ/mol, natoms=248961
+[rep0] water_dens_3: 1000 steps (1.000 ps) in 2.3s (429 steps/s)
+[diag] captured water_soft_4's boundary: pe=None kJ/mol, natoms=248961
+[rep0] water_soft_4: 1000 steps (1.000 ps) in 2.5s (403 steps/s)
+[diag] minimize: {'maxIterations': 500, 'pe_before_kJ_mol': -3305893.398841329, 'ke_before_kJ_mol': 0.0, 'pe_after_kJ_mol': -3660524.5040543377, 'max_abs_force_kJ_mol_nm': 3489.1758545152843, 'wall_s': 0.78}
+[diag] captured min_5's boundary: pe=-3660524.5039673895 kJ/mol, natoms=248961
+[rep0] min_5: minimized 500 iterations in 0.8s
+[diag] step: {'call': 100, 'chunk': 25, 'T_K': 310.0, 'pe_before_kJ_mol': -3707997.8787705004, 'ke_before_kJ_mol': 490498.1657198568}
+[diag] captured first_equ_6's boundary: pe=None kJ/mol, natoms=248961
+[rep0] first_equ_6: 1000 steps (1.000 ps) in 5.8s (172 steps/s)
+[diag] captured second_equ_7's boundary: pe=None kJ/mol, natoms=248961
+[rep0] second_equ_7: 1000 steps (1.000 ps) in 5.9s (169 steps/s)
+[diag] step: {'call': 200, 'chunk': 25, 'T_K': 310.0, 'pe_before_kJ_mol': -3309371.609600723, 'ke_before_kJ_mol': 443938.02574488794}
+[diag] captured third_equ_8's boundary: pe=None kJ/mol, natoms=248961
+[rep0] third_equ_8: 1000 steps (1.000 ps) in 5.8s (173 steps/s)
+[diag] captured unres_equ_9's boundary: pe=None kJ/mol, natoms=248961
+[rep0] unres_equ_9: 1000 steps (1.000 ps) in 2.2s (462 steps/s)
+[diag] step: {'call': 300, 'chunk': 25, 'T_K': 310.0, 'pe_before_kJ_mol': -3209570.8772705495, 'ke_before_kJ_mol': 489361.2525557693}
+[diag] step: {'call': 400, 'chunk': 25, 'T_K': 310.0, 'pe_before_kJ_mol': -3200726.911162138, 'ke_before_kJ_mol': 490897.38019942265}
+[diag] step: {'call': 500, 'chunk': 25, 'T_K': 310.0, 'pe_before_kJ_mol': -3200578.9528280124, 'ke_before_kJ_mol': 489820.39980277536}
+[diag] captured mdProd310's boundary: pe=None kJ/mol, natoms=248961
+[rep0] mdProd310: 7500 steps (30.000 ps) in 19.0s (395 steps/s)
+[diag] step: {'call': 600, 'chunk': 25, 'T_K': 330.0, 'pe_before_kJ_mol': -3135340.0661633164, 'ke_before_kJ_mol': 519762.0079674463}
+[diag] captured mdProd330's boundary: pe=None kJ/mol, natoms=248961
+[rep0] mdProd330: 3125 steps (12.500 ps) in 8.3s (376 steps/s)
+[diag] step: {'call': 700, 'chunk': 25, 'T_K': 360.0, 'pe_before_kJ_mol': -3051962.76311408, 'ke_before_kJ_mol': 560626.741280952}
+[diag] step: {'call': 800, 'chunk': 25, 'T_K': 360.0, 'pe_before_kJ_mol': -3026583.5614339113, 'ke_before_kJ_mol': 570996.7182262149}
+[diag] captured mdProd360's boundary: pe=None kJ/mol, natoms=248961
+[rep0] mdProd360: 3125 steps (12.500 ps) in 7.5s (415 steps/s)
+[diag] step: {'call': 900, 'chunk': 25, 'T_K': 390.0, 'pe_before_kJ_mol': -2921949.6969361976, 'ke_before_kJ_mol': 619463.2061731536}
+[diag] captured mdProd390's boundary: pe=None kJ/mol, natoms=248961
+============================================================
+Fragments detected in solvated_system.pdb
+============================================================
+
+🔵 ANTIBODY (2 fragment(s)):
+   (fragments that DON'T start with ACE)
+   Fragment 1: residues 169-286
+   Fragment 2: residues 287-392
+
+🔴 ANTIGEN (1 fragment(s)):
+   (fragments that start with ACE)
+   Fragment 1: residues 1-168
+
+📋 Masks for cpptraj:
+   Antibody: :169-286,287-392
+   Antigen:  :1-168
+============================================================
+
+📦 Generating compaction script...
+✓ Compaction script generated
+
+📊 Generating RMSD analysis script...
+✓ RMSD analysis script generated
+
+============================================================
+Complete cpptraj script
+============================================================
+# Step 1: Trajectory compaction
+parm HMR_solvated_system.prmtop
+trajin trajectory/mdProd310.dcd
+trajin trajectory/mdProd330.dcd
+trajin trajectory/mdProd360.dcd
+trajin trajectory/mdProd390.dcd
+autoimage
+strip :WAT,Na+,Cl- parmout analysis/rep0_noWat_hMD.prmtop
+trajout analysis/rep0_noWat_hMD.nc
+run
+clear all
+
+# Step 2: iRMSD calculation
+parm analysis/rep0_noWat_hMD.prmtop
+trajin analysis/rep0_noWat_hMD.nc
+autoimage
+reference nowat_system.rst7
+rmsd :1-168<:8.0&:169-286,287-392@CA|:169-286,287-392<:8.0&:1-168@CA reference :1-168<:8.0&:169-286,287-392@CA|:169-286,287-392<:8.0&:1-168@CA out analysis/iRMSD_r0.dat
+run
+
+============================================================
+
+💾 Script saved to: analysis/cpptraj_full.in
+
+============================================================
+Executing cpptraj
+============================================================
+
+CPPTRAJ: Trajectory Analysis. V6.24.0 (AmberTools)
+    ___  ___  ___  ___
+     | \/ | \/ | \/ | 
+    _|_/\_|_/\_|_/\_|_
+
+| Date/time: 12/16/26 02:06:51
+| Available memory: 1.630 TB
+
+INPUT: Reading input from 'analysis/cpptraj_full.in'
+  [parm HMR_solvated_system.prmtop]
+	Reading 'HMR_solvated_system.prmtop' as Amber Topology
+	Radius Set: modified Bondi radii (mbondi)
+  [trajin trajectory/mdProd310.dcd]
+	Reading 'trajectory/mdProd310.dcd' as Charmm DCD
+	Symmetric shape matrix detected.
+Warning: Trajectory box type is 'Rhombohedral' but topology box type is 'Truncated octahedron'.
+Warning: Setting topology box information from trajectory.
+  [trajin trajectory/mdProd330.dcd]
+	Reading 'trajectory/mdProd330.dcd' as Charmm DCD
+	Symmetric shape matrix detected.
+  [trajin trajectory/mdProd360.dcd]
+	Reading 'trajectory/mdProd360.dcd' as Charmm DCD
+	Symmetric shape matrix detected.
+  [trajin trajectory/mdProd390.dcd]
+	Reading 'trajectory/mdProd390.dcd' as Charmm DCD
+	Symmetric shape matrix detected.
+  [autoimage]
+    AUTOIMAGE: To box center based on center of mass, anchor is first molecule.
+  [strip :WAT,Na+,Cl- parmout analysis/rep0_noWat_hMD.prmtop]
+    STRIP: Stripping atoms in mask [:WAT,Na+,Cl-]
+	Writing 'stripped' topology file with name 'analysis/rep0_noWat_hMD.prmtop'
+  [trajout analysis/rep0_noWat_hMD.nc]
+	Writing 'analysis/rep0_noWat_hMD.nc' as Amber NetCDF
+  [run]
+---------- RUN BEGIN -------------------------------------------------
+
+PARAMETER FILES (1 total):
+ 0: HMR_solvated_system.prmtop, 248961 atoms, 61285 res, box: Rhombohedral, 60896 mol, 60722 solvent
+
+INPUT TRAJECTORIES (4 total):
+ 0: 'mdProd310.dcd' is a CHARMM DCD file (coords) Little Endian 32 bit, Parm HMR_solvated_system.prmtop (Rhombohedral box) (reading 2 of 2)
+ 1: 'mdProd330.dcd' is a CHARMM DCD file (coords) Little Endian 32 bit, Parm HMR_solvated_system.prmtop (Rhombohedral box) (reading 1 of 1)
+ 2: 'mdProd360.dcd' is a CHARMM DCD file (coords) Little Endian 32 bit, Parm HMR_solvated_system.prmtop (Rhombohedral box) (reading 1 of 1)
+ 3: 'mdProd390.dcd' is a CHARMM DCD file (coords) Little Endian 32 bit, Parm HMR_solvated_system.prmtop (Rhombohedral box) (reading 1 of 1)
+  Coordinate processing will occur on 5 frames.
+
+OUTPUT TRAJECTORIES (1 total):
+  'rep0_noWat_hMD.nc' (5 frames) is a NetCDF (NetCDF3) AMBER trajectory
+
+BEGIN TRAJECTORY PROCESSING:
+.....................................................
+ACTION SETUP FOR PARM 'HMR_solvated_system.prmtop' (2 actions):
+  0: [autoimage]
+	Using first molecule as anchor.
+	2 molecules are fixed to anchor: 2 3
+	60893 molecules are mobile.
+  1: [strip :WAT,Na+,Cl- parmout analysis/rep0_noWat_hMD.prmtop]
+	Stripping 243059 atoms.
+	Stripped topology: 5902 atoms, 392 res, box: Rhombohedral, 3 mol
+	Writing topology 0 (HMR_solvated_system.prmtop) to 'analysis/rep0_noWat_hMD.prmtop' with format Amber Topology
+	Memory used by full exclusion list: 128.360 kB
+Warning: Setting NetCDF variable compression requires compiling with HDF5 support.
+Warning: Setting NetCDF variable compression requires compiling with HDF5 support.
+Warning: Setting NetCDF frame chunk size requires compiling with HDF5 support.
+Warning: Unit cell is not X-aligned. Box cannot be properly stored as Amber NetCDF
+Warning: Setting NetCDF variable compression requires compiling with HDF5 support.
+Warning: Setting NetCDF frame chunk size requires compiling with HDF5 support.
+Warning: Setting NetCDF variable compression requires compiling with HDF5 support.
+Warning: Setting NetCDF frame chunk size requires compiling with HDF5 support.
+.....................................................
+ACTIVE OUTPUT TRAJECTORIES (1):
+  analysis/rep0_noWat_hMD.nc (coordinates, time, box)
+----- mdProd310.dcd (1-2, 1) -----
+Warning: Set 1; unit cell is not X-aligned. Box cannot be properly stored as Amber NetCDF trajectory.
+ 0% Warning: Set 2; unit cell is not X-aligned. Box cannot be properly stored as Amber NetCDF trajectory.
+25% 
+----- mdProd330.dcd (1-1, 1) -----
+Warning: Set 3; unit cell is not X-aligned. Box cannot be properly stored as Amber NetCDF trajectory.
+50% 
+----- mdProd360.dcd (1-1, 1) -----
+Warning: Set 4; unit cell is not X-aligned. Box cannot be properly stored as Amber NetCDF trajectory.
+75% 
+----- mdProd390.dcd (1-1, 1) -----
+Warning: Set 5; unit cell is not X-aligned. Box cannot be properly stored as Amber NetCDF trajectory.
+100% Complete.
+
+Read 5 frames and processed 5 frames.
+TIME: Avg. throughput= 86.4035 frames / second.
+
+ACTION OUTPUT:
+TIME: Analyses took 0.0000 seconds.
+
+RUN TIMING:
+TIME:		Init               : 0.0000 s (  0.01%)
+TIME:		Trajectory Process : 0.0579 s ( 97.84%)
+TIME:		Action Post        : 0.0000 s (  0.00%)
+TIME:		Analysis           : 0.0000 s (  0.00%)
+TIME:		Data File Write    : 0.0000 s (  0.00%)
+TIME:		Other              : 0.0013 s (  0.02%)
+TIME:	Run Total 0.0591 s
+---------- RUN END ---------------------------------------------------
+  [clear all]
+	Clearing Actions.
+	Clearing input trajectories/ensembles.
+	Clearing reference coordinates.
+	Clearing output trajectories.
+	Clearing topologies.
+	Clearing Analyses.
+	Clearing data files.
+	Clearing data sets.
+  [parm analysis/rep0_noWat_hMD.prmtop]
+	Reading 'analysis/rep0_noWat_hMD.prmtop' as Amber Topology
+Warning: AmberParm: Unrecognized beta (90.2831); setting all angles to beta.
+	Radius Set: modified Bondi radii (mbondi)
+  [trajin analysis/rep0_noWat_hMD.nc]
+	Reading 'analysis/rep0_noWat_hMD.nc' as Amber NetCDF
+  [autoimage]
+    AUTOIMAGE: To box center based on center of mass, anchor is first molecule.
+  [reference nowat_system.rst7]
+	Reading 'nowat_system.rst7' as Amber Restart
+	Setting active reference for distance-based masks: 'nowat_system.rst7'
+  [rmsd :1-168<:8.0&:169-286,287-392@CA|:169-286,287-392<:8.0&:1-168@CA reference :1-168<:8.0&:169-286,287-392@CA|:169-286,287-392<:8.0&:1-168@CA out analysis/iRMSD_r0.dat]
+    RMSD: (:1-168<:8.0&:169-286,287-392@CA|:169-286,287-392<:8.0&:1-168@CA), reference is "default_name" (:1-168<:8.0&:169-286,287-392@CA|:169-286,287-392<:8.0&:1-168@CA).
+	Best-fit RMSD will be calculated, coords will be rotated and translated.
+  [run]
+---------- RUN BEGIN -------------------------------------------------
+
+PARAMETER FILES (1 total):
+ 0: rep0_noWat_hMD.prmtop, 5902 atoms, 392 res, box: Rhombohedral, 3 mol
+
+INPUT TRAJECTORIES (1 total):
+ 0: 'rep0_noWat_hMD.nc' is a NetCDF (NetCDF3) AMBER trajectory with coordinates, time, box, Parm rep0_noWat_hMD.prmtop (Rhombohedral box) (reading 5 of 5)
+  Coordinate processing will occur on 5 frames.
+
+REFERENCE FRAMES (1 total):
+    0: nowat_system.rst7:1
+	Active reference frame for distance-based masks is 'default_name'
+
+BEGIN TRAJECTORY PROCESSING:
+.....................................................
+ACTION SETUP FOR PARM 'rep0_noWat_hMD.prmtop' (2 actions):
+  0: [autoimage]
+	Using first molecule as anchor.
+	2 molecules are fixed to anchor: 2 3
+	0 molecules are mobile.
+  1: [rmsd :1-168<:8.0&:169-286,287-392@CA|:169-286,287-392<:8.0&:1-168@CA reference :1-168<:8.0&:169-286,287-392@CA|:169-286,287-392<:8.0&:1-168@CA out analysis/iRMSD_r0.dat]
+	Target mask: [:1-168<:8.0&:169-286,287-392@CA|:169-286,287-392<:8.0&:1-168@CA](80)
+	Reference topology: rep0_noWat_hMD.prmtop
+	Reference mask: [:1-168<:8.0&:169-286,287-392@CA|:169-286,287-392<:8.0&:1-168@CA](80)
+----- rep0_noWat_hMD.nc (1-5, 1) -----
+ 0% 25% 50% 75% 100% Complete.
+
+Read 5 frames and processed 5 frames.
+TIME: Avg. throughput= 144.3793 frames / second.
+
+ACTION OUTPUT:
+TIME: Analyses took 0.0000 seconds.
+
+DATASETS (1 total):
+	RMSD_00002 "RMSD_00002" (double, rms), size is 5 (0.040 kB)
+    Total data set memory usage is at least 0.040 kB
+
+DATAFILES (1 total):
+  iRMSD_r0.dat (Standard Data File):  RMSD_00002
+
+RUN TIMING:
+TIME:		Init               : 0.0000 s (  0.02%)
+TIME:		Trajectory Process : 0.0346 s ( 99.70%)
+TIME:		Action Post        : 0.0000 s (  0.00%)
+TIME:		Analysis           : 0.0000 s (  0.00%)
+TIME:		Data File Write    : 0.0001 s (  0.25%)
+TIME:		Other              : 0.0000 s (  0.00%)
+TIME:	Run Total 0.0347 s
+---------- RUN END ---------------------------------------------------
+TIME: Total execution time: 0.3122 seconds.
+--------------------------------------------------------------------------------
+To cite CPPTRAJ use:
+Daniel R. Roe and Thomas E. Cheatham, III, "PTRAJ and CPPTRAJ: Software for
+  Processing and Analysis of Molecular Dynamics Trajectory Data". J. Chem.
+  Theory Comput., 2013, 9 (7), pp 3084-3095.
+
+
+
+============================================================
+✅ Analysis completed successfully!
+============================================================
+📁 Files created:
+   ✓ analysis/iRMSD_r0.dat (0.00 MB)
+   ✓ analysis/rep0_noWat_hMD.prmtop (2.46 MB)
+   ✓ analysis/rep0_noWat_hMD.nc (0.34 MB)
+[rep0] mdProd390: 3750 steps (15.000 ps) in 10.0s (374 steps/s)
+[rep0] complete: /tmp/autohmd.bDkxnW/hmd8ath/rep0/summary_r0.tsv
+[diag] ladder completed
+[diag] wrote /tmp/autohmd.bDkxnW/hmd8ath/diagnose_heat.json: 3 minimizations, 960 step chunks, 466.8s
+
+========================================================================
+FINDINGS (autohmd heat_2 diagnostic)
+========================================================================
+
+[handoff] {
+ "npz_shape": [
+  248961,
+  3
+ ],
+ "npz_dtype": "float64",
+ "npz_finite": true,
+ "box_volume_nm3": 2052.6758230158407,
+ "pos_range_nm": [
+  -1.4256820261944334,
+  15.392309703760187
+ ],
+ "atoms_outside_primary_box": 149538,
+ "stage_min_end_pe_kJ_mol": -3612041.864222847,
+ "ctx_shape": [
+  248961,
+  3
+ ],
+ "ctx_dtype": "float64",
+ "max_abs_dpos_nm": 0.0,
+ "max_abs_dbox": 0.0
+}
+
+[mask_heat2] {
+ "mask": "!:WAT&!@H=",
+ "len_selection": 248961,
+ "n_selected": 3171,
+ "selected_residues_top": [
+  [
+   "SER",
+   270
+  ],
+  [
+   "THR",
+   259
+  ],
+  [
+   "TYR",
+   228
+  ],
+  [
+   "LEU",
+   192
+  ],
+  [
+   "VAL",
+   189
+  ],
+  [
+   "ASP",
+   184
+  ],
+  [
+   "LYS",
+   171
+  ],
+  [
+   "PHE",
+   165
+  ]
+ ],
+ "n_selected_water_atoms": 0,
+ "first_last_selected": [
+  1,
+  6072
+ ]
+}
+
+[mask_stage1] {
+ "mask": "!:WAT",
+ "len_selection": 248961,
+ "n_selected": 6073,
+ "selected_residues_top": [
+  [
+   "THR",
+   518
+  ],
+  [
+   "SER",
+   495
+  ],
+  [
+   "LEU",
+   456
+  ],
+  [
+   "VAL",
+   432
+  ],
+  [
+   "LYS",
+   418
+  ],
+  [
+   "TYR",
+   399
+  ],
+  [
+   "ARG",
+   360
+  ],
+  [
+   "ILE",
+   323
+  ]
+ ],
+ "n_selected_water_atoms": 0,
+ "first_last_selected": [
+  0,
+  6072
+ ]
+}
+
+[physics] {
+ "pe_full_total_kJ_mol": -3612041.8746915683,
+ "pe_full_phys_kJ_mol": -3612041.8748244196,
+ "pe_full_rest_kJ_mol": 7.610651664435863e-08,
+ "readback_max_abs_dpos_nm": 1.3160610912166248e-06,
+ "readback_finite": true,
+ "restraint_k_kJ_mol_nm2": 41840.0,
+ "restraint_n_particles": 3171,
+ "restraint_ref_max_abs_dr_nm": 0.0,
+ "pe_no_restraint_kJ_mol": -3612041.876690142,
+ "pe_no_cmr_kJ_mol": -3612041.873553619,
+ "pe_bare_kJ_mol": -3612041.8763992116,
+ "pe_bare_at_captured_kJ_mol": -3612041.8759996295,
+ "pe_full_total_cpu_kJ_mol": -3612046.694622802
+}
+
+[stage1_check] {
+ "pe_total_kJ_mol": -3443723.006681502,
+ "pe_phys_kJ_mol": -3444884.0648989156,
+ "pe_rest_kJ_mol": 1161.0588044557371,
+ "trace_predicted_pe_phys": -3517654.192272626,
+ "trace_predicted_pe_rest": 519022.7640462667
+}
+
+[verdict] static-clean: heat_2 opens at a sane PE (-3.61204e+06 kJ/mol); letting the real stage run with the step hook
+
+[trace_79f67ccd] {"stage1_pe_before": -2062491.7084624395, "stage1_pe_after": -2998631.428226359, "stage2_pe_before": -3517654.192272626, "stage2_pe_after": -3711390.4150782526, "heat2_first_chunk_pe_before": 71379970.04526885}
+test: diagnosed ladder: 3 minimizations at 500 iterations (PE -2.73e+06 -> -3.44e+06 kJ/mol on the first), 960 step chunks, all finite
+test: heat_2 opens at PE -3.61204e+06 kJ/mol (delta vs stage min's end -0.0105)
+============================================================
+Fragments detected in solvated_system.pdb
+============================================================
+
+🔵 ANTIBODY (1 fragment(s)):
+   (fragments that DON'T start with ACE)
+   Fragment 1: residues 1-108
+
+🔴 ANTIGEN (1 fragment(s)):
+   (fragments that start with ACE)
+   Fragment 1: residues 109-195
+
+📋 Masks for cpptraj:
+   Antibody: :1-108
+   Antigen:  :109-195
+============================================================
+
+⚠️  WARNING: Expected 2 antibody fragments, found 1
+   Check if capping was done correctly
+
+📦 Generating compaction script...
+✓ Compaction script generated
+
+📊 Generating RMSD analysis script...
+✓ RMSD analysis script generated
+
+============================================================
+Complete cpptraj script
+============================================================
+# Step 1: Trajectory compaction
+parm HMR_solvated_system.prmtop
+trajin trajectory/mdProd310.dcd
+trajin trajectory/mdProd330.dcd
+trajin trajectory/mdProd360.dcd
+trajin trajectory/mdProd390.dcd
+autoimage
+strip :WAT,Na+,Cl- parmout analysis/rep0_noWat_hMD.prmtop
+trajout analysis/rep0_noWat_hMD.nc
+run
+clear all
+
+# Step 2: iRMSD calculation
+parm analysis/rep0_noWat_hMD.prmtop
+trajin analysis/rep0_noWat_hMD.nc
+autoimage
+reference nowat_system.rst7
+rmsd :109-195<:8.0&:1-108@CA|:1-108<:8.0&:109-195@CA reference :109-195<:8.0&:1-108@CA|:1-108<:8.0&:109-195@CA out analysis/iRMSD_r0.dat
+run
+
+============================================================
+
+💾 Script saved to: analysis/cpptraj_full.in
+
+============================================================
+Executing cpptraj
+============================================================
+
+CPPTRAJ: Trajectory Analysis. V6.24.0 (AmberTools)
+    ___  ___  ___  ___
+     | \/ | \/ | \/ | 
+    _|_/\_|_/\_|_/\_|_
+
+| Date/time: 12/16/26 02:09:11
+| Available memory: 1.645 TB
+
+INPUT: Reading input from 'analysis/cpptraj_full.in'
+  [parm HMR_solvated_system.prmtop]
+	Reading 'HMR_solvated_system.prmtop' as Amber Topology
+	Radius Set: modified Bondi radii (mbondi)
+  [trajin trajectory/mdProd310.dcd]
+	Reading 'trajectory/mdProd310.dcd' as Charmm DCD
+	Symmetric shape matrix detected.
+Warning: Trajectory box type is 'Rhombohedral' but topology box type is 'Truncated octahedron'.
+Warning: Setting topology box information from trajectory.
+  [trajin trajectory/mdProd330.dcd]
+	Reading 'trajectory/mdProd330.dcd' as Charmm DCD
+	Symmetric shape matrix detected.
+  [trajin trajectory/mdProd360.dcd]
+	Reading 'trajectory/mdProd360.dcd' as Charmm DCD
+	Symmetric shape matrix detected.
+  [trajin trajectory/mdProd390.dcd]
+	Reading 'trajectory/mdProd390.dcd' as Charmm DCD
+	Symmetric shape matrix detected.
+  [autoimage]
+    AUTOIMAGE: To box center based on center of mass, anchor is first molecule.
+  [strip :WAT,Na+,Cl- parmout analysis/rep0_noWat_hMD.prmtop]
+    STRIP: Stripping atoms in mask [:WAT,Na+,Cl-]
+	Writing 'stripped' topology file with name 'analysis/rep0_noWat_hMD.prmtop'
+  [trajout analysis/rep0_noWat_hMD.nc]
+	Writing 'analysis/rep0_noWat_hMD.nc' as Amber NetCDF
+  [run]
+---------- RUN BEGIN -------------------------------------------------
+
+PARAMETER FILES (1 total):
+ 0: HMR_solvated_system.prmtop, 103260 atoms, 25299 res, box: Rhombohedral, 25106 mol, 25032 solvent
+
+INPUT TRAJECTORIES (4 total):
+ 0: 'mdProd310.dcd' is a CHARMM DCD file (coords) Little Endian 32 bit, Parm HMR_solvated_system.prmtop (Rhombohedral box) (reading 2 of 2)
+ 1: 'mdProd330.dcd' is a CHARMM DCD file (coords) Little Endian 32 bit, Parm HMR_solvated_system.prmtop (Rhombohedral box) (reading 1 of 1)
+ 2: 'mdProd360.dcd' is a CHARMM DCD file (coords) Little Endian 32 bit, Parm HMR_solvated_system.prmtop (Rhombohedral box) (reading 1 of 1)
+ 3: 'mdProd390.dcd' is a CHARMM DCD file (coords) Little Endian 32 bit, Parm HMR_solvated_system.prmtop (Rhombohedral box) (reading 1 of 1)
+  Coordinate processing will occur on 5 frames.
+
+OUTPUT TRAJECTORIES (1 total):
+  'rep0_noWat_hMD.nc' (5 frames) is a NetCDF (NetCDF3) AMBER trajectory
+
+BEGIN TRAJECTORY PROCESSING:
+.....................................................
+ACTION SETUP FOR PARM 'HMR_solvated_system.prmtop' (2 actions):
+  0: [autoimage]
+	Using first molecule as anchor.
+	1 molecules are fixed to anchor: 2
+	25104 molecules are mobile.
+  1: [strip :WAT,Na+,Cl- parmout analysis/rep0_noWat_hMD.prmtop]
+	Stripping 100200 atoms.
+	Stripped topology: 3060 atoms, 195 res, box: Rhombohedral, 2 mol
+	Writing topology 0 (HMR_solvated_system.prmtop) to 'analysis/rep0_noWat_hMD.prmtop' with format Amber Topology
+	Memory used by full exclusion list: 66.860 kB
+Warning: Setting NetCDF variable compression requires compiling with HDF5 support.
+Warning: Setting NetCDF variable compression requires compiling with HDF5 support.
+Warning: Setting NetCDF frame chunk size requires compiling with HDF5 support.
+Warning: Unit cell is not X-aligned. Box cannot be properly stored as Amber NetCDF
+Warning: Setting NetCDF variable compression requires compiling with HDF5 support.
+Warning: Setting NetCDF frame chunk size requires compiling with HDF5 support.
+Warning: Setting NetCDF variable compression requires compiling with HDF5 support.
+Warning: Setting NetCDF frame chunk size requires compiling with HDF5 support.
+.....................................................
+ACTIVE OUTPUT TRAJECTORIES (1):
+  analysis/rep0_noWat_hMD.nc (coordinates, time, box)
+----- mdProd310.dcd (1-2, 1) -----
+Warning: Set 1; unit cell is not X-aligned. Box cannot be properly stored as Amber NetCDF trajectory.
+ 0% Warning: Set 2; unit cell is not X-aligned. Box cannot be properly stored as Amber NetCDF trajectory.
+25% 
+----- mdProd330.dcd (1-1, 1) -----
+Warning: Set 3; unit cell is not X-aligned. Box cannot be properly stored as Amber NetCDF trajectory.
+50% 
+----- mdProd360.dcd (1-1, 1) -----
+Warning: Set 4; unit cell is not X-aligned. Box cannot be properly stored as Amber NetCDF trajectory.
+75% 
+----- mdProd390.dcd (1-1, 1) -----
+Warning: Set 5; unit cell is not X-aligned. Box cannot be properly stored as Amber NetCDF trajectory.
+100% Complete.
+
+Read 5 frames and processed 5 frames.
+TIME: Avg. throughput= 131.6552 frames / second.
+
+ACTION OUTPUT:
+TIME: Analyses took 0.0000 seconds.
+
+RUN TIMING:
+TIME:		Init               : 0.0000 s (  0.03%)
+TIME:		Trajectory Process : 0.0380 s ( 98.27%)
+TIME:		Action Post        : 0.0000 s (  0.00%)
+TIME:		Analysis           : 0.0000 s (  0.00%)
+TIME:		Data File Write    : 0.0000 s (  0.00%)
+TIME:		Other              : 0.0007 s (  0.02%)
+TIME:	Run Total 0.0386 s
+---------- RUN END ---------------------------------------------------
+  [clear all]
+	Clearing Actions.
+	Clearing input trajectories/ensembles.
+	Clearing reference coordinates.
+	Clearing output trajectories.
+	Clearing topologies.
+	Clearing Analyses.
+	Clearing data files.
+	Clearing data sets.
+  [parm analysis/rep0_noWat_hMD.prmtop]
+	Reading 'analysis/rep0_noWat_hMD.prmtop' as Amber Topology
+Warning: AmberParm: Unrecognized beta (90.3796); setting all angles to beta.
+	Radius Set: modified Bondi radii (mbondi)
+  [trajin analysis/rep0_noWat_hMD.nc]
+	Reading 'analysis/rep0_noWat_hMD.nc' as Amber NetCDF
+  [autoimage]
+    AUTOIMAGE: To box center based on center of mass, anchor is first molecule.
+  [reference nowat_system.rst7]
+	Reading 'nowat_system.rst7' as Amber Restart
+	Setting active reference for distance-based masks: 'nowat_system.rst7'
+  [rmsd :109-195<:8.0&:1-108@CA|:1-108<:8.0&:109-195@CA reference :109-195<:8.0&:1-108@CA|:1-108<:8.0&:109-195@CA out analysis/iRMSD_r0.dat]
+    RMSD: (:109-195<:8.0&:1-108@CA|:1-108<:8.0&:109-195@CA), reference is "default_name" (:109-195<:8.0&:1-108@CA|:1-108<:8.0&:109-195@CA).
+	Best-fit RMSD will be calculated, coords will be rotated and translated.
+  [run]
+---------- RUN BEGIN -------------------------------------------------
+
+PARAMETER FILES (1 total):
+ 0: rep0_noWat_hMD.prmtop, 3060 atoms, 195 res, box: Rhombohedral, 2 mol
+
+INPUT TRAJECTORIES (1 total):
+ 0: 'rep0_noWat_hMD.nc' is a NetCDF (NetCDF3) AMBER trajectory with coordinates, time, box, Parm rep0_noWat_hMD.prmtop (Rhombohedral box) (reading 5 of 5)
+  Coordinate processing will occur on 5 frames.
+
+REFERENCE FRAMES (1 total):
+    0: nowat_system.rst7:1
+	Active reference frame for distance-based masks is 'default_name'
+
+BEGIN TRAJECTORY PROCESSING:
+.....................................................
+ACTION SETUP FOR PARM 'rep0_noWat_hMD.prmtop' (2 actions):
+  0: [autoimage]
+	Using first molecule as anchor.
+	1 molecules are fixed to anchor: 2
+	0 molecules are mobile.
+  1: [rmsd :109-195<:8.0&:1-108@CA|:1-108<:8.0&:109-195@CA reference :109-195<:8.0&:1-108@CA|:1-108<:8.0&:109-195@CA out analysis/iRMSD_r0.dat]
+	Target mask: [:109-195<:8.0&:1-108@CA|:1-108<:8.0&:109-195@CA](83)
+	Reference topology: rep0_noWat_hMD.prmtop
+	Reference mask: [:109-195<:8.0&:1-108@CA|:1-108<:8.0&:109-195@CA](83)
+----- rep0_noWat_hMD.nc (1-5, 1) -----
+ 0% 25% 50% 75% 100% Complete.
+
+Read 5 frames and processed 5 frames.
+TIME: Avg. throughput= 681.1061 frames / second.
+
+ACTION OUTPUT:
+TIME: Analyses took 0.0000 seconds.
+
+DATASETS (1 total):
+	RMSD_00002 "RMSD_00002" (double, rms), size is 5 (0.040 kB)
+    Total data set memory usage is at least 0.040 kB
+
+DATAFILES (1 total):
+  iRMSD_r0.dat (Standard Data File):  RMSD_00002
+
+RUN TIMING:
+TIME:		Init               : 0.0000 s (  0.09%)
+TIME:		Trajectory Process : 0.0073 s ( 98.66%)
+TIME:		Action Post        : 0.0000 s (  0.00%)
+TIME:		Analysis           : 0.0000 s (  0.00%)
+TIME:		Data File Write    : 0.0001 s (  1.17%)
+TIME:		Other              : 0.0000 s (  0.00%)
+TIME:	Run Total 0.0074 s
+---------- RUN END ---------------------------------------------------
+TIME: Total execution time: 0.1411 seconds.
+--------------------------------------------------------------------------------
+To cite CPPTRAJ use:
+Daniel R. Roe and Thomas E. Cheatham, III, "PTRAJ and CPPTRAJ: Software for
+  Processing and Analysis of Molecular Dynamics Trajectory Data". J. Chem.
+  Theory Comput., 2013, 9 (7), pp 3084-3095.
+
+
+
+============================================================
+✅ Analysis completed successfully!
+============================================================
+📁 Files created:
+   ✓ analysis/iRMSD_r0.dat (0.00 MB)
+   ✓ analysis/rep0_noWat_hMD.prmtop (1.28 MB)
+   ✓ analysis/rep0_noWat_hMD.nc (0.18 MB)
+[rep0] second_equ_7: 1000 steps (1.000 ps) in 0.5s (1979 steps/s)
+[rep0] third_equ_8: 1000 steps (1.000 ps) in 2.5s (396 steps/s)
+[rep0] unres_equ_9: 1000 steps (1.000 ps) in 0.9s (1084 steps/s)
+[rep0] mdProd310: 7500 steps (30.000 ps) in 8.1s (931 steps/s)
+[rep0] mdProd330: 3125 steps (12.500 ps) in 3.1s (1005 steps/s)
+[rep0] mdProd360: 3125 steps (12.500 ps) in 3.6s (869 steps/s)
+[rep0] mdProd390: 3750 steps (15.000 ps) in 4.0s (945 steps/s)
+[rep0] complete: /tmp/autohmd.bDkxnW/hmd1brs/rep0/summary_r0.tsv
+[rep0] already complete; nothing to do
+autohmd test passed
+Job 26031: SUNK job dashboard: https://cks-grafana.coreweave.com/d/slurm-job-metrics/slurm-job-metrics?var-slurm_cluster=slurm&var-job_id=26031
