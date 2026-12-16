@@ -10,7 +10,17 @@ step, in a context whose positions, box and (by static analysis) forces
 should be identical to stage min's end state.  Static analysis cannot
 produce that number, so this leg measures which of the "cannot"s is false
 while running the same smoke ladder as before, through the wrapper's own
-cmd_run():
+cmd_run().  Run 9fa0600a's probe reproduced the jump in isolation
+(restraint component +7.5e7 kJ/mol where the force object's references
+matched the positions exactly) and the cause is now known: on a periodic
+system the CUDA platform evaluates CustomExternalForce on wrapped copies
+of the coordinates (openmm/openmm#5217; the CPU platform does not), and
+tleap's solvateOct coordinates are largely outside the primary cell, so
+the raw-difference restraint read as a full box vector for those atoms.
+The wrapper and this leg's rebuild now use periodicdistance(), the form
+OpenMM's own docs prescribe for periodic systems, and this probe stays as
+the regression guard: heat_2 must open at a sane potential energy, equal
+within noise on CUDA and CPU, or the test fails with the findings printed.
 
   1. handoff  -- min.boundary.npz (what heat_2 loads) against the arrays
      stage min's context actually held when save_boundary() wrote them
@@ -239,7 +249,8 @@ def build_system(bundle, p, refs, with_cmr=True, with_restraint=True,
         ref_atoms = np.flatnonzero(sel)
         if ref_atoms.size == 0:
             raise RuntimeError(f"mask {p['restraintmask']!r} selects nothing")
-        force = CustomExternalForce("k*((x-x0)^2+(y-y0)^2+(z-z0)^2)")
+        force = CustomExternalForce(
+            "k*periodicdistance(x, y, z, x0, y0, z0)^2")
         force.addGlobalParameter("k", p["restraint_wt"] * tool.KCAL_A2_TO_KJ_NM2)
         for pn in ("x0", "y0", "z0"):
             force.addPerParticleParameter(pn)
@@ -259,7 +270,8 @@ def make_context(system, bundle, positions, box, seed, temp0=310.0,
     integrator.setConstraintTolerance(tol)
     integrator.setRandomNumberSeed(seed)
     context = Context(system, integrator,
-                      platform or bundle["platform"], props or bundle["props"])
+                      platform or bundle["platform"],
+                      props if props is not None else bundle["props"])
     context.setPeriodicBoxVectors(*tool.vecs_from_nm(box))
     context.setPositions(positions)
     context.setVelocities(np.zeros((system.getNumParticles(), 3)))

@@ -34,7 +34,7 @@ from openmm import (Context, CMMotionRemover, CustomExternalForce,
 from openmm.app import (AmberInpcrdFile, AmberPrmtopFile, DCDFile, HBonds,
                         PME)
 
-VERSION = "1.0.0"
+VERSION = "1.0.2"
 AUTOHMD_SRC = "/opt/autohmd/AutoHMD"
 AUTOHMD_COMMIT = "29df06855d5e00e9852f4235c6f6a4d6c85b3949"
 PREP_SCRIPTS = f"{AUTOHMD_SRC}/prepare/scripts"
@@ -547,7 +547,20 @@ def run_stage(rep, idx, p, traj, bundle):
         ref_atoms = np.flatnonzero(sel)
         if ref_atoms.size == 0:
             die(f"{name}: restraintmask {p['restraintmask']!r} selects nothing")
-        force = CustomExternalForce("k*((x-x0)^2+(y-y0)^2+(z-z0)^2)")
+        # OpenMM's docs: in a periodic system "the variables x, y, and z
+        # contain the coordinates of one of those periodic copies, but there
+        # is no guarantee about which."  The CUDA platform evaluates forces
+        # on wrapped copies, and tleap's solvateOct coordinates are largely
+        # outside the primary cell, so a raw (x-x0) reads as a full box
+        # vector for those atoms -- issue openmm/openmm#5217 shows the
+        # failure this ladder hit (restraint-only PE of ~1e8 kJ/mol at t=0
+        # where the references equal the positions, NaN within 250 steps,
+        # physics forces unaffected, CPU platform unaffected).
+        # periodicdistance() is the documented form: the minimum-image
+        # displacement to the reference, which is AMBER's own restraint for
+        # every image, so the physics is unchanged.
+        force = CustomExternalForce(
+            "k*periodicdistance(x, y, z, x0, y0, z0)^2")
         force.addGlobalParameter("k", p["restraint_wt"] * KCAL_A2_TO_KJ_NM2)
         for pn in ("x0", "y0", "z0"):
             force.addPerParticleParameter(pn)
