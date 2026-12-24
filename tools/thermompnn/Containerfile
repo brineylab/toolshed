@@ -1,0 +1,45 @@
+FROM docker.io/pytorch/pytorch:2.14.1-cuda13.0-cudnn9-runtime
+ENV NVIDIA_VISIBLE_DEVICES=all NVIDIA_DRIVER_CAPABILITIES=compute,utility
+RUN pip install --no-cache-dir --break-system-packages \
+    omegaconf biopython pandas scipy \
+    && pip check
+ENV HF_HUB_OFFLINE=1 TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD=1 \
+    THERMOMPNN_HOME=/opt/thermompnn THERMOMPNN_MODEL=/opt/model/thermoMPNN_default.pt
+# Pin Kuhlman-Lab/ThermoMPNN at commit 370f76ec62bd929f7425e311d8df04a0d094990f and verify
+# SHA-256 checksums for both the fine-tuned ThermoMPNN head and ProteinMPNN backbone weights.
+RUN python3 -I - <<'EOF'
+import hashlib, io, pathlib, shutil, sysconfig, tarfile, urllib.request
+
+src_url = "https://github.com/Kuhlman-Lab/ThermoMPNN/archive/370f76ec62bd929f7425e311d8df04a0d094990f.tar.gz"
+raw_tar = urllib.request.urlopen(src_url, timeout=120).read()
+opt_dir = pathlib.Path("/opt/thermompnn")
+opt_dir.mkdir(parents=True, exist_ok=True)
+with tarfile.open(fileobj=io.BytesIO(raw_tar), mode="r:gz") as tf:
+    prefix = tf.getmembers()[0].name.split("/")[0] + "/"
+    for member in tf.getmembers():
+        if not member.name.startswith(prefix) or len(member.name) == len(prefix):
+            continue
+        member.name = member.name[len(prefix):]
+        tf.extract(member, path=opt_dir)
+
+purelib = pathlib.Path(sysconfig.get_paths()["purelib"])
+(purelib / "thermompnn.pth").write_text("/opt/thermompnn\n")
+
+model_dir = pathlib.Path("/opt/model")
+model_dir.mkdir(parents=True, exist_ok=True)
+head_src = opt_dir / "models" / "thermoMPNN_default.pt"
+head_dst = model_dir / "thermoMPNN_default.pt"
+shutil.copy2(head_src, head_dst)
+
+checks = [
+    (head_dst, "af449118ccfb4e34971d802321907ed82a8a035ae80f055bf8fc56009a4a838a"),
+    (opt_dir / "vanilla_model_weights" / "v_48_020.pt", "c9cb4a671d79604111231f8dbfc7c590e06f1197453b7a6854ac6661a642f5bd"),
+]
+for path, expected in checks:
+    got = hashlib.sha256(path.read_bytes()).hexdigest()
+    if got != expected:
+        raise RuntimeError(f"SHA-256 mismatch for {path}: {got} != {expected}")
+EOF
+COPY LICENSE /opt/model/LICENSE
+COPY --chmod=755 bin/thermompnn /usr/local/bin/thermompnn
+COPY test /toolshed/test

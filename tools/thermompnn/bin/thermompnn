@@ -1,0 +1,367 @@
+#!/usr/bin/env -S python3 -I
+"""thermompnn: structure-conditioned protein stability ddG prediction via Kuhlman-Lab/ThermoMPNN."""
+import argparse
+import csv
+import os
+import re
+import sys
+import tempfile
+import warnings
+from collections import OrderedDict
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Optional
+
+import pandas as pd
+import torch
+from Bio.Data.IUPACData import protein_letters_3to1
+from Bio.PDB import MMCIFParser, PDBIO, PDBParser, Select
+from omegaconf import OmegaConf
+
+warnings.filterwarnings("ignore")
+
+AA20 = "ACDEFGHIKLMNPQRSTVWY"
+AA20_SET = set(AA20)
+THREE_TO_ONE = {k.upper(): v for k, v in protein_letters_3to1.items()}
+THREE_TO_ONE["MSE"] = "M"
+THREE_TO_ONE["SEC"] = "C"
+
+MUT_RE = re.compile(r"^([^:]+):([A-Za-z])(-?\d+[A-Za-z]?)([A-Za-z])$")
+
+
+@dataclass
+class Mutation:
+    position: int
+    wildtype: str
+    mutation: str
+    ddG: Optional[float] = None
+    pdb: Optional[str] = ""
+
+
+def resolve_device(requested: str) -> str:
+    if requested == "auto":
+        return "cuda" if torch.cuda.is_available() else "cpu"
+    if requested == "cuda" and not torch.cuda.is_available():
+        sys.exit("thermompnn: --device cuda requested, but CUDA is not available")
+    return requested
+
+
+def load_transfer_model(device: str):
+    from transfer_model import TransferModel
+
+    thermompnn_home = os.environ.get("THERMOMPNN_HOME", "/opt/thermompnn")
+    model_path = os.environ.get("THERMOMPNN_MODEL", "/opt/model/thermoMPNN_default.pt")
+    cfg = OmegaConf.create({
+        "platform": {"thermompnn_dir": thermompnn_home},
+        "model": {
+            "hidden_dims": [64, 32],
+            "subtract_mut": True,
+            "num_final_layers": 2,
+            "freeze_weights": True,
+            "load_pretrained": True,
+            "lightattn": True,
+        },
+    })
+    model = TransferModel(cfg)
+    ckpt = torch.load(model_path, map_location="cpu")
+    raw_sd = ckpt["state_dict"] if "state_dict" in ckpt else ckpt
+    state_dict = {
+        (k[len("model."):] if k.startswith("model.") else k): v
+        for k, v in raw_sd.items()
+        if not k.startswith("metrics.")
+    }
+    model.load_state_dict(state_dict, strict=True)
+    return model.eval().to(device)
+
+
+def load_structure_and_map(struct_path: Path, requested_chains: str | None, tmpdir: str):
+    """Parse PDB or mmCIF, deduplicate altlocs, renumber 1..L per chain, and map orig IDs."""
+    suffix = struct_path.suffix.lower()
+    parser = MMCIFParser(QUIET=True) if suffix in {".cif", ".mmcif"} else PDBParser(QUIET=True)
+    struct = parser.get_structure("input", str(struct_path))
+    model = struct[0]
+
+    available_chains = []
+    chain_residues = OrderedDict()
+    for chain in model:
+        kept = []
+        for res in list(chain):
+            resname = res.get_resname().strip().upper()
+            if resname == "MSE":
+                res.resname = "MET"
+                res.id = (" ", res.id[1], res.id[2])
+            if res.id[0] != " ":
+                continue
+            aa = THREE_TO_ONE.get(res.get_resname().strip().upper())
+            if aa not in AA20_SET:
+                continue
+            if not (res.has_id("N") and res.has_id("CA") and res.has_id("C")):
+                continue
+            for atom in list(res):
+                if atom.is_disordered():
+                    chosen = atom.selected_child
+                    res.detach_child(atom.id)
+                    chosen.altloc = " "
+                    chosen.disordered_flag = 0
+                    res.add(chosen)
+                elif atom.altloc != " ":
+                    atom.altloc = " "
+            kept.append((res, aa))
+        if kept:
+            available_chains.append(chain.id)
+            chain_residues[chain.id] = kept
+
+    if not available_chains:
+        sys.exit(f"thermompnn: no standard protein chains found in {struct_path}")
+
+    if requested_chains:
+        target_chains = [c.strip() for c in requested_chains.split(",") if c.strip()]
+        for c in target_chains:
+            if c not in chain_residues:
+                sys.exit(f"thermompnn: requested chain '{c}' not found among {available_chains}")
+    else:
+        target_chains = available_chains
+
+    pos_lookup = {}
+    pos_reverse = []
+    global_idx = 0
+    for ch in target_chains:
+        chain_obj = model[ch]
+        kept_ids = {id(res): (i + 1, aa) for i, (res, aa) in enumerate(chain_residues[ch])}
+        for res in list(chain_obj):
+            if id(res) not in kept_ids:
+                chain_obj.detach_child(res.id)
+        for idx_1, (res, aa) in enumerate(chain_residues[ch], start=1):
+            orig_resseq = res.id[1]
+            orig_icode = res.id[2].strip()
+            orig_posins = f"{orig_resseq}{orig_icode}"
+            pos_lookup[(ch, orig_posins)] = (global_idx, aa)
+            pos_reverse.append((ch, orig_posins, aa, global_idx))
+            global_idx += 1
+        # Two-pass renumber prevents BioPython child ID collisions
+        for i, (res, _) in enumerate(chain_residues[ch], start=1):
+            res.id = (" ", 100000 + i, " ")
+        for i, (res, _) in enumerate(chain_residues[ch], start=1):
+            res.id = (" ", i, " ")
+
+    class _ChainSelect(Select):
+        def accept_chain(self, chain):
+            return chain.id in target_chains
+
+    clean_pdb = Path(tmpdir) / "clean.pdb"
+    io = PDBIO()
+    io.set_structure(model)
+    io.save(str(clean_pdb), select=_ChainSelect())
+    return clean_pdb, target_chains, pos_lookup, pos_reverse
+
+
+def parse_mutations_arg(raw: str):
+    p = Path(raw)
+    entries = []
+    if p.exists() and p.is_file():
+        lines = [ln for ln in p.read_text().splitlines() if ln.strip() and not ln.lstrip().startswith("#")]
+        if not lines:
+            sys.exit(f"thermompnn: mutations file {p} is empty")
+        first_fields = [c.strip() for c in lines[0].split("\t")]
+        has_header = any(c.lower() in {"mutation", "mutations", "variant"} for c in first_fields)
+        if has_header:
+            reader = csv.DictReader(lines, delimiter="\t")
+            mut_col = next(c for c in reader.fieldnames if c.lower() in {"mutation", "mutations", "variant"})
+            id_col = next((c for c in reader.fieldnames if c.lower() in {"id", "name", "variant_id"}), None)
+            for idx, row in enumerate(reader):
+                spec = row[mut_col].strip()
+                if spec:
+                    entries.append((row[id_col].strip() if id_col else f"mut_{idx+1}", spec))
+        else:
+            for idx, ln in enumerate(lines):
+                fields = [c.strip() for c in ln.split("\t")]
+                if len(fields) >= 2 and not MUT_RE.match(fields[0].split(",")[0]):
+                    entries.append((fields[0], fields[1]))
+                else:
+                    entries.append((f"mut_{idx+1}", fields[0]))
+    else:
+        for idx, spec in enumerate(raw.split(";")):
+            spec = spec.strip()
+            if spec:
+                entries.append((f"mut_{idx+1}", spec))
+
+    parsed = []
+    for var_id, spec in entries:
+        parts = []
+        for token in spec.split(","):
+            token = token.strip()
+            m = MUT_RE.match(token)
+            if not m:
+                sys.exit(
+                    f"thermompnn: invalid mutation token '{token}' (expected CHAIN:WT+POS+MUT, e.g. A:K25A)"
+                )
+            ch, wt, pos, mt = m.group(1), m.group(2).upper(), m.group(3), m.group(4).upper()
+            if wt not in AA20_SET or mt not in AA20_SET:
+                sys.exit(f"thermompnn: non-standard amino acid in '{token}'")
+            parts.append((ch, wt, pos, mt))
+        parsed.append((var_id, spec, parts))
+    return parsed
+
+
+def cmd_score(args):
+    from protein_mpnn_utils import parse_PDB
+
+    device = resolve_device(args.device)
+    model = load_transfer_model(device)
+    variants = parse_mutations_arg(args.mutations)
+
+    with tempfile.TemporaryDirectory(prefix="thermompnn_") as tmpdir:
+        clean_pdb, target_chains, pos_lookup, _ = load_structure_and_map(
+            Path(args.structure), args.chains, tmpdir
+        )
+        pdb_data = parse_PDB(str(clean_pdb), input_chain_list=target_chains)
+
+        unique_singles = OrderedDict()
+        for _, _, parts in variants:
+            for ch, wt, pos, mt in parts:
+                if (ch, pos) not in pos_lookup:
+                    sys.exit(f"thermompnn: position {ch}:{pos} not found in chains {target_chains}")
+                global_idx, actual_wt = pos_lookup[(ch, pos)]
+                if actual_wt != wt and not args.allow_wt_mismatch:
+                    sys.exit(
+                        f"thermompnn: wild-type mismatch at {ch}:{pos}: expected {wt}, found {actual_wt}"
+                    )
+                key = (global_idx, actual_wt if not args.allow_wt_mismatch else wt, mt)
+                if key not in unique_singles:
+                    unique_singles[key] = Mutation(
+                        position=global_idx,
+                        wildtype=key[1],
+                        mutation=mt,
+                        ddG=None,
+                        pdb=pdb_data[0]["name"],
+                    )
+
+        mut_list = list(unique_singles.values())
+        with torch.no_grad():
+            preds, _ = model(pdb_data, mut_list)
+
+        single_scores = {}
+        for key, pred in zip(unique_singles.keys(), preds):
+            single_scores[key] = float(pred["ddG"].detach().cpu().item())
+
+        rows = []
+        for var_id, spec, parts in variants:
+            total_ddg = 0.0
+            for ch, wt, pos, mt in parts:
+                global_idx, actual_wt = pos_lookup[(ch, pos)]
+                key = (global_idx, actual_wt if not args.allow_wt_mismatch else wt, mt)
+                total_ddg += single_scores[key]
+            rows.append({
+                "id": var_id,
+                "mutation": spec,
+                "num_mutations": len(parts),
+                "ddg_kcal_mol": f"{total_ddg:.6f}",
+            })
+
+    out_df = pd.DataFrame(rows)
+    if args.output:
+        out_df.to_csv(args.output, sep="\t", index=False)
+    else:
+        out_df.to_csv(sys.stdout, sep="\t", index=False)
+
+
+def cmd_ssm(args):
+    from protein_mpnn_utils import parse_PDB
+
+    device = resolve_device(args.device)
+    model = load_transfer_model(device)
+
+    with tempfile.TemporaryDirectory(prefix="thermompnn_") as tmpdir:
+        clean_pdb, target_chains, _, pos_reverse = load_structure_and_map(
+            Path(args.structure), args.chains, tmpdir
+        )
+        pdb_data = parse_PDB(str(clean_pdb), input_chain_list=target_chains)
+
+        if args.chain:
+            if args.chain not in target_chains:
+                sys.exit(f"thermompnn: target --chain '{args.chain}' not found in chains {target_chains}")
+            scan_chains = {args.chain}
+        else:
+            scan_chains = set(target_chains)
+
+        mut_objs = []
+        meta = []
+        for ch, orig_posins, wt_aa, global_idx in pos_reverse:
+            if ch not in scan_chains:
+                continue
+            for mt_aa in AA20:
+                if mt_aa == wt_aa and not args.include_wt:
+                    continue
+                mut_objs.append(
+                    Mutation(
+                        position=global_idx,
+                        wildtype=wt_aa,
+                        mutation=mt_aa,
+                        ddG=None,
+                        pdb=pdb_data[0]["name"],
+                    )
+                )
+                meta.append((ch, orig_posins, wt_aa, mt_aa))
+
+        with torch.no_grad():
+            preds, _ = model(pdb_data, mut_objs)
+
+        rows = []
+        for (ch, orig_posins, wt_aa, mt_aa), pred in zip(meta, preds):
+            rows.append({
+                "chain": ch,
+                "position": orig_posins,
+                "wildtype": wt_aa,
+                "mutation": mt_aa,
+                "variant": f"{ch}:{wt_aa}{orig_posins}{mt_aa}",
+                "ddg_kcal_mol": f"{float(pred['ddG'].detach().cpu().item()):.6f}",
+            })
+
+    out_df = pd.DataFrame(rows)
+    if args.output:
+        out_df.to_csv(args.output, sep="\t", index=False)
+    else:
+        out_df.to_csv(sys.stdout, sep="\t", index=False)
+
+
+def main():
+    parser = argparse.ArgumentParser(
+        prog="thermompnn",
+        description="Structure-based protein stability ddG predictor via ThermoMPNN.",
+    )
+    sub = parser.add_subparsers(dest="subcommand", required=True)
+
+    p_score = sub.add_parser("score", help="Score single or additive multi-point mutations")
+    p_score.add_argument("structure", help="Input PDB or mmCIF structure file")
+    p_score.add_argument(
+        "--mutations",
+        required=True,
+        help="TSV file or semicolon-separated mutations (CHAIN:WT+POS+MUT, comma-joined for multi-mutants)",
+    )
+    p_score.add_argument(
+        "--chains",
+        help="Comma-separated chains to include as complex context (default: all protein chains)",
+    )
+    p_score.add_argument("--allow-wt-mismatch", action="store_true")
+    p_score.add_argument("--device", default="auto", choices=("auto", "cuda", "cpu"))
+    p_score.add_argument("-o", "--output", help="Output TSV file (defaults to stdout)")
+    p_score.set_defaults(func=cmd_score)
+
+    p_ssm = sub.add_parser("ssm", help="Run full site-saturation mutagenesis scan")
+    p_ssm.add_argument("structure", help="Input PDB or mmCIF structure file")
+    p_ssm.add_argument("--chain", help="Chain to mutate (default: all modeled chains)")
+    p_ssm.add_argument(
+        "--chains",
+        help="Comma-separated chains to include as complex context (default: all protein chains)",
+    )
+    p_ssm.add_argument("--include-wt", action="store_true", help="Include WT->WT zero rows")
+    p_ssm.add_argument("--device", default="auto", choices=("auto", "cuda", "cpu"))
+    p_ssm.add_argument("-o", "--output", help="Output TSV file (defaults to stdout)")
+    p_ssm.set_defaults(func=cmd_ssm)
+
+    args = parser.parse_args()
+    args.func(args)
+
+
+if __name__ == "__main__":
+    main()
