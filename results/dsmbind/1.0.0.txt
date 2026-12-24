@@ -1,0 +1,17 @@
+---
+tool: dsmbind
+version: 1.0.0
+image: ghcr.io/brineylab/toolshed/dsmbind@sha256:488c33575880478e8c149f2e61eeb2cb776e55d2de109694a66f037f52bc0b54
+digest: sha256:488c33575880478e8c149f2e61eeb2cb776e55d2de109694a66f037f52bc0b54
+runner: flyloft coreweave-barcelona b200
+host: coreweave-barcelona
+started: 2026-12-24T09:12:26Z
+exit: 0
+---
+Job 31563: SUNK job dashboard: https://cks-grafana.coreweave.com/d/slurm-job-metrics/slurm-job-metrics?var-slurm_cluster=slurm&var-job_id=31563
+pyxis: importing docker image: ghcr.io#brineylab/toolshed/dsmbind@sha256:488c33575880478e8c149f2e61eeb2cb776e55d2de109694a66f037f52bc0b54
+pyxis: imported docker image: ghcr.io#brineylab/toolshed/dsmbind@sha256:488c33575880478e8c149f2e61eeb2cb776e55d2de109694a66f037f52bc0b54
+node: slurm-b200-205-105
+GPU 0: NVIDIA B200 (UUID: GPU-09a2db5b-ad63-2b46-c148-0881110d43ae)
+dsmbind tests passed cleanly
+Job 31563: SUNK job dashboard: https://cks-grafana.coreweave.com/d/slurm-job-metrics/slurm-job-metrics?var-slurm_cluster=slurm&var-job_id=31563
