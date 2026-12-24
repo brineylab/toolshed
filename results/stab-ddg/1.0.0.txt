@@ -1,0 +1,22 @@
+---
+tool: stab-ddg
+version: 1.0.0
+image: ghcr.io/brineylab/toolshed/stab-ddg@sha256:10946954ef9f56101dc8230810c047fee63c295942205fc4fa949fb22b287b3a
+digest: sha256:10946954ef9f56101dc8230810c047fee63c295942205fc4fa949fb22b287b3a
+runner: flyloft coreweave-barcelona b200
+host: coreweave-barcelona
+started: 2026-12-24T08:43:08Z
+exit: 0
+---
+Job 31554: SUNK job dashboard: https://cks-grafana.coreweave.com/d/slurm-job-metrics/slurm-job-metrics?var-slurm_cluster=slurm&var-job_id=31554
+pyxis: importing docker image: ghcr.io#brineylab/toolshed/stab-ddg@sha256:10946954ef9f56101dc8230810c047fee63c295942205fc4fa949fb22b287b3a
+pyxis: imported docker image: ghcr.io#brineylab/toolshed/stab-ddg@sha256:10946954ef9f56101dc8230810c047fee63c295942205fc4fa949fb22b287b3a
+node: slurm-b200-205-105
+GPU 0: NVIDIA B200 (UUID: GPU-d1bae600-d7e9-1b39-9370-5fd1d10187fd)
+Scored 4 variants on 1BRS_AD (stabddg, ensemble=4, device=cuda) -> /tmp/stab-ddg.NdLmbn/pdb_stabddg.tsv
+Scored 4 variants on 1BRS_AD (stability, ensemble=4, device=cuda) -> /tmp/stab-ddg.NdLmbn/pdb_stability.tsv
+Scored 4 variants on 1BRS_AD (proteinmpnn, ensemble=4, device=cuda) -> /tmp/stab-ddg.NdLmbn/cif_proteinmpnn.tsv
+PASS stabddg: {'KA25A': 2.976276, 'A:H100A': 3.571026, 'D:Y29F': 0.378227, 'A:H100A,D:D39A': 6.199306}
+PASS stability: {'KA25A': -0.12756, 'A:H100A': -0.112347, 'D:Y29F': 0.037411, 'A:H100A,D:D39A': 0.395954}
+PASS proteinmpnn: {'KA25A': 0.164471, 'A:H100A': 0.33551, 'D:Y29F': -0.479259, 'A:H100A,D:D39A': 0.398773}
+Job 31554: SUNK job dashboard: https://cks-grafana.coreweave.com/d/slurm-job-metrics/slurm-job-metrics?var-slurm_cluster=slurm&var-job_id=31554
