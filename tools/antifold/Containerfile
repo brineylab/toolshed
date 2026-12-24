@@ -1,0 +1,49 @@
+FROM docker.io/pytorch/pytorch:2.14.1-cuda13.0-cudnn9-runtime
+ENV NVIDIA_VISIBLE_DEVICES=all NVIDIA_DRIVER_CAPABILITIES=compute,utility
+RUN pip install --no-cache-dir --break-system-packages \
+    anarcii==2.0.8 gemmi torch_geometric biopython biotite pandas scipy \
+    && pip check
+ENV HF_HUB_OFFLINE=1 TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD=1 \
+    ANTIFOLD_HOME=/opt/antifold ANTIFOLD_MODEL=/opt/model/model.pt \
+    ANARCII_CACHE_DIR=/tmp/anarcii_cache
+# Pin oxpig/AntiFold at commit 9918344067f34a6b026f2634fdba212fc3e6e986 (setup.py
+# declares python_requires>=3.13 solely as metadata, so unpack directly via .pth
+# rather than pip-installing with --ignore-requires-python) and verify the v1
+# checkpoint SHA-256 against /opt/model/model.pt.
+RUN python3 -I - <<'EOF'
+import hashlib, io, pathlib, sysconfig, tarfile, urllib.request
+
+src_url = "https://github.com/oxpig/AntiFold/archive/9918344067f34a6b026f2634fdba212fc3e6e986.tar.gz"
+raw_tar = urllib.request.urlopen(src_url, timeout=120).read()
+opt_dir = pathlib.Path("/opt/antifold")
+opt_dir.mkdir(parents=True, exist_ok=True)
+with tarfile.open(fileobj=io.BytesIO(raw_tar), mode="r:gz") as tf:
+    prefix = tf.getmembers()[0].name.split("/")[0] + "/"
+    for member in tf.getmembers():
+        if not member.name.startswith(prefix) or len(member.name) == len(prefix):
+            continue
+        member.name = member.name[len(prefix):]
+        tf.extract(member, path=opt_dir)
+
+purelib = pathlib.Path(sysconfig.get_paths()["purelib"])
+(purelib / "antifold.pth").write_text("/opt/antifold\n")
+
+model_dir = pathlib.Path("/opt/model")
+model_dir.mkdir(parents=True, exist_ok=True)
+weights_path = model_dir / "model.pt"
+weights_url = "https://github.com/oxpig/AntiFold/releases/download/weights-v1/model.pt"
+expected = "d5c442fa0372c28f4d0026d2f551b6f8ba7e7a127cb6837813a88093ed233e9e"
+hasher = hashlib.sha256()
+with urllib.request.urlopen(weights_url, timeout=300) as resp, weights_path.open("wb") as out:
+    while chunk := resp.read(1 << 20):
+        hasher.update(chunk)
+        out.write(chunk)
+if hasher.hexdigest() != expected:
+    raise RuntimeError(f"SHA-256 mismatch: {hasher.hexdigest()} != {expected}")
+
+(opt_dir / "models").mkdir(parents=True, exist_ok=True)
+(opt_dir / "models" / "model.pt").symlink_to(weights_path)
+EOF
+COPY LICENSE /opt/model/LICENSE
+COPY --chmod=755 bin/antifold /usr/local/bin/antifold
+COPY test /toolshed/test
