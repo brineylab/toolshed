@@ -2,6 +2,7 @@
 """antifold: antibody inverse-folding log-probabilities and mutation scoring via oxpig/AntiFold."""
 import argparse
 import csv
+import io
 import os
 import re
 import sys
@@ -38,9 +39,15 @@ def load_clean_structure(path: Path):
     suffix = path.suffix.lower()
     if suffix in {".cif", ".mmcif"}:
         parser = MMCIFParser(QUIET=True)
+        try:
+            struct = parser.get_structure("input", str(path))
+        except KeyError:
+            import gemmi
+
+            cif_text = gemmi.read_structure(str(path)).make_mmcif_document().as_string()
+            struct = parser.get_structure("input", io.StringIO(cif_text))
     else:
-        parser = PDBParser(QUIET=True)
-    struct = parser.get_structure("input", str(path))
+        struct = PDBParser(QUIET=True).get_structure("input", str(path))
     model = struct[0]
     for chain in model:
         for res in list(chain):
