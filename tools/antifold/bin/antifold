@@ -1,0 +1,370 @@
+#!/usr/bin/env -S python3 -I
+"""antifold: antibody inverse-folding log-probabilities and mutation scoring via oxpig/AntiFold."""
+import argparse
+import csv
+import io
+import os
+import re
+import sys
+import tempfile
+import warnings
+from collections import OrderedDict
+from pathlib import Path
+
+import pandas as pd
+import torch
+from Bio.PDB import MMCIFParser, PDBIO, PDBParser, Select
+from Bio.Data.IUPACData import protein_letters_3to1
+
+warnings.filterwarnings("ignore")
+
+AA20 = set("ACDEFGHIKLMNPQRSTVWY")
+THREE_TO_ONE = {k.upper(): v for k, v in protein_letters_3to1.items()}
+THREE_TO_ONE["MSE"] = "M"
+THREE_TO_ONE["SEC"] = "C"
+
+MUT_RE = re.compile(r"^([^:]+):([A-Za-z])(-?\d+[A-Za-z]?)([A-Za-z])$")
+
+
+def resolve_device(requested: str) -> str:
+    if requested == "auto":
+        return "cuda" if torch.cuda.is_available() else "cpu"
+    if requested == "cuda" and not torch.cuda.is_available():
+        sys.exit("antifold: --device cuda requested, but CUDA is not available")
+    return requested
+
+
+def load_clean_structure(path: Path):
+    """Parse PDB or mmCIF into BioPython model 0, normalizing MSE and deduplicating altlocs."""
+    suffix = path.suffix.lower()
+    if suffix in {".cif", ".mmcif"}:
+        parser = MMCIFParser(QUIET=True)
+        try:
+            struct = parser.get_structure("input", str(path))
+        except KeyError:
+            import gemmi
+
+            cif_text = gemmi.read_structure(str(path)).make_mmcif_document().as_string()
+            struct = parser.get_structure("input", io.StringIO(cif_text))
+    else:
+        struct = PDBParser(QUIET=True).get_structure("input", str(path))
+    model = struct[0]
+    for chain in model:
+        for res in list(chain):
+            resname = res.get_resname().strip().upper()
+            if resname == "MSE":
+                res.resname = "MET"
+                res.id = (" ", res.id[1], res.id[2])
+            for atom in list(res):
+                if atom.is_disordered():
+                    chosen = atom.selected_child
+                    res.detach_child(atom.id)
+                    chosen.altloc = " "
+                    chosen.disordered_flag = 0
+                    res.add(chosen)
+                elif atom.altloc != " ":
+                    atom.altloc = " "
+    return model
+
+
+class _StandardProteinSelect(Select):
+    def __init__(self, target_chains):
+        self.target_chains = set(target_chains)
+        self.seen_atoms = set()
+
+    def accept_chain(self, chain):
+        return chain.id in self.target_chains
+
+    def accept_residue(self, residue):
+        resname = residue.get_resname().strip().upper()
+        if residue.id[0] != " " and resname != "MSE":
+            return False
+        if THREE_TO_ONE.get(resname) not in AA20:
+            return False
+        return residue.has_id("N") and residue.has_id("CA") and residue.has_id("C")
+
+    def accept_atom(self, atom):
+        res = atom.get_parent()
+        chain = res.get_parent()
+        key = (chain.id, res.id, atom.get_name())
+        if key in self.seen_atoms:
+            return False
+        self.seen_atoms.add(key)
+        return True
+
+
+def extract_chain_sequences(model) -> "OrderedDict[str, str]":
+    seqs: "OrderedDict[str, str]" = OrderedDict()
+    for chain in model:
+        letters = []
+        for res in chain:
+            resname = res.get_resname().strip().upper()
+            if res.id[0] != " " and resname != "MSE":
+                continue
+            aa = THREE_TO_ONE.get(resname)
+            if aa in AA20 and res.has_id("N") and res.has_id("CA") and res.has_id("C"):
+                letters.append(aa)
+        if letters:
+            seqs[chain.id] = "".join(letters)
+    return seqs
+
+
+def detect_chains(seqs: "OrderedDict[str, str]", heavy: str | None, light: str | None,
+                  antigen: str | None, nanobody: bool):
+    if heavy is not None:
+        h_chain = heavy
+        l_chain = None if nanobody else light
+        ag_chains = [c.strip() for c in antigen.split(",") if c.strip()] if antigen else []
+        for c in [h_chain] + ([l_chain] if l_chain else []) + ag_chains:
+            if c not in seqs:
+                sys.exit(f"antifold: requested chain '{c}' not found in protein chains {list(seqs)}")
+        return h_chain, l_chain, ag_chains
+
+    from anarcii import Anarcii
+    from antifold.imgt_numbering import HEAVY_TYPE, LIGHT_TYPES, numbered_sequence_qa
+
+    numbered = Anarcii().number(dict(seqs))
+    h_chain = None
+    l_chain = None
+    ag_chains = []
+    for chain_id in seqs:
+        res = numbered.get(chain_id)
+        if res and numbered_sequence_qa(res):
+            ctype = res.get("chain_type")
+            if ctype == HEAVY_TYPE and h_chain is None:
+                h_chain = chain_id
+                continue
+            if not nanobody and ctype in LIGHT_TYPES and l_chain is None:
+                l_chain = chain_id
+                continue
+        ag_chains.append(chain_id)
+
+    if h_chain is None:
+        sys.exit(
+            f"antifold: could not auto-detect an antibody heavy chain among chains {list(seqs)}; "
+            "specify --heavy (and optionally --light / --antigen)"
+        )
+    if antigen is not None:
+        ag_chains = [c.strip() for c in antigen.split(",") if c.strip()]
+    return h_chain, l_chain, ag_chains
+
+
+def compute_logprobs_df(struct_path: Path, heavy: str | None, light: str | None,
+                        antigen: str | None, nanobody: bool, batch_size: int,
+                        device: str) -> pd.DataFrame:
+    from antifold.antiscripts import (
+        df_logits_to_logprobs,
+        get_pdbs_logits,
+        load_model,
+    )
+
+    model_bio = load_clean_structure(struct_path)
+    seqs = extract_chain_sequences(model_bio)
+    if not seqs:
+        sys.exit(f"antifold: no standard protein chains found in {struct_path}")
+
+    h_chain, l_chain, ag_chains = detect_chains(seqs, heavy, light, antigen, nanobody)
+    target_chains = [h_chain] + ([l_chain] if l_chain else []) + ag_chains
+
+    with tempfile.TemporaryDirectory(prefix="antifold_") as tmpdir:
+        clean_pdb = Path(tmpdir) / "complex.pdb"
+        io = PDBIO()
+        io.set_structure(model_bio)
+        io.save(str(clean_pdb), select=_StandardProteinSelect(target_chains))
+
+        row = {"pdb": "complex", "Hchain": h_chain}
+        cols = ["pdb", "Hchain"]
+        if l_chain is not None:
+            row["Lchain"] = l_chain
+            cols.append("Lchain")
+        for idx, ag in enumerate(ag_chains, start=3):
+            col = f"chain{idx}"
+            row[col] = ag
+            cols.append(col)
+        pdb_df = pd.DataFrame([row], columns=cols)
+
+        custom_mode = bool(ag_chains) or (l_chain is None)
+        weights = os.environ.get("ANTIFOLD_MODEL", "/opt/model/model.pt")
+        model = load_model(weights, device=device)
+        df_logits = get_pdbs_logits(
+            model=model,
+            pdbs_csv_or_dataframe=pdb_df,
+            pdb_dir=tmpdir,
+            batch_size=batch_size,
+            custom_chain_mode=custom_mode,
+            nanobody_mode=(l_chain is None),
+            save_flag=False,
+        )[0]
+        return df_logits_to_logprobs(df_logits)
+
+
+def parse_mutations_arg(raw: str):
+    """Parse TSV file or inline mutation specs (each spec may have comma-separated multi-muts)."""
+    p = Path(raw)
+    entries = []
+    if p.exists() and p.is_file():
+        lines = [ln for ln in p.read_text().splitlines() if ln.strip() and not ln.lstrip().startswith("#")]
+        if not lines:
+            sys.exit(f"antifold: mutations file {p} is empty")
+        first_fields = [c.strip() for c in lines[0].split("\t")]
+        has_header = any(c.lower() in {"mutation", "mutations", "variant"} for c in first_fields)
+        if has_header:
+            reader = csv.DictReader(lines, delimiter="\t")
+            mut_col = next(c for c in reader.fieldnames if c.lower() in {"mutation", "mutations", "variant"})
+            id_col = next((c for c in reader.fieldnames if c.lower() in {"id", "name", "variant_id"}), None)
+            for idx, row in enumerate(reader):
+                spec = row[mut_col].strip()
+                if not spec:
+                    continue
+                entries.append((row[id_col].strip() if id_col else f"mut_{idx+1}", spec))
+        else:
+            for idx, ln in enumerate(lines):
+                fields = [c.strip() for c in ln.split("\t")]
+                if len(fields) >= 2 and not MUT_RE.match(fields[0].split(",")[0]):
+                    entries.append((fields[0], fields[1]))
+                else:
+                    entries.append((f"mut_{idx+1}", fields[0]))
+    else:
+        for idx, spec in enumerate(raw.split(";")):
+            spec = spec.strip()
+            if spec:
+                entries.append((f"mut_{idx+1}", spec))
+
+    parsed = []
+    for var_id, spec in entries:
+        parts = []
+        for token in spec.split(","):
+            token = token.strip()
+            m = MUT_RE.match(token)
+            if not m:
+                sys.exit(
+                    f"antifold: invalid mutation token '{token}' (expected CHAIN:WT+POS+MUT, e.g. H:Y27A or H:T52AA)"
+                )
+            ch, wt, pos, mt = m.group(1), m.group(2).upper(), m.group(3), m.group(4).upper()
+            if wt not in AA20 or mt not in AA20:
+                sys.exit(f"antifold: non-standard amino acid in mutation '{token}'")
+            parts.append((ch, wt, pos, mt))
+        parsed.append((var_id, spec, parts))
+    return parsed
+
+
+def build_pos_lookup(df: pd.DataFrame):
+    lookup = {}
+    for idx, row in df.iterrows():
+        key = (str(row["pdb_chain"]).strip(), str(row["pdb_posins"]).strip())
+        lookup[key] = row
+    return lookup
+
+
+def cmd_score(args):
+    device = resolve_device(args.device)
+    df_logp = compute_logprobs_df(
+        Path(args.structure),
+        args.heavy,
+        args.light,
+        args.antigen,
+        args.nanobody,
+        args.batch_size,
+        device,
+    )
+    lookup = build_pos_lookup(df_logp)
+    variants = parse_mutations_arg(args.mutations)
+
+    rows = []
+    for var_id, spec, parts in variants:
+        total_log_odds = 0.0
+        total_wt_logp = 0.0
+        total_mut_logp = 0.0
+        perplexities = []
+        regions = []
+        for ch, wt, pos, mt in parts:
+            key = (ch, pos)
+            if key not in lookup:
+                sys.exit(f"antifold: position {ch}:{pos} not found in modeled structure")
+            r = lookup[key]
+            actual_wt = str(r["pdb_res"]).strip()
+            if actual_wt != wt and not args.allow_wt_mismatch:
+                sys.exit(
+                    f"antifold: wild-type mismatch at {ch}:{pos}: expected {wt}, found {actual_wt}"
+                )
+            wt_lp = float(r[wt])
+            mt_lp = float(r[mt])
+            total_wt_logp += wt_lp
+            total_mut_logp += mt_lp
+            total_log_odds += mt_lp - wt_lp
+            perplexities.append(float(r["perplexity"]))
+            reg = str(r["assumed_region"]).strip()
+            if reg:
+                regions.append(reg)
+        rows.append({
+            "id": var_id,
+            "mutation": spec,
+            "num_mutations": len(parts),
+            "log_odds": f"{total_log_odds:.6f}",
+            "ddg_proxy": f"{-total_log_odds:.6f}",
+            "wt_logp": f"{total_wt_logp:.6f}",
+            "mut_logp": f"{total_mut_logp:.6f}",
+            "mean_perplexity": f"{sum(perplexities)/len(perplexities):.6f}",
+            "assumed_region": ",".join(regions) if regions else "",
+        })
+
+    out_df = pd.DataFrame(rows)
+    if args.output:
+        out_df.to_csv(args.output, sep="\t", index=False)
+    else:
+        out_df.to_csv(sys.stdout, sep="\t", index=False)
+
+
+def cmd_logprobs(args):
+    device = resolve_device(args.device)
+    df_logp = compute_logprobs_df(
+        Path(args.structure),
+        args.heavy,
+        args.light,
+        args.antigen,
+        args.nanobody,
+        args.batch_size,
+        device,
+    )
+    if args.output:
+        df_logp.to_csv(args.output, sep="\t", index=False, float_format="%.6f")
+    else:
+        df_logp.to_csv(sys.stdout, sep="\t", index=False, float_format="%.6f")
+
+
+def main():
+    parser = argparse.ArgumentParser(
+        prog="antifold",
+        description="Antibody inverse-folding log-probabilities and mutation scoring with AntiFold.",
+    )
+    sub = parser.add_subparsers(dest="subcommand", required=True)
+
+    for name in ("score", "logprobs"):
+        p = sub.add_parser(name)
+        p.add_argument("structure", help="Input PDB or mmCIF complex/antibody file")
+        if name == "score":
+            p.add_argument(
+                "--mutations",
+                required=True,
+                help="TSV file or semicolon-separated mutation list (CHAIN:WT+POS+MUT, comma-joined for multi-mutants)",
+            )
+            p.add_argument(
+                "--allow-wt-mismatch",
+                action="store_true",
+                help="Score requested WT->MUT substitution even if PDB residue differs from WT",
+            )
+        p.add_argument("--heavy", help="Heavy chain ID (auto-detected via ANARCII if omitted)")
+        p.add_argument("--light", help="Light chain ID (auto-detected via ANARCII if omitted)")
+        p.add_argument("--antigen", help="Comma-separated antigen chain IDs to include as context")
+        p.add_argument("--nanobody", action="store_true", help="Run in heavy-chain / VHH mode without light chain")
+        p.add_argument("--batch-size", type=int, default=1)
+        p.add_argument("--device", default="auto", choices=("auto", "cuda", "cpu"))
+        p.add_argument("-o", "--output", help="Output TSV file (defaults to stdout)")
+        p.set_defaults(func=cmd_score if name == "score" else cmd_logprobs)
+
+    args = parser.parse_args()
+    args.func(args)
+
+
+if __name__ == "__main__":
+    main()
