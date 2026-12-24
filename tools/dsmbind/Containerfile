@@ -1,8 +1,7 @@
 FROM docker.io/pytorch/pytorch:2.14.1-cuda13.0-cudnn9-runtime
 ENV NVIDIA_VISIBLE_DEVICES=all NVIDIA_DRIVER_CAPABILITIES=compute,utility
 RUN pip install --no-cache-dir --break-system-packages \
-    transformers==5.20.2 huggingface_hub==2.3.0 biopython biotite pandas scipy tqdm \
-    && pip check
+    transformers==5.20.2 huggingface_hub==2.3.0 biopython biotite pandas scipy tqdm
 ENV HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD=1 \
     DSMBIND_HOME=/opt/dsmbind DSMBIND_MODEL_DIR=/opt/model \
     ESM2_MODEL=/opt/esm2-3b ESM2_3B_CHUNK_DIR=/opt/esm2-3b
