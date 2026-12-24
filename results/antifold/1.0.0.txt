@@ -1,0 +1,17 @@
+---
+tool: antifold
+version: 1.0.0
+image: ghcr.io/brineylab/toolshed/antifold@sha256:01f89551b91981b2e5fd3719bb7101b3e100837b9c43469bfd492c4c15ce6cd5
+digest: sha256:01f89551b91981b2e5fd3719bb7101b3e100837b9c43469bfd492c4c15ce6cd5
+runner: flyloft coreweave-barcelona b200
+host: coreweave-barcelona
+started: 2026-12-24T09:12:07Z
+exit: 0
+---
+Job 31562: SUNK job dashboard: https://cks-grafana.coreweave.com/d/slurm-job-metrics/slurm-job-metrics?var-slurm_cluster=slurm&var-job_id=31562
+pyxis: importing docker image: ghcr.io#brineylab/toolshed/antifold@sha256:01f89551b91981b2e5fd3719bb7101b3e100837b9c43469bfd492c4c15ce6cd5
+pyxis: imported docker image: ghcr.io#brineylab/toolshed/antifold@sha256:01f89551b91981b2e5fd3719bb7101b3e100837b9c43469bfd492c4c15ce6cd5
+node: slurm-b200-205-105
+GPU 0: NVIDIA B200 (UUID: GPU-d1bae600-d7e9-1b39-9370-5fd1d10187fd)
+antifold tests passed cleanly
+Job 31562: SUNK job dashboard: https://cks-grafana.coreweave.com/d/slurm-job-metrics/slurm-job-metrics?var-slurm_cluster=slurm&var-job_id=31562
