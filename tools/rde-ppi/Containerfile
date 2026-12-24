@@ -1,0 +1,65 @@
+FROM docker.io/pytorch/pytorch:2.14.1-cuda13.0-cudnn9-runtime
+ENV NVIDIA_VISIBLE_DEVICES=all NVIDIA_DRIVER_CAPABILITIES=compute,utility
+RUN pip install --no-cache-dir --break-system-packages \
+    biopython easydict pyyaml pandas scipy tqdm \
+    && pip check
+ENV HF_HUB_OFFLINE=1 TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD=1 \
+    RDE_PPI_HOME=/opt/rde-ppi \
+    RDE_PPI_MODEL=/opt/model/DDG_RDE_Network_30k.pt \
+    RDE_PRETRAIN_MODEL=/opt/model/RDE.pt
+# Pin luost26/RDE-PPI at commit 58887deb851bd0903295671002693e180c2d51fb and fetch &
+# SHA-256 verify both official Google Drive checkpoints (DDG_RDE_Network_30k.pt & RDE.pt).
+RUN python3 -I - <<'EOF'
+import hashlib, http.cookiejar, io, pathlib, sysconfig, tarfile, urllib.request
+
+src_url = "https://github.com/luost26/RDE-PPI/archive/58887deb851bd0903295671002693e180c2d51fb.tar.gz"
+raw_tar = urllib.request.urlopen(src_url, timeout=120).read()
+opt_dir = pathlib.Path("/opt/rde-ppi")
+opt_dir.mkdir(parents=True, exist_ok=True)
+with tarfile.open(fileobj=io.BytesIO(raw_tar), mode="r:gz") as tf:
+    prefix = tf.getmembers()[0].name.split("/")[0] + "/"
+    for member in tf.getmembers():
+        if not member.name.startswith(prefix) or len(member.name) == len(prefix):
+            continue
+        member.name = member.name[len(prefix):]
+        tf.extract(member, path=opt_dir)
+
+purelib = pathlib.Path(sysconfig.get_paths()["purelib"])
+(purelib / "rde_ppi.pth").write_text("/opt/rde-ppi\n")
+
+model_dir = pathlib.Path("/opt/model")
+model_dir.mkdir(parents=True, exist_ok=True)
+(opt_dir / "trained_models").mkdir(parents=True, exist_ok=True)
+
+ckpts = [
+    (
+        "DDG_RDE_Network_30k.pt",
+        "1M-8jL_1-e2B7hmGLTlzZqAr5zp1xbI9p",
+        "7504a75fe8ed153c007d7371e41f11688379a982f94679575a6014ac13a8eb7f",
+    ),
+    (
+        "RDE.pt",
+        "1-uNF0WcLUtM8SL7b74A9zjrFrysn1KTZ",
+        "2dbf5413388b784df1a7e6a3408adbc4bb5bb0406cad4a6ef3bf4e473524db6f",
+    ),
+]
+
+opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+for fname, fid, expected in ckpts:
+    url = f"https://drive.usercontent.google.com/download?id={fid}&export=download&confirm=t"
+    dst = model_dir / fname
+    hasher = hashlib.sha256()
+    with opener.open(url, timeout=300) as resp, dst.open("wb") as out:
+        while chunk := resp.read(1 << 20):
+            hasher.update(chunk)
+            out.write(chunk)
+    if hasher.hexdigest() != expected:
+        raise RuntimeError(f"SHA-256 mismatch for {fname}: {hasher.hexdigest()} != {expected}")
+    link = opt_dir / "trained_models" / fname
+    if link.exists() or link.is_symlink():
+        link.unlink()
+    link.symlink_to(dst)
+EOF
+COPY LICENSE /opt/model/LICENSE
+COPY --chmod=755 bin/rde-ppi /usr/local/bin/rde-ppi
+COPY test /toolshed/test
