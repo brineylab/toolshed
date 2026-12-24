@@ -1,0 +1,354 @@
+#!/usr/bin/env -S python3 -I
+"""Predict protein-protein and antibody-antigen binding ddG with StaB-ddG weights in /opt/model."""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import os
+import re
+import sys
+import tempfile
+from pathlib import Path
+
+import numpy as np
+import torch
+from Bio.PDB import MMCIFParser, PDBIO, PDBParser, Select
+from Bio.PDB.Polypeptide import is_aa
+
+from stabddg.model import StaBddG
+from stabddg.mpnn_utils import ProteinMPNN, parse_PDB
+
+ALPHABET = "ACDEFGHIKLMNPQRSTVWYX"
+CANONICAL = frozenset("ACDEFGHIKLMNPQRSTVWY")
+AA3_TO_1 = {
+    "ALA": "A", "CYS": "C", "ASP": "D", "GLU": "E", "PHE": "F",
+    "GLY": "G", "HIS": "H", "ILE": "I", "LYS": "K", "LEU": "L",
+    "MET": "M", "ASN": "N", "PRO": "P", "GLN": "Q", "ARG": "R",
+    "SER": "S", "THR": "T", "VAL": "V", "TRP": "W", "TYR": "Y",
+    "MSE": "M",
+}
+MODEL_PATHS = {
+    "stabddg": Path("/opt/model/stabddg.pt"),
+    "stability": Path("/opt/model/stability_finetuned.pt"),
+    "proteinmpnn": Path("/opt/model/proteinmpnn.pt"),
+}
+SINGLE_CHAR_POOL = list("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789")
+
+
+def _split_chain_arg(values: list[str]) -> list[str]:
+    chains: list[str] = []
+    for item in values:
+        for tok in item.replace(",", " ").split():
+            tok = tok.strip()
+            if tok and tok not in chains:
+                chains.append(tok)
+    return chains
+
+
+def _parse_single_mutation_token(token: str) -> tuple[str, str, str, str]:
+    """Parse either `H:Y32A` (or `H:Y100FA`) or SKEMPI `YH32A` (`YH100FA`) -> (chain, reskey, wt, mut)."""
+    tok = token.strip()
+    m_colon = re.match(r"^([A-Za-z0-9_]+):([A-Za-z])(-?\d+[A-Za-z]?)([A-Za-z])$", tok)
+    if m_colon:
+        ch, wt, rkey, mut = m_colon.group(1), m_colon.group(2).upper(), m_colon.group(3).upper(), m_colon.group(4).upper()
+        return ch, rkey, wt, mut
+    m_skempi = re.match(r"^([A-Za-z])([A-Za-z0-9])(-?\d+[A-Za-z]?)([A-Za-z])$", tok)
+    if m_skempi:
+        wt, ch, rkey, mut = m_skempi.group(1).upper(), m_skempi.group(2), m_skempi.group(3).upper(), m_skempi.group(4).upper()
+        return ch, rkey, wt, mut
+    raise ValueError(
+        f"Unsupported mutation token {token!r}; use 'CHAIN:WT<pos>MUT' (e.g. 'H:Y32A') or SKEMPI 'WT<chain><pos>MUT' (e.g. 'YH32A')."
+    )
+
+
+def _load_clean_chains(structure_path: Path, selected_chains: list[str]) -> tuple[dict[str, list[tuple[str, str, object]]], dict[str, str]]:
+    """Load model-1 amino acids via Bio.PDB and map selected chains onto safe 1-char temp chain IDs."""
+    suffix = "".join(structure_path.suffixes).lower()
+    if suffix.endswith((".cif", ".mmcif")):
+        parser = MMCIFParser(QUIET=True)
+    elif suffix.endswith(".pdb"):
+        parser = PDBParser(QUIET=True)
+    else:
+        raise ValueError(f"Structure path must end in .pdb, .cif, or .mmcif (got {structure_path})")
+
+    structure = parser.get_structure("complex", str(structure_path))
+    model = next(structure.get_models())
+    chain_by_id = {ch.id: ch for ch in model.get_chains()}
+    missing = [c for c in selected_chains if c not in chain_by_id]
+    if missing:
+        raise ValueError(f"Chain(s) {','.join(missing)} not found; available: {','.join(chain_by_id)}")
+
+    # Assign deterministic 1-char PDB IDs so parse_PDB never collides on multi-char mmCIF chains.
+    used_chars: set[str] = set()
+    chain_map: dict[str, str] = {}
+    for ch in selected_chains:
+        if len(ch) == 1 and ch not in used_chars and ch in SINGLE_CHAR_POOL:
+            chain_map[ch] = ch
+            used_chars.add(ch)
+    for ch in selected_chains:
+        if ch not in chain_map:
+            avail = next((c for c in SINGLE_CHAR_POOL if c not in used_chars), None)
+            if avail is None:
+                raise ValueError("Too many chains selected for PDB export (>62)")
+            chain_map[ch] = avail
+            used_chars.add(avail)
+
+    residues_by_orig: dict[str, list[tuple[str, str, object]]] = {}
+    for orig in selected_chains:
+        ch_obj = chain_by_id[orig]
+        kept_res = []
+        for res in ch_obj.get_residues():
+            hetflag, resseq, icode = res.id
+            if hetflag.strip() not in ("", "H_MSE"):
+                continue
+            rname = "MET" if hetflag.strip() == "H_MSE" else res.get_resname().strip().upper()
+            aa1 = AA3_TO_1.get(rname)
+            if aa1 is None or not is_aa(res, standard=False):
+                continue
+            if not all(atom in res for atom in ("N", "CA", "C", "O")):
+                continue
+            rkey = f"{int(resseq)}{str(icode).strip()}".upper()
+            kept_res.append((rkey, aa1, res))
+        if not kept_res:
+            raise ValueError(f"Chain {orig!r} has no complete backbone amino-acid residues")
+        residues_by_orig[orig] = kept_res
+
+    return residues_by_orig, chain_map
+
+
+def _write_renumbered_pdb(
+    out_pdb: Path,
+    chains_orig: list[str],
+    residues_by_orig: dict[str, list[tuple[str, str, object]]],
+    chain_map: dict[str, str],
+) -> None:
+    """Write contiguous 1-based PDB records (N/CA/C/O) matching parse_PDB expectations without missing-resnum gaps."""
+    from Bio.PDB.Chain import Chain
+    from Bio.PDB.Model import Model
+    from Bio.PDB.Residue import Residue
+    from Bio.PDB.Structure import Structure
+
+    st = Structure("clean")
+    mod = Model(0)
+    st.add(mod)
+    for orig in chains_orig:
+        ch = Chain(chain_map[orig])
+        mod.add(ch)
+        for new_idx, (_, _, src_res) in enumerate(residues_by_orig[orig], start=1):
+            rname = "MET" if src_res.id[0].strip() == "H_MSE" else src_res.get_resname().strip().upper()
+            new_res = Residue((" ", new_idx, " "), rname, " ")
+            for aname in ("N", "CA", "C", "O"):
+                atom = src_res[aname].copy()
+                if atom.is_disordered():
+                    atom = atom.disordered_get()
+                atom.set_altloc(" ")
+                new_res.add(atom)
+            ch.add(new_res)
+
+    class _All(Select):
+        pass
+
+    io = PDBIO()
+    io.set_structure(st)
+    io.save(str(out_pdb), select=_All())
+
+
+def _build_mut_tensor(
+    struct_dict: dict,
+    kept_orig_chains: list[str],
+    chain_map: dict[str, str],
+    chain_res_index: dict[str, dict[str, tuple[int, str]]],
+    parsed_entries: list[list[tuple[str, str, str, str]]],
+) -> torch.Tensor:
+    """Encode variant sequences cleanly matching StaB-ddG's concatenated `seq` order."""
+    # Exact chain order concatenated inside parse_PDB
+    offsets: dict[str, int] = {}
+    cursor = 0
+    for orig in kept_orig_chains:
+        mch = chain_map[orig]
+        key = f"seq_chain_{mch}"
+        if key not in struct_dict:
+            raise ValueError(f"Internal error: chain {orig!r} ({mch}) missing from parse_PDB output")
+        offsets[orig] = cursor
+        cursor += len(struct_dict[key])
+
+    base_seq = list(struct_dict["seq"])
+    if len(base_seq) != cursor:
+        raise ValueError("Internal sequence length mismatch in parsed complex")
+
+    rows = []
+    for muts in parsed_entries:
+        seq_chars = list(base_seq)
+        for ch, rkey, wt1, mut1 in muts:
+            if wt1 not in CANONICAL or mut1 not in CANONICAL:
+                raise ValueError(f"Unsupported amino acid in {ch}:{wt1}{rkey}{mut1}; use the 20 canonical residues")
+            if ch not in offsets:
+                continue
+            hit = chain_res_index[ch].get(rkey)
+            if hit is None:
+                raise ValueError(f"Residue {ch}:{rkey} not found in structure")
+            pos_in_chain, struct_wt = hit
+            if struct_wt != wt1:
+                raise ValueError(f"Wild-type mismatch at {ch}:{rkey}: expected {wt1}, structure has {struct_wt}")
+            idx = offsets[ch] + pos_in_chain
+            if seq_chars[idx] != wt1:
+                raise ValueError(f"Internal sequence mismatch at {ch}:{rkey}: got {seq_chars[idx]} != {wt1}")
+            seq_chars[idx] = mut1
+        rows.append([ALPHABET.index(c if c in ALPHABET else "X") for c in seq_chars])
+    return torch.tensor(rows, dtype=torch.long)
+
+
+def _read_mutation_entries(args: argparse.Namespace) -> list[tuple[str, str]]:
+    """Return list of (entry_id, raw_mut_string)."""
+    if bool(args.mutations) == bool(args.mutations_file):
+        raise ValueError("Provide exactly one of --mutations or --mutations-file")
+    if args.mutations:
+        entries = []
+        for idx, group in enumerate(args.mutations, start=1):
+            raw = group.strip()
+            if not raw:
+                continue
+            entries.append((f"mut{idx}", raw))
+        if not entries:
+            raise ValueError("--mutations did not contain any non-empty variant specs")
+        return entries
+
+    mpath = Path(args.mutations_file)
+    text = mpath.read_text(encoding="utf-8-sig")
+    delim = "\t" if ("\t" in text.splitlines()[0] or mpath.suffix.lower() == ".tsv") else ","
+    reader = csv.DictReader(text.splitlines(), delimiter=delim)
+    fields = reader.fieldnames or []
+    mut_col = next((c for c in ("mutations", "Mutation", "Mutation(s)_cleaned", "Mutation(s)_PDB", "mutation") if c in fields), None)
+    if mut_col is None:
+        raise ValueError(f"{mpath}: no mutations column found (headers: {fields})")
+    id_col = next((c for c in ("id", "entry_id", "name", "Name") if c in fields), None)
+    entries = []
+    for idx, row in enumerate(reader, start=1):
+        mstr = (row.get(mut_col) or "").strip()
+        if not mstr:
+            continue
+        eid = (row.get(id_col) or "").strip() if id_col else f"mut{idx}"
+        entries.append((eid or f"mut{idx}", mstr))
+    if not entries:
+        raise ValueError(f"{mpath}: no non-empty mutation rows")
+    return entries
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(prog="stab-ddg", description="Predict binding ddG with StaB-ddG (weights in /opt/model).")
+    sub = parser.add_subparsers(dest="command", required=True)
+    sc = sub.add_parser("score", help="Score single or combinatorial binding interface mutations.")
+    sc.add_argument("--structure", required=True, type=Path, help="Input complex PDB or mmCIF (.pdb, .cif, .mmcif)")
+    sc.add_argument("--chains-a", required=True, nargs="+", help="Partner A chain IDs (e.g. H L)")
+    sc.add_argument("--chains-b", required=True, nargs="+", help="Partner B chain IDs (e.g. A)")
+    sc.add_argument("--mutations", nargs="+", help="One or more variants; comma-separated tokens for multi-mutants (e.g. H:Y32A H:Y32A,L:S91A)")
+    sc.add_argument("--mutations-file", type=Path, help="TSV/CSV file with a `mutations` column (and optional `id`/`entry_id`)")
+    sc.add_argument("--out", required=True, type=Path, help="Output TSV file")
+    sc.add_argument("--model", choices=tuple(MODEL_PATHS), default="stabddg", help="Checkpoint variant in /opt/model")
+    sc.add_argument("--ensemble", type=int, default=20, help="MC decoding-order/noise ensemble samples per variant")
+    sc.add_argument("--noise-level", type=float, default=0.1, help="Gaussian backbone coordinate noise (Angstroms)")
+    sc.add_argument("--batch-size", type=int, default=10000, help="Token budget per forward pass")
+    sc.add_argument("--seed", type=int, default=0, help="Random seed")
+    sc.add_argument("--id", dest="complex_id", default=None, help="Complex ID column override (defaults to structure stem)")
+    sc.add_argument("--device", choices=("cuda", "cpu"), default=("cuda" if torch.cuda.is_available() else "cpu"))
+
+    args = parser.parse_args()
+    chains_a = _split_chain_arg(args.chains_a)
+    chains_b = _split_chain_arg(args.chains_b)
+    if not chains_a or not chains_b:
+        raise ValueError("Both --chains-a and --chains-b must name at least one chain")
+    overlap = set(chains_a) & set(chains_b)
+    if overlap:
+        raise ValueError(f"Chains appear in both --chains-a and --chains-b: {','.join(sorted(overlap))}")
+
+    selected_chains = chains_a + chains_b
+    raw_entries = _read_mutation_entries(args)
+    parsed_entries = [[_parse_single_mutation_token(t) for t in raw_m.split(",") if t.strip()] for _, raw_m in raw_entries]
+
+    residues_by_orig, chain_map = _load_clean_chains(args.structure, selected_chains)
+    chain_res_index: dict[str, dict[str, tuple[int, str]]] = {
+        ch: {rkey: (idx, aa1) for idx, (rkey, aa1, _) in enumerate(res_list)}
+        for ch, res_list in residues_by_orig.items()
+    }
+
+    with tempfile.TemporaryDirectory(prefix="stabddg_") as tmp_dir:
+        tmp = Path(tmp_dir)
+        pdb_c = tmp / "complex.pdb"
+        pdb_a = tmp / "binder_a.pdb"
+        pdb_b = tmp / "binder_b.pdb"
+        _write_renumbered_pdb(pdb_c, selected_chains, residues_by_orig, chain_map)
+        _write_renumbered_pdb(pdb_a, chains_a, residues_by_orig, chain_map)
+        _write_renumbered_pdb(pdb_b, chains_b, residues_by_orig, chain_map)
+
+        mapped_all = [chain_map[c] for c in selected_chains]
+        mapped_a = [chain_map[c] for c in chains_a]
+        mapped_b = [chain_map[c] for c in chains_b]
+
+        d_c = parse_PDB(str(pdb_c), input_chain_list=mapped_all)[0]
+        d_a = parse_PDB(str(pdb_a), input_chain_list=mapped_a)[0]
+        d_b = parse_PDB(str(pdb_b), input_chain_list=mapped_b)[0]
+        d_c["masked_list"], d_c["visible_list"] = mapped_all, []
+        d_a["masked_list"], d_a["visible_list"] = mapped_a, []
+        d_b["masked_list"], d_b["visible_list"] = mapped_b, []
+
+        seqs_c = _build_mut_tensor(d_c, selected_chains, chain_map, chain_res_index, parsed_entries)
+        seqs_a = _build_mut_tensor(d_a, chains_a, chain_map, chain_res_index, parsed_entries)
+        seqs_b = _build_mut_tensor(d_b, chains_b, chain_map, chain_res_index, parsed_entries)
+
+    if args.device == "cuda" and not torch.cuda.is_available():
+        raise RuntimeError("--device cuda requested, but CUDA is unavailable")
+    device = torch.device(args.device)
+
+    torch.manual_seed(args.seed)
+    if device.type == "cuda":
+        torch.cuda.manual_seed_all(args.seed)
+
+    pmpnn = ProteinMPNN(
+        node_features=128,
+        edge_features=128,
+        hidden_dim=128,
+        num_encoder_layers=3,
+        num_decoder_layers=3,
+        k_neighbors=48,
+        dropout=0.0,
+        augment_eps=0.0,
+    )
+    ckpt = torch.load(MODEL_PATHS[args.model], map_location="cpu", weights_only=False)
+    pmpnn.load_state_dict(ckpt["model_state_dict"] if isinstance(ckpt, dict) and "model_state_dict" in ckpt else ckpt)
+    model = StaBddG(pmpnn=pmpnn, use_antithetic_variates=True, noise_level=args.noise_level, device=device)
+    model.to(device)
+    model.eval()
+
+    seqs_c = seqs_c.to(device)
+    seqs_a = seqs_a.to(device)
+    seqs_b = seqs_b.to(device)
+    n_mut = seqs_c.shape[0]
+    per_batch = max(1, args.batch_size // max(1, seqs_c.shape[1]))
+
+    ens_preds = []
+    with torch.no_grad():
+        for _ in range(args.ensemble):
+            chunks = []
+            for start in range(0, n_mut, per_batch):
+                stop = min(n_mut, start + per_batch)
+                out = model(d_c, d_a, d_b, seqs_c[start:stop], seqs_a[start:stop], seqs_b[start:stop])
+                chunks.append(out.reshape(-1).detach().cpu())
+            ens_preds.append(torch.cat(chunks, dim=0))
+
+    # Negate to standard ddG convention: negative = stabilizing, positive = destabilizing.
+    ddg_pred = (-torch.stack(ens_preds, dim=0).mean(dim=0)).numpy()
+    cid = args.complex_id or args.structure.stem
+
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    with open(args.out, "w", encoding="utf-8", newline="") as fh:
+        w = csv.writer(fh, delimiter="\t")
+        w.writerow(["id", "complex", "mutations", "ddg_pred", "model"])
+        for (eid, raw_m), val in zip(raw_entries, ddg_pred.tolist()):
+            w.writerow([eid, cid, raw_m, f"{float(val):.6f}", args.model])
+    print(f"Scored {n_mut} variants on {cid} ({args.model}, ensemble={args.ensemble}, device={args.device}) -> {args.out}", file=sys.stderr)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
