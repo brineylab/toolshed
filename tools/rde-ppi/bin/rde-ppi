@@ -1,0 +1,295 @@
+#!/usr/bin/env -S python3 -I
+"""rde-ppi: protein complex binding ddG prediction via luost26/RDE-PPI (3-fold ensemble)."""
+import argparse
+import copy
+import csv
+import math
+import os
+import re
+import sys
+import warnings
+from pathlib import Path
+
+import pandas as pd
+import torch
+from Bio.Data.IUPACData import protein_letters_3to1
+from Bio.PDB import MMCIFParser, PDBParser
+from Bio.PDB.Polypeptide import index_to_one, one_to_index
+
+warnings.filterwarnings("ignore")
+
+AA20_SET = set("ACDEFGHIKLMNPQRSTVWY")
+THREE_TO_ONE = {k.upper(): v for k, v in protein_letters_3to1.items()}
+THREE_TO_ONE["MSE"] = "M"
+
+MUT_RE = re.compile(r"^([^:]+):([A-Za-z])(-?\d+)([A-Za-z]?)([A-Za-z])$")
+
+
+def resolve_device(requested: str) -> str:
+    if requested == "auto":
+        return "cuda" if torch.cuda.is_available() else "cpu"
+    if requested == "cuda" and not torch.cuda.is_available():
+        sys.exit("rde-ppi: --device cuda requested, but CUDA is not available")
+    return requested
+
+
+def load_structure_entity(struct_path: Path, chains_filter: set[str] | None):
+    suffix = struct_path.suffix.lower()
+    parser = MMCIFParser(QUIET=True) if suffix in {".cif", ".mmcif"} else PDBParser(QUIET=True)
+    struct = parser.get_structure("input", str(struct_path))
+    model = struct[0]
+
+    selected_chains = []
+    for chain in list(model):
+        if chains_filter is not None and chain.id not in chains_filter:
+            model.detach_child(chain.id)
+            continue
+        for res in list(chain):
+            resname = res.get_resname().strip().upper()
+            if resname == "MSE":
+                res.resname = "MET"
+                res.id = (" ", res.id[1], res.id[2])
+            if res.id[0] != " ":
+                continue
+            for atom in list(res):
+                if atom.is_disordered():
+                    chosen = atom.selected_child
+                    res.detach_child(atom.id)
+                    chosen.altloc = " "
+                    chosen.disordered_flag = 0
+                    res.add(chosen)
+        selected_chains.append(chain.id)
+
+    if not selected_chains:
+        sys.exit(f"rde-ppi: no matching chains found in {struct_path}")
+    return model
+
+
+def parse_mutations_arg(raw: str):
+    p = Path(raw)
+    entries = []
+    if p.exists() and p.is_file():
+        lines = [ln for ln in p.read_text().splitlines() if ln.strip() and not ln.lstrip().startswith("#")]
+        if not lines:
+            sys.exit(f"rde-ppi: mutations file {p} is empty")
+        first_fields = [c.strip() for c in lines[0].split("\t")]
+        has_header = any(c.lower() in {"mutation", "mutations", "variant"} for c in first_fields)
+        if has_header:
+            reader = csv.DictReader(lines, delimiter="\t")
+            mut_col = next(c for c in reader.fieldnames if c.lower() in {"mutation", "mutations", "variant"})
+            id_col = next((c for c in reader.fieldnames if c.lower() in {"id", "name", "variant_id"}), None)
+            for idx, row in enumerate(reader):
+                spec = row[mut_col].strip()
+                if spec:
+                    entries.append((row[id_col].strip() if id_col else f"mut_{idx+1}", spec))
+        else:
+            for idx, ln in enumerate(lines):
+                fields = [c.strip() for c in ln.split("\t")]
+                if len(fields) >= 2 and not MUT_RE.match(fields[0].split(",")[0]):
+                    entries.append((fields[0], fields[1]))
+                else:
+                    entries.append((f"mut_{idx+1}", fields[0]))
+    else:
+        for idx, spec in enumerate(raw.split(";")):
+            spec = spec.strip()
+            if spec:
+                entries.append((f"mut_{idx+1}", spec))
+
+    parsed = []
+    for var_id, spec in entries:
+        parts = []
+        for token in spec.split(","):
+            token = token.strip()
+            m = MUT_RE.match(token)
+            if not m:
+                sys.exit(
+                    f"rde-ppi: invalid mutation token '{token}' (expected CHAIN:WT+POS+MUT, e.g. A:K25A or H:T52AA)"
+                )
+            ch, wt, resnum, icode, mt = (
+                m.group(1),
+                m.group(2).upper(),
+                int(m.group(3)),
+                m.group(4),
+                m.group(5).upper(),
+            )
+            if wt not in AA20_SET or mt not in AA20_SET:
+                sys.exit(f"rde-ppi: non-standard amino acid in '{token}'")
+            icode_key = icode if icode else " "
+            parts.append((ch, wt, resnum, icode_key, mt))
+        parsed.append((var_id, spec, parts))
+    return parsed
+
+
+def load_ensemble(device: str):
+    from rde.models.rde_ddg import DDG_RDE_Network
+
+    ckpt_path = os.environ.get("RDE_PPI_MODEL", "/opt/model/DDG_RDE_Network_30k.pt")
+    rde_path = os.environ.get("RDE_PRETRAIN_MODEL", "/opt/model/RDE.pt")
+    ckpt = torch.load(ckpt_path, map_location="cpu")
+    config = ckpt["config"]
+    config.model.rde_checkpoint = rde_path
+
+    models = []
+    for fold_sd in ckpt["model"]["models"]:
+        model = DDG_RDE_Network(config.model)
+        model.load_state_dict(fold_sd, strict=True)
+        model.eval().to(device)
+        models.append(model)
+    return models, config
+
+
+def move_batch(obj, device: str):
+    if isinstance(obj, torch.Tensor):
+        return obj.to(device)
+    if isinstance(obj, dict):
+        return {k: move_batch(v, device) for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [move_batch(v, device) for v in obj]
+    return obj
+
+
+def predict_batch(models, batch):
+    fold_preds = []
+    with torch.no_grad():
+        for model in models:
+            batch_wt = dict(batch)
+            batch_mt = dict(batch)
+            batch_mt["aa"] = batch["aa_mut"]
+            h_wt = model.encode(batch_wt)
+            h_mt = model.encode(batch_mt)
+            H_mt = h_mt.max(dim=1)[0]
+            H_wt = h_wt.max(dim=1)[0]
+            ddg = model.ddg_readout(H_mt - H_wt).squeeze(-1)
+            fold_preds.append([float(x) for x in ddg.detach().cpu().tolist()])
+    return fold_preds
+
+
+def cmd_score(args):
+    from rde.utils.data import PaddingCollate
+    from rde.utils.protein.parsers import parse_biopython_structure
+    from rde.utils.transforms import Compose, get_transform
+
+    device = resolve_device(args.device)
+    models, config = load_ensemble(device)
+    chains_filter = (
+        {c.strip() for c in args.chains.split(",") if c.strip()} if args.chains else None
+    )
+    model_bio = load_structure_entity(Path(args.structure), chains_filter)
+    base_data, seq_map = parse_biopython_structure(model_bio, unknown_threshold=1.0)
+    if base_data is None:
+        sys.exit(f"rde-ppi: could not parse protein residues from {args.structure}")
+
+    # Normalize seq_map insertion code keys cleanly for both PDB (' ') and CIF (' ' / '?')
+    norm_map = {}
+    for (ch, resseq, icode), idx in seq_map.items():
+        ic = icode if (icode and icode != "?") else " "
+        norm_map[(str(ch), int(resseq), ic)] = idx
+
+    transforms_cfg = getattr(config.data, "transform", None)
+    if transforms_cfg:
+        transform = get_transform(transforms_cfg)
+    else:
+        from rde.utils.transforms import SelectAtom, SelectedRegionFixedSizePatch
+        transform = Compose([
+            SelectAtom("backbone+CB"),
+            SelectedRegionFixedSizePatch("mut_flag", 128),
+        ])
+
+    variants = parse_mutations_arg(args.mutations)
+    items = []
+    meta = []
+    for var_id, spec, parts in variants:
+        data = copy.deepcopy(base_data)
+        aa_mut = data["aa"].clone()
+        for ch, wt, resnum, icode_key, mt in parts:
+            key = (ch, resnum, icode_key)
+            if key not in norm_map:
+                sys.exit(f"rde-ppi: residue {ch}:{resnum}{icode_key.strip()} not found in parsed structure")
+            r_idx = norm_map[key]
+            actual_wt = index_to_one(int(data["aa"][r_idx]))
+            if actual_wt != wt and not args.allow_wt_mismatch:
+                sys.exit(
+                    f"rde-ppi: wild-type mismatch at {ch}:{resnum}{icode_key.strip()}: expected {wt}, found {actual_wt}"
+                )
+            aa_mut[r_idx] = one_to_index(mt)
+        data["aa_mut"] = aa_mut
+        data["mut_flag"] = data["aa"] != aa_mut
+        if int(data["mut_flag"].sum()) == 0:
+            # All mutations reverted/no-op vs WT -> explicitly zero ddG
+            items.append(None)
+        else:
+            items.append(transform(data))
+        meta.append((var_id, spec, len(parts)))
+
+    collate = PaddingCollate()
+    rows = [None] * len(items)
+
+    valid_indices = [i for i, it in enumerate(items) if it is not None]
+    for start in range(0, len(valid_indices), args.batch_size):
+        chunk_idx = valid_indices[start : start + args.batch_size]
+        batch = collate([items[i] for i in chunk_idx])
+        batch = move_batch(batch, device)
+        fold_preds = predict_batch(models, batch)
+        for pos, orig_i in enumerate(chunk_idx):
+            var_id, spec, num_muts = meta[orig_i]
+            vals = [fp[pos] for fp in fold_preds]
+            mean_v = sum(vals) / len(vals)
+            var_v = sum((v - mean_v) ** 2 for v in vals) / len(vals)
+            row = {
+                "id": var_id,
+                "mutation": spec,
+                "num_mutations": num_muts,
+                "ddg_kcal_mol": f"{mean_v:.6f}",
+                "ddg_std": f"{math.sqrt(var_v):.6f}",
+            }
+            for fi, v in enumerate(vals):
+                row[f"fold{fi}"] = f"{v:.6f}"
+            rows[orig_i] = row
+
+    for i, item in enumerate(items):
+        if item is None:
+            var_id, spec, num_muts = meta[i]
+            row = {
+                "id": var_id,
+                "mutation": spec,
+                "num_mutations": num_muts,
+                "ddg_kcal_mol": "0.000000",
+                "ddg_std": "0.000000",
+            }
+            for fi in range(len(models)):
+                row[f"fold{fi}"] = "0.000000"
+            rows[i] = row
+
+    out_df = pd.DataFrame(rows)
+    if args.output:
+        out_df.to_csv(args.output, sep="\t", index=False)
+    else:
+        out_df.to_csv(sys.stdout, sep="\t", index=False)
+
+
+def main():
+    parser = argparse.ArgumentParser(
+        prog="rde-ppi",
+        description="Protein-protein interface ddG prediction via RDE-PPI (3-fold SKEMPI ensemble).",
+    )
+    sub = parser.add_subparsers(dest="subcommand", required=True)
+    p = sub.add_parser("score", help="Score single or multi-point complex mutations")
+    p.add_argument("structure", help="Input PDB or mmCIF complex file")
+    p.add_argument(
+        "--mutations",
+        required=True,
+        help="TSV file or semicolon-separated mutations (CHAIN:WT+POS+MUT, comma-joined for multi-mutants)",
+    )
+    p.add_argument("--chains", help="Optional comma-separated subset of chains to retain")
+    p.add_argument("--batch-size", type=int, default=32)
+    p.add_argument("--allow-wt-mismatch", action="store_true")
+    p.add_argument("--device", default="auto", choices=("auto", "cuda", "cpu"))
+    p.add_argument("-o", "--output", help="Output TSV file (defaults to stdout)")
+    p.set_defaults(func=cmd_score)
+
+    args = parser.parse_args()
+    args.func(args)
+
+
+if __name__ == "__main__":
+    main()
