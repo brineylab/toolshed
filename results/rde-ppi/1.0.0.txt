@@ -1,0 +1,17 @@
+---
+tool: rde-ppi
+version: 1.0.0
+image: ghcr.io/brineylab/toolshed/rde-ppi@sha256:4fb948efedbb76ae0d595d5a9697f6b2d759caee80c0d9dc4ff4aa34f6831df6
+digest: sha256:4fb948efedbb76ae0d595d5a9697f6b2d759caee80c0d9dc4ff4aa34f6831df6
+runner: flyloft coreweave-barcelona b200
+host: coreweave-barcelona
+started: 2026-12-24T08:43:31Z
+exit: 0
+---
+Job 31556: SUNK job dashboard: https://cks-grafana.coreweave.com/d/slurm-job-metrics/slurm-job-metrics?var-slurm_cluster=slurm&var-job_id=31556
+pyxis: importing docker image: ghcr.io#brineylab/toolshed/rde-ppi@sha256:4fb948efedbb76ae0d595d5a9697f6b2d759caee80c0d9dc4ff4aa34f6831df6
+pyxis: imported docker image: ghcr.io#brineylab/toolshed/rde-ppi@sha256:4fb948efedbb76ae0d595d5a9697f6b2d759caee80c0d9dc4ff4aa34f6831df6
+node: slurm-b200-205-105
+GPU 0: NVIDIA B200 (UUID: GPU-be882308-9a73-d2e8-93c9-61120ed4b960)
+rde-ppi tests passed cleanly
+Job 31556: SUNK job dashboard: https://cks-grafana.coreweave.com/d/slurm-job-metrics/slurm-job-metrics?var-slurm_cluster=slurm&var-job_id=31556
