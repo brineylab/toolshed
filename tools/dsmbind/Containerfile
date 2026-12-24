@@ -1,0 +1,315 @@
+FROM docker.io/pytorch/pytorch:2.14.1-cuda13.0-cudnn9-runtime
+ENV NVIDIA_VISIBLE_DEVICES=all NVIDIA_DRIVER_CAPABILITIES=compute,utility
+RUN pip install --no-cache-dir --break-system-packages \
+    transformers==5.20.2 huggingface_hub==2.3.0 biopython biotite pandas scipy tqdm
+ENV HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD=1 \
+    DSMBIND_HOME=/opt/dsmbind DSMBIND_MODEL_DIR=/opt/model \
+    ESM2_MODEL=/opt/esm2-3b ESM2_3B_CHUNK_DIR=/opt/esm2-3b
+# Pin wengong-jin/DSMBind@66a3877b758b7ede9eb60110ee2be530345563d2 and
+# asappresearch/sru@3.0.0-dev, patch PyTorch 2.14 + pure-PyTorch recurrence
+# compatibility (removing removed torch.symeig, unconditional .cuda(), unused
+# drug/chemprop imports, and JIT C++/CUDA compilation), and verify checkpoint SHA-256s.
+RUN python3 -I - <<'EOF'
+import hashlib, io, pathlib, shutil, sysconfig, tarfile, textwrap, urllib.request
+
+def extract_github(url, dest):
+    raw = urllib.request.urlopen(url, timeout=120).read()
+    dest.mkdir(parents=True, exist_ok=True)
+    with tarfile.open(fileobj=io.BytesIO(raw), mode="r:gz") as tf:
+        prefix = tf.getmembers()[0].name.split("/")[0] + "/"
+        for member in tf.getmembers():
+            if not member.name.startswith(prefix) or len(member.name) == len(prefix):
+                continue
+            member.name = member.name[len(prefix):]
+            tf.extract(member, path=dest)
+
+dsm_dir = pathlib.Path("/opt/dsmbind")
+sru_dir = pathlib.Path("/opt/sru")
+extract_github(
+    "https://github.com/wengong-jin/DSMBind/archive/66a3877b758b7ede9eb60110ee2be530345563d2.tar.gz",
+    dsm_dir,
+)
+extract_github(
+    "https://github.com/asappresearch/sru/archive/3.0.0-dev.tar.gz",
+    sru_dir,
+)
+
+purelib = pathlib.Path(sysconfig.get_paths()["purelib"])
+(purelib / "dsmbind.pth").write_text("/opt/dsmbind\n/opt/sru\n")
+
+# Strip unconditional drug/rdkit/chemprop/prody/fair-esm imports from package __init__s
+(dsm_dir / "bindenergy" / "models" / "__init__.py").write_text(
+    "from .frame import *\nfrom .energy import *\n"
+)
+(dsm_dir / "bindenergy" / "data" / "__init__.py").write_text(
+    "from .antibody import *\nfrom .constants import *\nfrom .loader import *\nfrom .protein import *\n"
+)
+(dsm_dir / "bindenergy" / "utils" / "__init__.py").write_text(
+    "from .utils import *\n"
+)
+
+# Patch torch.symeig -> torch.linalg.eigh and .cuda() -> non-persistent buffers in frame.py & energy.py
+frame_py = dsm_dir / "bindenergy" / "models" / "frame.py"
+ftxt = frame_py.read_text()
+ftxt = ftxt.replace(
+    "_, V = torch.symeig(C.detach(), True)",
+    "_, V = torch.linalg.eigh(C.detach(), UPLO='U')",
+)
+ftxt = ftxt.replace(
+    "self.ops = torch.tensor([\n                [i,j,k] for i in [-1,1] for j in [-1,1] for k in [-1,1]\n        ]).cuda()",
+    "self.register_buffer('ops', torch.tensor([[i, j, k] for i in [-1, 1] for j in [-1, 1] for k in [-1, 1]], dtype=torch.float32), persistent=False)",
+)
+frame_py.write_text(ftxt)
+
+energy_py = dsm_dir / "bindenergy" / "models" / "energy.py"
+etxt = energy_py.read_text()
+etxt = etxt.replace(
+    "self.eye = torch.eye(3).unsqueeze(0).cuda()",
+    "self.register_buffer('eye', torch.eye(3).unsqueeze(0), persistent=False)",
+)
+energy_py.write_text(etxt)
+
+# Pure-PyTorch SRU recurrence (no g++ / nvcc JIT compilation needed on runtime images)
+(sru_dir / "sru" / "cuda_functional.py").write_text(textwrap.dedent('''
+    """Stub replacing JIT C++/CUDA compilation for inference in runtime containers."""
+''').lstrip())
+
+(sru_dir / "sru" / "ops.py").write_text(textwrap.dedent('''
+    from typing import List, Optional
+    import torch
+    from torch import Tensor
+
+    def _pure_recurrence(
+        U: Tensor,
+        x: Tensor,
+        weight_c: Tensor,
+        bias: Tensor,
+        c_init: Optional[Tensor],
+        activation_type: int,
+        hidden_size: int,
+        bidirectional: bool,
+        has_skip_term: bool,
+        scale_x: Optional[Tensor] = None,
+        dropout_mask_c: Optional[Tensor] = None,
+        mask_pad: Optional[Tensor] = None,
+    ) -> List[Tensor]:
+        bidir = 2 if bidirectional else 1
+        length = x.size(0) if x.dim() == 3 else 1
+        batch = x.size(-2)
+        k = U.size(-1) // hidden_size // bidir
+        d = hidden_size
+        is_custom = weight_c.dim() > 1
+
+        U = U.contiguous().view(length, batch, bidir, d, k)
+        if is_custom:
+            wc = weight_c.contiguous().view(length, batch, bidir, d, 2)
+            forget_wc = wc[..., 0]
+            reset_wc = wc[..., 1]
+        else:
+            forget_wc, reset_wc = weight_c.contiguous().view(2, bidir, d)
+
+        forget_bias, reset_bias = bias.contiguous().view(2, bidir, d)
+
+        if not has_skip_term:
+            x_prime = None
+        elif k == 3:
+            x_prime = x.contiguous().view(length, batch, bidir, d)
+            if scale_x is not None:
+                x_prime = x_prime * scale_x
+        else:
+            x_prime = U[..., 3]
+
+        if c_init is None:
+            c_init_t = x.new_zeros(size=(batch, bidir, d), dtype=U.dtype)
+        else:
+            c_init_t = c_init.contiguous().view(batch, bidir, d).to(dtype=U.dtype)
+
+        mask_pad_t = (
+            mask_pad.contiguous().view(length, batch, 1).to(dtype=U.dtype).unbind(0)
+            if mask_pad is not None
+            else None
+        )
+        mask_c_t = (
+            dropout_mask_c.contiguous().view(batch, bidir, d).to(dtype=U.dtype)
+            if dropout_mask_c is not None
+            else None
+        )
+
+        h = x.new_zeros(length, batch, bidir, d, dtype=U.dtype)
+        c_final = []
+        for di in range(bidir):
+            time_seq = range(length) if di == 0 else range(length - 1, -1, -1)
+            mc = 1.0 if mask_c_t is None else mask_c_t[:, di, :]
+            c_prev = c_init_t[:, di, :]
+            c_t = c_prev
+            fb, rb = forget_bias[di], reset_bias[di]
+            if is_custom:
+                fw = forget_wc[:, :, di, :].unbind(0)
+                rw = reset_wc[:, :, di, :].unbind(0)
+            else:
+                fw_const = forget_wc[di].expand(batch, d)
+                rw_const = reset_wc[di].expand(batch, d)
+            u0 = U[:, :, di, :, 0].unbind(0)
+            u1 = (U[:, :, di, :, 1] + fb).unbind(0)
+            u2 = (U[:, :, di, :, 2] + rb).unbind(0)
+            xp = x_prime[:, :, di, :].unbind(0) if x_prime is not None else None
+
+            for t in time_seq:
+                if is_custom:
+                    forget_t = (u1[t] + c_prev * fw[t]).sigmoid()
+                    reset_t = (u2[t] + c_prev * rw[t]).sigmoid()
+                else:
+                    forget_t = (u1[t] + c_prev * fw_const).sigmoid()
+                    reset_t = (u2[t] + c_prev * rw_const).sigmoid()
+                c_t = u0[t] + (c_prev - u0[t]) * forget_t
+                if mask_pad_t is not None:
+                    mp = mask_pad_t[t]
+                    c_t = c_t * (1.0 - mp) + c_prev * mp
+                c_prev = c_t
+                if activation_type == 0:
+                    g_c_t = c_t
+                elif activation_type == 1:
+                    g_c_t = c_t.tanh()
+                else:
+                    raise ValueError(f"Activation type must be 0 or 1, not {activation_type}")
+                if xp is not None:
+                    h_t = xp[t] + (g_c_t - xp[t]) * mc * reset_t
+                else:
+                    h_t = g_c_t * mc * reset_t
+                if mask_pad_t is not None:
+                    h_t = h_t * (1.0 - mask_pad_t[t])
+                h[t, :, di, :] = h_t
+            c_final.append(c_t.view(batch, d))
+
+        return [h.view(length, batch, -1), torch.stack(c_final, dim=1).view(batch, -1)]
+
+    def elementwise_recurrence_inference(U, x, weight_c, bias, c_init, activation_type,
+                                         hidden_size, bidirectional, has_skip_term,
+                                         scale_x=None, dropout_mask_c=None, mask_pad=None):
+        return _pure_recurrence(U, x, weight_c, bias, c_init, activation_type,
+                                hidden_size, bidirectional, has_skip_term,
+                                scale_x, dropout_mask_c, mask_pad)
+
+    def elementwise_recurrence_gpu(U, x, weight_c, bias, c_init, activation_type,
+                                   hidden_size, bidirectional, has_skip_term,
+                                   scale_x=None, dropout_mask_c=None, mask_pad=None,
+                                   amp_recurrence_fp16=False):
+        return _pure_recurrence(U, x, weight_c, bias, c_init, activation_type,
+                                hidden_size, bidirectional, has_skip_term,
+                                scale_x, dropout_mask_c, mask_pad)
+
+    def elementwise_recurrence_naive(U, x, weight_c, bias, c_init, activation_type,
+                                     hidden_size, bidirectional, has_skip_term,
+                                     scale_x=None, dropout_mask_c=None, mask_pad=None):
+        return _pure_recurrence(U, x, weight_c, bias, c_init, activation_type,
+                                hidden_size, bidirectional, has_skip_term,
+                                scale_x, dropout_mask_c, mask_pad)
+''').lstrip())
+
+model_dir = pathlib.Path("/opt/model")
+model_dir.mkdir(parents=True, exist_ok=True)
+checks = [
+    ("model.antibody.allatom", "4a82c0ff15596f706bf41767eb1a1c2330ae03db79d458596b207e9bf9d251c0"),
+    ("model.skempi.allatom", "002fd5bde1d56c06b44e37a647574ef919d7be416fd8743647f897909dab67b2"),
+]
+for fname, expected in checks:
+    src = dsm_dir / "ckpts" / fname
+    dst = model_dir / fname
+    shutil.copy2(src, dst)
+    got = hashlib.sha256(dst.read_bytes()).hexdigest()
+    if got != expected:
+        raise RuntimeError(f"SHA-256 mismatch for {fname}: {got} != {expected}")
+EOF
+# ESM-2 3B (facebook/esm2_t36_3B_UR50D @ 476b6399) across 86 verified 128 MiB chunks
+COPY fetch_chunk.py /tmp/fetch_chunk.py
+RUN python3 -I /tmp/fetch_chunk.py 0
+RUN python3 -I /tmp/fetch_chunk.py 1
+RUN python3 -I /tmp/fetch_chunk.py 2
+RUN python3 -I /tmp/fetch_chunk.py 3
+RUN python3 -I /tmp/fetch_chunk.py 4
+RUN python3 -I /tmp/fetch_chunk.py 5
+RUN python3 -I /tmp/fetch_chunk.py 6
+RUN python3 -I /tmp/fetch_chunk.py 7
+RUN python3 -I /tmp/fetch_chunk.py 8
+RUN python3 -I /tmp/fetch_chunk.py 9
+RUN python3 -I /tmp/fetch_chunk.py 10
+RUN python3 -I /tmp/fetch_chunk.py 11
+RUN python3 -I /tmp/fetch_chunk.py 12
+RUN python3 -I /tmp/fetch_chunk.py 13
+RUN python3 -I /tmp/fetch_chunk.py 14
+RUN python3 -I /tmp/fetch_chunk.py 15
+RUN python3 -I /tmp/fetch_chunk.py 16
+RUN python3 -I /tmp/fetch_chunk.py 17
+RUN python3 -I /tmp/fetch_chunk.py 18
+RUN python3 -I /tmp/fetch_chunk.py 19
+RUN python3 -I /tmp/fetch_chunk.py 20
+RUN python3 -I /tmp/fetch_chunk.py 21
+RUN python3 -I /tmp/fetch_chunk.py 22
+RUN python3 -I /tmp/fetch_chunk.py 23
+RUN python3 -I /tmp/fetch_chunk.py 24
+RUN python3 -I /tmp/fetch_chunk.py 25
+RUN python3 -I /tmp/fetch_chunk.py 26
+RUN python3 -I /tmp/fetch_chunk.py 27
+RUN python3 -I /tmp/fetch_chunk.py 28
+RUN python3 -I /tmp/fetch_chunk.py 29
+RUN python3 -I /tmp/fetch_chunk.py 30
+RUN python3 -I /tmp/fetch_chunk.py 31
+RUN python3 -I /tmp/fetch_chunk.py 32
+RUN python3 -I /tmp/fetch_chunk.py 33
+RUN python3 -I /tmp/fetch_chunk.py 34
+RUN python3 -I /tmp/fetch_chunk.py 35
+RUN python3 -I /tmp/fetch_chunk.py 36
+RUN python3 -I /tmp/fetch_chunk.py 37
+RUN python3 -I /tmp/fetch_chunk.py 38
+RUN python3 -I /tmp/fetch_chunk.py 39
+RUN python3 -I /tmp/fetch_chunk.py 40
+RUN python3 -I /tmp/fetch_chunk.py 41
+RUN python3 -I /tmp/fetch_chunk.py 42
+RUN python3 -I /tmp/fetch_chunk.py 43
+RUN python3 -I /tmp/fetch_chunk.py 44
+RUN python3 -I /tmp/fetch_chunk.py 45
+RUN python3 -I /tmp/fetch_chunk.py 46
+RUN python3 -I /tmp/fetch_chunk.py 47
+RUN python3 -I /tmp/fetch_chunk.py 48
+RUN python3 -I /tmp/fetch_chunk.py 49
+RUN python3 -I /tmp/fetch_chunk.py 50
+RUN python3 -I /tmp/fetch_chunk.py 51
+RUN python3 -I /tmp/fetch_chunk.py 52
+RUN python3 -I /tmp/fetch_chunk.py 53
+RUN python3 -I /tmp/fetch_chunk.py 54
+RUN python3 -I /tmp/fetch_chunk.py 55
+RUN python3 -I /tmp/fetch_chunk.py 56
+RUN python3 -I /tmp/fetch_chunk.py 57
+RUN python3 -I /tmp/fetch_chunk.py 58
+RUN python3 -I /tmp/fetch_chunk.py 59
+RUN python3 -I /tmp/fetch_chunk.py 60
+RUN python3 -I /tmp/fetch_chunk.py 61
+RUN python3 -I /tmp/fetch_chunk.py 62
+RUN python3 -I /tmp/fetch_chunk.py 63
+RUN python3 -I /tmp/fetch_chunk.py 64
+RUN python3 -I /tmp/fetch_chunk.py 65
+RUN python3 -I /tmp/fetch_chunk.py 66
+RUN python3 -I /tmp/fetch_chunk.py 67
+RUN python3 -I /tmp/fetch_chunk.py 68
+RUN python3 -I /tmp/fetch_chunk.py 69
+RUN python3 -I /tmp/fetch_chunk.py 70
+RUN python3 -I /tmp/fetch_chunk.py 71
+RUN python3 -I /tmp/fetch_chunk.py 72
+RUN python3 -I /tmp/fetch_chunk.py 73
+RUN python3 -I /tmp/fetch_chunk.py 74
+RUN python3 -I /tmp/fetch_chunk.py 75
+RUN python3 -I /tmp/fetch_chunk.py 76
+RUN python3 -I /tmp/fetch_chunk.py 77
+RUN python3 -I /tmp/fetch_chunk.py 78
+RUN python3 -I /tmp/fetch_chunk.py 79
+RUN python3 -I /tmp/fetch_chunk.py 80
+RUN python3 -I /tmp/fetch_chunk.py 81
+RUN python3 -I /tmp/fetch_chunk.py 82
+RUN python3 -I /tmp/fetch_chunk.py 83
+RUN python3 -I /tmp/fetch_chunk.py 84
+RUN python3 -I /tmp/fetch_chunk.py 85
+RUN rm -f /tmp/fetch_chunk.py
+COPY esm2_model/ /opt/esm2-3b/
+COPY LICENSE LICENSE-ESM LICENSE-SRU /opt/model/
+COPY --chmod=755 bin/dsmbind /usr/local/bin/dsmbind
+COPY test /toolshed/test

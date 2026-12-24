@@ -1,0 +1,393 @@
+#!/usr/bin/env -S python3 -I
+"""dsmbind: SE(3) denoising score matching interface binding energy predictor via wengong-jin/DSMBind."""
+import argparse
+import csv
+import hashlib
+import os
+import re
+import sys
+import tempfile
+import warnings
+from collections import OrderedDict
+from pathlib import Path
+
+import pandas as pd
+import torch
+from Bio.Data.IUPACData import protein_letters_3to1
+from Bio.PDB import MMCIFParser, PDBParser
+
+warnings.filterwarnings("ignore")
+
+AA20_SET = set("ACDEFGHIKLMNPQRSTVWY")
+THREE_TO_ONE = {k.upper(): v for k, v in protein_letters_3to1.items()}
+THREE_TO_ONE["MSE"] = "M"
+
+MUT_RE = re.compile(r"^([^:]+):([A-Za-z])(-?\d+[A-Za-z]?)([A-Za-z])$")
+
+SHARDS = (
+    ("pytorch_model-00001-of-00002.bin", 9976735419, "0f971f11c449d21422aa982b791619c10351972992c735f4c3cd43fe09790412", 75),
+    ("pytorch_model-00002-of-00002.bin", 1390347055, "7560b46fc383c691fb74b915b7d4bcef40d3df181447f16ba4b298845e308d0c", 11),
+)
+SMALL_MODEL_FILES = (
+    "config.json",
+    "vocab.txt",
+    "tokenizer_config.json",
+    "special_tokens_map.json",
+    "pytorch_model.bin.index.json",
+)
+
+
+def resolve_device(requested: str) -> str:
+    if requested == "auto":
+        return "cuda" if torch.cuda.is_available() else "cpu"
+    if requested == "cuda" and not torch.cuda.is_available():
+        sys.exit("dsmbind: --device cuda requested, but CUDA is not available")
+    return requested
+
+
+def loadable_esm_dir() -> str:
+    src = os.environ.get("ESM2_MODEL", "/opt/esm2-3b")
+    if all(os.path.exists(os.path.join(src, name)) for name, _, _, _ in SHARDS):
+        return src
+    assembled = []
+    for name, size, want, parts_count in SHARDS:
+        parts = [os.path.join(src, "%s.part%02d" % (name, i)) for i in range(parts_count)]
+        missing = [p for p in parts if not os.path.exists(p)]
+        if missing:
+            sys.exit(f"dsmbind: missing ESM-2 3B checkpoint chunks: {', '.join(missing)}")
+        held = sum(os.path.getsize(p) for p in parts)
+        if held != size:
+            sys.exit(f"dsmbind: ESM-2 3B chunks for {name} hold {held} bytes, expected {size}")
+        cache = os.path.join(tempfile.gettempdir(), f"esm2-3b-{name}-{want[:16]}.bin")
+        if not os.path.exists(cache):
+            digest = hashlib.sha256()
+            fd, tmp = tempfile.mkstemp(prefix=".esm2-3b-assemble-", dir=tempfile.gettempdir())
+            try:
+                with os.fdopen(fd, "wb") as out:
+                    for part in parts:
+                        with open(part, "rb") as f:
+                            for block in iter(lambda: f.read(8 << 20), b""):
+                                digest.update(block)
+                                out.write(block)
+                    out.flush()
+                if digest.hexdigest() != want:
+                    sys.exit(f"dsmbind: assembled {name} SHA-256 mismatch ({digest.hexdigest()} != {want})")
+                os.chmod(tmp, 0o644)
+                os.replace(tmp, cache)
+            finally:
+                if os.path.exists(tmp):
+                    os.remove(tmp)
+        assembled.append((name, cache))
+    model_dir = tempfile.mkdtemp(prefix="esm2-3b-model-")
+    for name in SMALL_MODEL_FILES:
+        os.symlink(os.path.join(src, name), os.path.join(model_dir, name))
+    for name, cache in assembled:
+        os.symlink(cache, os.path.join(model_dir, name))
+    return model_dir
+
+
+def load_esm_backbone(device: str):
+    from transformers import AutoTokenizer, EsmForMaskedLM
+    from transformers.utils import logging as hf_logging
+
+    hf_logging.disable_progress_bar()
+    mdir = loadable_esm_dir()
+    tok = AutoTokenizer.from_pretrained(mdir, local_files_only=True)
+    esm_lm = EsmForMaskedLM.from_pretrained(mdir, local_files_only=True, dtype=torch.float32)
+    esm_model = esm_lm.esm.eval().to(device)
+    return tok, esm_model
+
+
+def load_dsmbind_model(ckpt_kind: str, device: str):
+    from bindenergy.models.energy import AllAtomEnergyModel
+
+    model_dir = Path(os.environ.get("DSMBIND_MODEL_DIR", "/opt/model"))
+    ckpt_name = "model.antibody.allatom" if ckpt_kind == "antibody" else "model.skempi.allatom"
+    ckpt_path = model_dir / ckpt_name
+    model_ckpt, _, model_args = torch.load(str(ckpt_path), map_location="cpu")
+    model = AllAtomEnergyModel(model_args)
+    model.load_state_dict(model_ckpt, strict=True)
+    model = model.eval().to(device)
+    return model, model_args
+
+
+def parse_structure_chains(struct_path: Path):
+    from bindenergy.data.constants import ALPHABET, ATOM_TYPES, RES_ATOM14
+
+    suffix = struct_path.suffix.lower()
+    parser = MMCIFParser(QUIET=True) if suffix in {".cif", ".mmcif"} else PDBParser(QUIET=True)
+    struct = parser.get_structure("input", str(struct_path))
+    model = struct[0]
+
+    chains_data = OrderedDict()
+    for chain in model:
+        residues = []
+        for res in chain:
+            resname = res.get_resname().strip().upper()
+            if resname == "MSE":
+                resname = "MET"
+            elif res.id[0] != " ":
+                continue
+            aa = THREE_TO_ONE.get(resname)
+            if aa not in AA20_SET or not (res.has_id("N") and res.has_id("CA") and res.has_id("C")):
+                continue
+            atom_coords = {}
+            for atom in res:
+                chosen = atom.selected_child if atom.is_disordered() else atom
+                aname = chosen.get_name().strip()
+                atom_coords[aname] = chosen.get_coord().tolist()
+            coords14 = torch.zeros((14, 3), dtype=torch.float32)
+            aid = ALPHABET.index(aa)
+            atypes14 = torch.tensor([ATOM_TYPES.index(a) for a in RES_ATOM14[aid]], dtype=torch.long)
+            for j, aname in enumerate(RES_ATOM14[aid]):
+                if aname and aname in atom_coords:
+                    coords14[j] = torch.tensor(atom_coords[aname], dtype=torch.float32)
+            posins = f"{res.id[1]}{res.id[2].strip()}"
+            residues.append({
+                "chain": chain.id,
+                "posins": posins,
+                "aa": aa,
+                "coords14": coords14,
+                "atypes14": atypes14,
+                "atom_coords": atom_coords,
+            })
+        if residues:
+            chains_data[chain.id] = residues
+
+    if len(chains_data) < 2:
+        sys.exit(f"dsmbind: expected at least 2 protein chains in {struct_path}, found {list(chains_data)}")
+    return chains_data
+
+
+def embed_sequences(seqs, tok, esm_model, device: str, cache: dict):
+    missing = sorted({s for s in seqs if s not in cache})
+    with torch.no_grad():
+        for seq in missing:
+            if len(seq) > 1022:
+                sys.exit(
+                    f"dsmbind: chain sequence length {len(seq)} exceeds ESM-2 3B 1022-residue limit"
+                )
+            inputs = tok(seq, return_tensors="pt", add_special_tokens=True)
+            input_ids = inputs["input_ids"].to(device)
+            attn_mask = inputs["attention_mask"].to(device)
+            out = esm_model(input_ids=input_ids, attention_mask=attn_mask)
+            cache[seq] = out.last_hidden_state[0, 1 : len(seq) + 1].detach().float().cpu()
+
+
+def assemble_side(chain_ids, chain_muts, chains_data, tok, esm_model, device, emb_cache):
+    from bindenergy.data.constants import ALPHABET, ATOM_TYPES, RES_ATOM14
+
+    all_coords, all_atypes, all_embs = [], [], []
+    seq_inputs = []
+    mutated_chains = {}
+    for ch in chain_ids:
+        res_list = chains_data[ch]
+        seq_chars = [r["aa"] for r in res_list]
+        for r_idx, mt in chain_muts.get(ch, {}).items():
+            seq_chars[r_idx] = mt
+        seq_str = "".join(seq_chars)
+        mutated_chains[ch] = (res_list, seq_str)
+        seq_inputs.append(seq_str)
+
+    embed_sequences(seq_inputs, tok, esm_model, device, emb_cache)
+
+    for ch in chain_ids:
+        res_list, seq_str = mutated_chains[ch]
+        muts_for_ch = chain_muts.get(ch, {})
+        all_embs.append(emb_cache[seq_str])
+        for r_idx, r in enumerate(res_list):
+            if r_idx not in muts_for_ch:
+                all_coords.append(r["coords14"])
+                all_atypes.append(r["atypes14"])
+            else:
+                mt = muts_for_ch[r_idx]
+                aid = ALPHABET.index(mt)
+                atypes14 = torch.tensor([ATOM_TYPES.index(a) for a in RES_ATOM14[aid]], dtype=torch.long)
+                coords14 = torch.zeros((14, 3), dtype=torch.float32)
+                for j, aname in enumerate(RES_ATOM14[aid]):
+                    if aname and aname in r["atom_coords"]:
+                        coords14[j] = torch.tensor(r["atom_coords"][aname], dtype=torch.float32)
+                all_coords.append(coords14)
+                all_atypes.append(atypes14)
+
+    return torch.stack(all_coords, dim=0), torch.cat(all_embs, dim=0), torch.stack(all_atypes, dim=0)
+
+
+def score_complex_tensors(model, bind_X, bind_S, bind_A, tgt_X, tgt_S, tgt_A, patch_size: int, device: str):
+    if patch_size > 0:
+        dmat = torch.cdist(bind_X[:, 1], tgt_X[:, 1])
+        if len(bind_X) > patch_size:
+            b_idx = dmat.min(dim=1).values.topk(k=patch_size, largest=False).indices.sort().values
+            bind_X, bind_S, bind_A = bind_X[b_idx], bind_S[b_idx], bind_A[b_idx]
+            dmat = dmat[b_idx]
+        if len(tgt_X) > patch_size:
+            t_idx = dmat.min(dim=0).values.topk(k=patch_size, largest=False).indices.sort().values
+            tgt_X, tgt_S, tgt_A = tgt_X[t_idx], tgt_S[t_idx], tgt_A[t_idx]
+
+    binder = (bind_X.unsqueeze(0).to(device), bind_S.unsqueeze(0).to(device), bind_A.unsqueeze(0).to(device), None)
+    target = (tgt_X.unsqueeze(0).to(device), tgt_S.unsqueeze(0).to(device), tgt_A.unsqueeze(0).to(device), None)
+    with torch.no_grad():
+        val = model.predict(binder, target).squeeze().detach().cpu().item()
+    return float(val)
+
+
+def parse_mutations_arg(raw: str):
+    p = Path(raw)
+    entries = []
+    if p.exists() and p.is_file():
+        lines = [ln for ln in p.read_text().splitlines() if ln.strip() and not ln.lstrip().startswith("#")]
+        if not lines:
+            sys.exit(f"dsmbind: mutations file {p} is empty")
+        first_fields = [c.strip() for c in lines[0].split("\t")]
+        has_header = any(c.lower() in {"mutation", "mutations", "variant"} for c in first_fields)
+        if has_header:
+            reader = csv.DictReader(lines, delimiter="\t")
+            mut_col = next(c for c in reader.fieldnames if c.lower() in {"mutation", "mutations", "variant"})
+            id_col = next((c for c in reader.fieldnames if c.lower() in {"id", "name", "variant_id"}), None)
+            for idx, row in enumerate(reader):
+                spec = row[mut_col].strip()
+                if spec:
+                    entries.append((row[id_col].strip() if id_col else f"mut_{idx+1}", spec))
+        else:
+            for idx, ln in enumerate(lines):
+                fields = [c.strip() for c in ln.split("\t")]
+                if len(fields) >= 2 and not MUT_RE.match(fields[0].split(",")[0]):
+                    entries.append((fields[0], fields[1]))
+                else:
+                    entries.append((f"mut_{idx+1}", fields[0]))
+    else:
+        for idx, spec in enumerate(raw.split(";")):
+            spec = spec.strip()
+            if spec:
+                entries.append((f"mut_{idx+1}", spec))
+
+    parsed = []
+    for var_id, spec in entries:
+        parts = []
+        for token in spec.split(","):
+            token = token.strip()
+            m = MUT_RE.match(token)
+            if not m:
+                sys.exit(f"dsmbind: invalid mutation token '{token}' (expected CHAIN:WT+POS+MUT)")
+            ch, wt, pos, mt = m.group(1), m.group(2).upper(), m.group(3), m.group(4).upper()
+            if wt not in AA20_SET or mt not in AA20_SET:
+                sys.exit(f"dsmbind: non-standard amino acid in '{token}'")
+            parts.append((ch, wt, pos, mt))
+        parsed.append((var_id, spec, parts))
+    return parsed
+
+
+def cmd_score(args):
+    device = resolve_device(args.device)
+    chains_data = parse_structure_chains(Path(args.structure))
+    available = list(chains_data.keys())
+
+    if args.binder and args.target:
+        binder_chains = [c.strip() for c in args.binder.split(",") if c.strip()]
+        target_chains = [c.strip() for c in args.target.split(",") if c.strip()]
+    elif len(available) == 2 and not args.binder and not args.target:
+        binder_chains, target_chains = [available[0]], [available[1]]
+    else:
+        sys.exit(
+            f"dsmbind: structure has chains {available}; specify both --binder and --target (comma-separated)"
+        )
+
+    for ch in binder_chains + target_chains:
+        if ch not in chains_data:
+            sys.exit(f"dsmbind: chain '{ch}' not found among {available}")
+
+    model, model_args = load_dsmbind_model(args.model, device)
+    default_patch = getattr(model_args, "patch_size", getattr(model_args, "epitope_size", 50))
+    patch_size = default_patch if args.patch_size is None else args.patch_size
+
+    tok, esm_model = load_esm_backbone(device)
+    emb_cache = {}
+
+    wt_bx, wt_bs, wt_ba = assemble_side(binder_chains, {}, chains_data, tok, esm_model, device, emb_cache)
+    wt_tx, wt_ts, wt_ta = assemble_side(target_chains, {}, chains_data, tok, esm_model, device, emb_cache)
+    wt_score = score_complex_tensors(model, wt_bx, wt_bs, wt_ba, wt_tx, wt_ts, wt_ta, patch_size, device)
+
+    if not args.mutations:
+        out_df = pd.DataFrame([{
+            "structure": Path(args.structure).name,
+            "model": args.model,
+            "binder_chains": ",".join(binder_chains),
+            "target_chains": ",".join(target_chains),
+            "score": f"{wt_score:.6f}",
+            "neg_score": f"{-wt_score:.6f}",
+        }])
+    else:
+        pos_index = {}
+        for ch in binder_chains + target_chains:
+            for idx, r in enumerate(chains_data[ch]):
+                pos_index[(ch, r["posins"])] = (idx, r["aa"])
+
+        variants = parse_mutations_arg(args.mutations)
+        rows = []
+        binder_set = set(binder_chains)
+        for var_id, spec, parts in variants:
+            b_muts = {}
+            t_muts = {}
+            for ch, wt, pos, mt in parts:
+                if (ch, pos) not in pos_index:
+                    sys.exit(f"dsmbind: position {ch}:{pos} not found in --binder/--target chains")
+                r_idx, actual_wt = pos_index[(ch, pos)]
+                if actual_wt != wt and not args.allow_wt_mismatch:
+                    sys.exit(f"dsmbind: wild-type mismatch at {ch}:{pos}: expected {wt}, found {actual_wt}")
+                target_dict = b_muts if ch in binder_set else t_muts
+                target_dict.setdefault(ch, {})[r_idx] = mt
+
+            if b_muts:
+                mx_b, ms_b, ma_b = assemble_side(binder_chains, b_muts, chains_data, tok, esm_model, device, emb_cache)
+            else:
+                mx_b, ms_b, ma_b = wt_bx, wt_bs, wt_ba
+            if t_muts:
+                mx_t, ms_t, ma_t = assemble_side(target_chains, t_muts, chains_data, tok, esm_model, device, emb_cache)
+            else:
+                mx_t, ms_t, ma_t = wt_tx, wt_ts, wt_ta
+
+            mut_score = score_complex_tensors(model, mx_b, ms_b, ma_b, mx_t, ms_t, ma_t, patch_size, device)
+            delta = mut_score - wt_score
+            rows.append({
+                "id": var_id,
+                "mutation": spec,
+                "num_mutations": len(parts),
+                "wt_score": f"{wt_score:.6f}",
+                "mut_score": f"{mut_score:.6f}",
+                "delta_score": f"{delta:.6f}",
+                "ddg_proxy": f"{-delta:.6f}",
+            })
+        out_df = pd.DataFrame(rows)
+
+    if args.output:
+        out_df.to_csv(args.output, sep="\t", index=False)
+    else:
+        out_df.to_csv(sys.stdout, sep="\t", index=False)
+
+
+def main():
+    parser = argparse.ArgumentParser(
+        prog="dsmbind",
+        description="Unsupervised SE(3) denoising score matching binding energy predictor via DSMBind.",
+    )
+    sub = parser.add_subparsers(dest="subcommand", required=True)
+    p = sub.add_parser("score", help="Score binding interface affinity or mutations")
+    p.add_argument("structure", help="Input PDB or mmCIF complex structure")
+    p.add_argument("--model", default="skempi", choices=("skempi", "antibody"),
+                   help="Checkpoint preset: 'skempi' (PPI) or 'antibody' (Ab-Ag)")
+    p.add_argument("--binder", help="Comma-separated binder chain IDs (e.g. A or H,L)")
+    p.add_argument("--target", help="Comma-separated target chain IDs (e.g. D or P)")
+    p.add_argument("--mutations", help="Optional TSV file or inline CHAIN:WT+POS+MUT list to score mut vs WT")
+    p.add_argument("--patch-size", type=int, default=None,
+                   help="Max interface residues per partner (default: checkpoint setting 50; 0 disables crop)")
+    p.add_argument("--allow-wt-mismatch", action="store_true")
+    p.add_argument("--device", default="auto", choices=("auto", "cuda", "cpu"))
+    p.add_argument("-o", "--output", help="Output TSV file (defaults to stdout)")
+    p.set_defaults(func=cmd_score)
+
+    args = parser.parse_args()
+    args.func(args)
+
+
+if __name__ == "__main__":
+    main()
